@@ -552,7 +552,7 @@
 
   function buildRates() {
     const element = tile.querySelector('[data-market-panel="rates"]');
-    element.innerHTML = `<div class="yield-head"><h2 class="yield-title">ריביות בנקים מרכזיים</h2><p class="yield-sub">ישראל, ארה"ב, אירופה ואנגליה</p></div>${rangeButtons(RATE_RANGES)}${chartBlock}<div class="yield-tables market-table"><table><caption class="visually-hidden">ריביות בנקים מרכזיים</caption><thead><tr><th scope="col">בנק מרכזי</th><th scope="col">ריבית</th><th scope="col">שינוי אחרון</th><th scope="col">מתאריך</th></tr></thead><tbody>`
+    element.innerHTML = `<div class="yield-head"><h2 class="yield-title">ריביות בנקים מרכזיים</h2><p class="yield-sub">ישראל, ארה"ב, אירופה ואנגליה</p></div>${rangeButtons(RATE_RANGES)}${chartBlock}<div class="yield-tables market-table"><table><caption class="visually-hidden">ריביות בנקים מרכזיים</caption><thead><tr><th scope="col">בנק מרכזי</th><th scope="col">ריבית</th><th scope="col">החלטה אחרונה</th><th scope="col">תאריך</th></tr></thead><tbody>`
       + RATES.map(([id, label], i) => `<tr data-row="${id}"${i ? '' : ' class="is-picked"'}><th scope="row"><button type="button" aria-pressed="${!i}">${label}</button></th><td data-price>—</td><td data-change>—</td><td data-date>—</td></tr>`).join('')
       + `</tbody></table></div>${noteBlock}`;
     rates.element = element;
@@ -601,10 +601,13 @@
       for (const item of items) {
         const row = rates.element.querySelector(`[data-row="${item.id}"]`);
         const last = item.history[item.history.length - 1];
-        const before = item.history[item.history.length - 2];
+        const decision = latestDecision(item.id, item);
         row.querySelector('[data-price]').innerHTML = ltr(item.from === undefined ? `${number(last[1], 2)}%` : `${number(item.from, 2)}–${number(last[1], 2)}%`);
-        row.querySelector('[data-change]').innerHTML = before ? ltr(signed(last[1] - before[1])) : '—';
-        row.querySelector('[data-date]').innerHTML = ltr(day(isoTime(last[0])));
+        const cell = row.querySelector('[data-change]');
+        const change = decision ? decision.actual - decision.previous : null;
+        cell.innerHTML = change === null ? '—' : Math.abs(change) < 1e-9 ? 'ללא שינוי' : ltr(signed(change));
+        cell.className = change === null ? '' : tone(change);
+        row.querySelector('[data-date]').innerHTML = decision ? ltr(day(isoTime(decision.date))) : '—';
       }
       rates.element.querySelector('[data-updated]').textContent = `עודכן ${day(updated * 1000)}`;
       // when the Bank of England's own data can't be reached, the UK row comes from the BIS, a few days late
@@ -707,6 +710,27 @@
     if (!item.asOf || item.asOf < addDays(date, TAKES_EFFECT[id] ?? 4)) return null;
     const held = history.filter(([d]) => d <= date).pop();
     return held ? { actual: held[1], previous: held[1] } : null;
+  }
+  // The rates table shows each bank's latest decision, a hold too (Roei, 28.11.2026: a rate change from
+  // September under "updated today" read as if the Bank of Israel had just cut). The decision days are
+  // those in DECISIONS, plus the day the Bank of Israel says it last decided. A decision whose result the
+  // data do not reach yet gives way to the one before it. A rate change later than every listed decision
+  // (DECISIONS not yet extended to a new year, or a meeting outside the calendar) shows as itself, on
+  // the day it took effect.
+  function latestDecision(id, item) {
+    if (!item?.history?.length) return null;
+    const today = iso(new Date());
+    const days = DECISIONS.filter(([bank, date]) => bank === id && date <= today).map(([, date]) => date);
+    if (item.decided?.date && item.decided.date <= today) days.push(item.decided.date);
+    let found = null;
+    for (const date of [...new Set(days)].sort().reverse()) {
+      const f = decisionFigures(id, item, date);
+      if (f) { found = { date, ...f }; break; }
+    }
+    const history = item.history;
+    const [changed, rate] = history[history.length - 1];
+    if (history.length > 1 && (!found || changed > addDays(found.date, 7))) return { date: changed, actual: rate, previous: history[history.length - 2][1] };
+    return found;
   }
   const current = (item) => item?.history[item.history.length - 1][1];
   const move = (actual, previous) => (actual > previous + 1e-9 ? 'up' : actual < previous - 1e-9 ? 'down' : 'same');
