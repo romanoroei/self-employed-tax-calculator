@@ -1625,3 +1625,25 @@ main:has(> .hero) { --section: clamp(52px, 5.5vw, 84px); }
   .quote-card { padding: 26px; gap: 18px; scroll-snap-align: start; }
 }
 @media (max-width: 700px) { .story-cta { padding: 14px 16px; gap: 10px; } .story-cta-btns { width: 100%; flex-wrap: nowrap; } .story-cta .button { flex: 1 1 auto; justify-content: center; padding: 0 10px; white-space: nowrap; font-size: 14px; gap: 6px; } .story-cta .button-wa svg { width: 18px; height: 18px; } }
+
+/* phones: the name and title sit close together, with room before the tools button (Roei, 2026-11-29).
+   The logo leaves the bar on phones (the tile still opens the menu), so the two lines get its room. */
+@media (max-width: 600px) {
+  .bar-brand { display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 2px; padding-inline: 10px 14px; }
+  .bar-brand img { display: none; }
+  .bar-brand strong { line-height: 1.05; }
+  .bar-brand span { line-height: 1.05; }
+  .bar-tools-toggle { padding-inline: 8px; }
+  .bar-cta { padding-inline: 10px; }
+}
+/* the narrowest phones keep both lines: everything in the bar is a little smaller instead */
+@media (max-width: 380px) {
+  .bar-brand { padding-inline: 8px 12px; }
+  .bar-brand strong { position: static; width: auto; height: auto; overflow: visible; clip-path: none; font-size: 14px; }
+  .bar-brand span { font-size: 12px; }
+  .bar-tools-toggle { padding-inline: 7px; }
+  .bar-tools-kicker { font-size: 10px; }
+  .bar-tools-name { font-size: 13px; }
+  .topbar .bar-search { padding-inline: 8px; }
+  .bar-cta { padding-inline: 8px; font-size: 13px; }
+}
