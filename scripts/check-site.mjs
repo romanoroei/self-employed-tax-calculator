@@ -5,6 +5,14 @@ import vm from 'node:vm';
 const root=path.resolve('dist');
 async function files(dir){const out=[];for(const e of await readdir(dir,{withFileTypes:true})){const p=path.join(dir,e.name);if(e.isDirectory())out.push(...await files(p));else out.push(p);}return out;}
 const published=await files(root);
+// Google Analytics on every page (Roei, 29.11.2026): each published page loads the shared cookie notice, which starts
+// G-9GFDYS61G9 only after "אישור" and only on the live site. The calculator has its own analytics.js with the same property.
+{const consentJs=await readFile(path.join(root,'js','consent.js'),'utf8');
+assert(consentJs.includes("const GA = 'G-9GFDYS61G9'")&&consentJs.includes("if (b.dataset.consent === 'all') startAnalytics(); else stopAnalytics();")&&consentJs.includes("if (choice === 'all') startAnalytics();"),'The cookie notice starts Google Analytics only after consent');
+assert(consentJs.includes("['romanoinvest.co.il', 'www.romanoinvest.co.il'].includes(location.hostname)")&&consentJs.includes('allow_google_signals: false'),'Google Analytics runs only on the live site, without ads signals');
+for(const file of published.filter(p=>p.endsWith('.html'))){const rel=path.relative(root,file);if(rel==='404.html')continue;const t=await readFile(file,'utf8');
+  if(rel.startsWith('self-employed-tax-calculator'))assert(/src="analytics\.js/.test(t),'The calculator loads analytics.js');
+  else assert(/src="(?:\.\.\/|\/)?js\/consent\.js/.test(t),'Google Analytics (js/consent.js) missing on '+rel);}}
 assert(!published.some(p=>/[/\\](?:\.git|tools|content|tests|scripts|\.impeccable|\.playwright-mcp|\.taste-skill)(?:[/\\]|$)/.test(p)),'Internal working files must not be published');
 let pageCount=0;
 for(const file of published){
@@ -66,7 +74,7 @@ const reviewPages=(await readdir(path.join(root,'market-reviews'))).filter(n=>n.
 assert.equal([...sitemap.matchAll(/<loc>/g)].length,28+reviewPages.length,'Sitemap must include all twenty-eight canonical pages and every published review');
 for(const p of reviewPages)assert(sitemap.includes('<loc>https://romanoinvest.co.il/market-reviews/'+p.replace(/\.html$/,'')+'</loc>'),'Review missing from the sitemap: '+p);
 assert(!sitemap.includes('<loc>https://romanoinvest.co.il/market-reviews</loc>'),'The reviews hub stays out of the sitemap');
-// /financial-check (the campaign page): not in the sitemap, linked from no page, no Google Analytics.
+// /financial-check (the campaign page): not in the sitemap, linked from no page; Google Analytics only through the shared cookie notice.
 // /check (the site questionnaire, same engine): linked from the home page, and from the end button of the long-question guides (Roei, 22.11.2026), one route per link
 assert(!sitemap.includes('financial-check')&&!sitemap.includes('/check<')&&!sitemap.includes('/questionnaire'),'The questionnaires stay out of the sitemap');
 for(const file of published.filter(p=>p.endsWith('.html'))){const text=await readFile(file,'utf8');const rel=path.relative(root,file);
@@ -76,7 +84,7 @@ for(const file of published.filter(p=>p.endsWith('.html'))){const text=await rea
   else if(/^(?:cash-in-bank-account|study-fund-withdraw|pension-monthly-amount)\.html$/.test(rel))assert(links.length===1&&/^\/check\?need=(?:invest|pension|retire)&amp;utm_source=guide_[a-z_]+$/.test(links[0]),'A long-question guide ends with one link to its questionnaire route: '+rel);
   else assert(!links.length,'Only the home page and the long-question guides link to the site questionnaire: '+rel);}
 {const fc=await readFile(path.join(root,'financial-check.html'),'utf8');const fdir=path.join(root,'js','fcheck');const fjs=await Promise.all((await readdir(fdir)).map(n=>readFile(path.join(fdir,n),'utf8')));
-for(const t of [fc,...fjs])assert(!/googletagmanager|gtag\(|google-analytics/i.test(t),'No Google Analytics on the campaign page');
+for(const t of [fc,...fjs])assert(!/googletagmanager|gtag\(|google-analytics/i.test(t),'Google Analytics on the campaign page loads only through js/consent.js');
 assert(fc.includes('href="/privacy"')&&fc.includes('href="/accessibility"')&&fc.includes('רישיון סוכן פנסיוני 00117164'),'The campaign page needs the license and the policy links');
 assert((fc.match(/href="\/" target="_blank"/g)||[]).length>=3,'The campaign page links to the business site at the top and the bottom, in a new tab');
 assert(!/formspree|script\.google/.test(fjs.join('')),'The campaign form posts only to its own function');}
@@ -89,7 +97,7 @@ for(const l of redirects){const m=l.match(/^\/([a-z]{3}\d\d(?:-(?:fb|ig|tt|mail)
 const knowledgePage=await readFile(path.join(root,'knowledge.html'),'utf8');
 assert(knowledgePage.includes('id="market-reviews"')&&!knowledgePage.includes('<!-- market-reviews-list -->'),'The knowledge page must hold the market reviews category');
 for(const p of reviewPages.sort().reverse().slice(0,6))assert(knowledgePage.includes('href="/market-reviews/'+p.replace(/\.html$/,'')+'"'),'The knowledge page must link straight to the review '+p);
-// The financial compass: the agreed lead pipeline, consents, counters, and no Google Analytics on the business site.
+// The financial compass: the agreed lead pipeline, consents, counters; Google Analytics only through the shared cookie notice.
 const compass=await readFile(path.join(root,'compass.html'),'utf8');
 const cdir=path.join(root,'js','compass');
 const cjs=Object.fromEntries(await Promise.all(['config','regulatory','content','engine','ui'].map(async n=>[n,await readFile(path.join(cdir,n+'.js'),'utf8')])));
@@ -114,15 +122,17 @@ assert(/name: 'הסכמה', value: 'כן', required: true/.test(cjs.ui),'Compass
 assert(cjs.ui.includes("name: 'הסכמה לדיוור', value: 'כן' })")&&!/הסכמה לדיוור[^)]*checked/.test(cjs.ui),'Compass marketing opt-in must be separate and never pre-ticked');
 assert(cjs.ui.includes('button.disabled || !form.reportValidity()'),'Compass form must prevent repeated submits');
 assert(cjs.ui.includes('cfg.productionHosts.includes(location.hostname)'),'Compass previews must not send leads');
-for(const t of [compass,...Object.values(cjs)])assert(!/googletagmanager|gtag\(|G-9GFDYS61G9|google-analytics/i.test(t),'No Google Analytics on the compass');
+for(const t of [compass,...Object.values(cjs)])assert(!/googletagmanager|gtag\(|google-analytics/i.test(t),'Google Analytics on the compass loads only through js/consent.js');
+assert(compass.includes('src="js/consent.js'),'The compass loads the shared cookie notice (and with it Google Analytics)');
 const countSrc=await readFile(path.resolve('functions/api/count.js'),'utf8');
 const LABEL=new RegExp(countSrc.match(/const LABEL = \/(.+)\/;/)[1]);
 const labels=['study:start','study:done','study:whatsapp','study:share','strip:compass','compass:start','compass:resume','compass:done','compass:limited','compass:whatsapp','compass:calculator','compass:share','compass:form','compass:utm-tiktok','compass:utm-other','review:hub','review:view-2026-10','review:cta-2026-10','review:copy-2026-10','review:from-whatsapp-2026-10','review:from-other-2027-01','share:review-2026-10','fc:view-direct','fc:view-partner01','fc:start-other','fc:sent-direct','fc:route-invest','fc:route-unsure','fc:exit-need','fc:exit-d_study_interest','fc:result-general','fc:form','fc:fail','fc:restart','fc:edit','fc:site-top','fc:site-success','cta:knowledge-mid-whatsapp','cta:knowledge-end-contact','cta:market-end-whatsapp','cta:about-end-contact','cta:pension-check-end-contact','cta:financial-planning-end-contact','float:wa-pension','float:wa-planning','float:wa-givatayim','float:wa-guide','cta:guide-end-contact','src:google','src:chatgpt','src:perplexity','lead:google','lead:chatgpt','cta:givatayim-end-contact','cta:home-stories-whatsapp','cta:home-stories-contact','float:wa-about',...[1,2,3,4,5,6].flatMap(n=>['compass:pick-'+n,'compass:primary-'+n]),...[2,3,4,5].map(n=>'compass:stage-'+n),...['fast','mid','slow'].map(t=>'compass:time-'+t)];
 for(const l of labels)assert(LABEL.test(l),'Counter label not whitelisted: '+l);
 assert(!LABEL.test('compass:answer-50s')&&!LABEL.test('compass:utm-somebody')&&!LABEL.test('review:view-2026-13')&&!LABEL.test('review:from-roei-2026-10')&&!LABEL.test('review:view-972528089808')&&!LABEL.test('fc:view-0528089808')&&!LABEL.test('fc:result-A')&&!LABEL.test('fc:exit-x')&&!LABEL.test('cta:home-mid-whatsapp')&&!LABEL.test('src:facebook')&&!LABEL.test('lead:roei'),'Counter whitelist too loose');
-// The study fund check: on the site's own address, linked from the knowledge page and the self-employed guide, no Google Analytics.
+// The study fund check: on the site's own address, linked from the knowledge page and the self-employed guide; Google Analytics only through the shared cookie notice.
 {const sf=await readFile(path.join(root,'study-fund.html'),'utf8');const sfjs=await readFile(path.join(root,'js/study-fund.js'),'utf8');
-for(const t of [sf,sfjs])assert(!/googletagmanager|gtag\(|G-XF5X2QLB8L|G-9GFDYS61G9|google-analytics/i.test(t),'No Google Analytics on the study fund check');
+for(const t of [sf,sfjs])assert(!/googletagmanager|gtag\(|G-XF5X2QLB8L|google-analytics/i.test(t),'Google Analytics on the study fund check loads only through js/consent.js');
+assert(sf.includes('src="js/consent.js'),'The study fund check loads the shared cookie notice (and with it Google Analytics)');
 assert(sf.includes('src="js/study-fund.js')&&sfjs.includes('972528089808'),'The study fund check needs its script and the WhatsApp number');
 for(const page of ['knowledge.html','self-employed.html']){const t=await readFile(path.join(root,page),'utf8');assert(t.includes('href="/study-fund"')&&!t.includes('KerenHeshtalmut'),'Link the study fund check on the site, not on GitHub Pages: '+page);}}
 // SEO: guides carry Article + breadcrumb data that parses, and the legal pages carry a share image

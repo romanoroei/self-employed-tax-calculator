@@ -5,9 +5,10 @@ const fs = require('node:fs');
 const source = fs.readFileSync(require('node:path').join(process.env.CALCULATOR_TEST_ROOT || require('node:path').join(__dirname, '..'), 'analytics.js'), 'utf8');
 const KEY = 'pension-calculator-analytics-consent-v1';
 const ID = 'G-9GFDYS61G9';
-function setup({ saved, blocked = false, observer = false, url = 'https://romanoroei.github.io/self-employed-tax-calculator/?utm_source=accountant&utm_medium=referral&income=987654&email=private%40example.com#secret', referrer = 'https://example.org/private?email=secret@example.org' } = {}) {
+function setup({ saved, site, blocked = false, observer = false, url = 'https://romanoroei.github.io/self-employed-tax-calculator/?utm_source=accountant&utm_medium=referral&income=987654&email=private%40example.com#secret', referrer = 'https://example.org/private?email=secret@example.org' } = {}) {
   const elements = new Map(), scripts = [], cookieWrites = [], storage = new Map();
   if (saved !== undefined) storage.set(KEY, JSON.stringify(saved));
+  if (site !== undefined) storage.set('rr-consent-v2', site);
   function node(id) {
     const listeners = new Map();
     return { id, hidden: true, textContent: '', open: false, focused: false,
@@ -155,4 +156,14 @@ test('the deposit banner reports a WhatsApp click with its own location only', (
   const env=setup();env.allow();const target=env.get('deposit-cta-link');target.location='#deposit-cta';target.selector='.deposit-cta-action';env.document.emit('click',{target});
   const event=env.events().find(e=>e[1]==='contact_click');
   assert.deepEqual(event[2],{send_to:ID,cta_location:'deposit_banner',contact_channel:'whatsapp'});
+});
+test('a choice on the business site cookie notice applies in the calculator; its own choice wins', () => {
+  const yes = setup({ site: 'all' });
+  assert.equal(yes.scripts.length, 1); assert.equal(yes.get('analytics-consent').hidden, true);
+  const no = setup({ site: 'essential' });
+  assert.equal(no.scripts.length, 0); assert.equal(no.get('analytics-consent').hidden, true);
+  const own = setup({ site: 'all', saved: { allowed: false, at: Date.now() } });
+  assert.equal(own.scripts.length, 0);
+  const odd = setup({ site: 'maybe' });
+  assert.equal(odd.scripts.length, 0); assert.equal(odd.get('analytics-consent').hidden, false);
 });
