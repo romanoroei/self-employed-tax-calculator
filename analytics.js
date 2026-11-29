@@ -17,6 +17,9 @@
     try {
       const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
       if (saved && typeof saved.allowed === 'boolean' && Number.isFinite(saved.at) && Date.now() - saved.at >= 0 && Date.now() - saved.at < MAX_AGE) return saved.allowed;
+      // A choice made on the business site's cookie notice applies here too (one notice for the whole site).
+      const site = localStorage.getItem('rr-consent-v2');
+      if (site === 'all' || site === 'essential') return site === 'all';
     } catch (_) { /* Measurement never depends on storage being available. */ }
     return null;
   }

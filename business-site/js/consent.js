@@ -1,5 +1,5 @@
-// Roei Romano — shared on every page: skip link, cookie notice, accessibility menu.
-// Choices are kept in localStorage only (no cookies). Pages set data-root on the script tag
+// Roei Romano — shared on every page: skip link, cookie notice, accessibility menu, Google Analytics.
+// Choices are kept in localStorage. Google Analytics (G-9GFDYS61G9) loads only after "אישור" and only on the live site. Pages set data-root on the script tag
 // ("" on the home page, "../" one folder down) so links to the policy pages resolve.
 
 (() => {
@@ -100,13 +100,64 @@
   document.addEventListener('click', (e) => { if (!wrap.contains(e.target)) close(); });
   apply(); sync();
 
+  // ===== Google Analytics: every page, only after "אישור", only on the live site (Roei, 29.11.2026) =====
+  // Same property and cookie names as the tax calculator (analytics.js), so a visitor keeps one id across the site.
+  // The address is sent without query or hash apart from utm_* tags, the referrer as its origin only, no ads signals.
+  const GA = 'G-9GFDYS61G9';
+  const CONSENT = 'rr-consent-v2';
+  const live = ['romanoinvest.co.il', 'www.romanoinvest.co.il'].includes(location.hostname);
+  let gaStarted = false;
+  function gtag() { window.dataLayer.push(arguments); }
+  const pageLocation = () => {
+    const clean = new URL(location.origin + location.pathname);
+    const current = new URLSearchParams(location.search);
+    for (const key of ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term']) {
+      const value = current.get(key);
+      if (value && /^[a-zA-Z0-9_-]{1,80}$/.test(value)) clean.searchParams.set(key, value);
+    }
+    return clean.href;
+  };
+  const startAnalytics = () => {
+    window['ga-disable-' + GA] = false;
+    if (!live) return;
+    if (gaStarted) { gtag('consent', 'update', { analytics_storage: 'granted' }); return; }
+    gaStarted = true;
+    window.dataLayer = window.dataLayer || [];
+    gtag('consent', 'default', { analytics_storage: 'granted', ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied' });
+    let referrer = '';
+    try { referrer = new URL(document.referrer).origin + '/'; } catch { /* no referrer */ }
+    gtag('js', new Date());
+    gtag('config', GA, {
+      allow_google_signals: false,
+      allow_ad_personalization_signals: false,
+      page_location: pageLocation(),
+      page_referrer: referrer,
+      cookie_prefix: 'pensioncalc',
+      cookie_domain: 'none',
+      cookie_expires: 180 * 24 * 60 * 60,
+    });
+    const tag = document.createElement('script');
+    tag.async = true;
+    tag.src = 'https://www.googletagmanager.com/gtag/js?id=' + GA;
+    tag.referrerPolicy = 'origin';
+    document.head.append(tag);
+  };
+  const stopAnalytics = () => {
+    window['ga-disable-' + GA] = true;
+    if (gaStarted) gtag('consent', 'update', { analytics_storage: 'denied' });
+    for (const part of document.cookie.split(';')) {
+      const name = part.trim().split('=')[0];
+      if (name.startsWith('pensioncalc')) document.cookie = name + '=; Max-Age=0; Path=/; SameSite=Lax; Secure';
+    }
+  };
+
   // ===== Cookie notice =====
   const banner = document.createElement('div');
   banner.className = 'cookie';
   banner.setAttribute('role', 'region');
   banner.setAttribute('aria-label', 'הודעה על עוגיות');
   banner.innerHTML = `
-    <p><strong class="cookie-title">כיף שאתם כאן!</strong> בלי עוגיות מעקב ובלי פרסומות, רק מדידה אנונימית שעוזרת לי לשפר את האתר. <a href="/privacy#cookies">למדיניות הפרטיות</a></p>
+    <p><strong class="cookie-title">כיף שאתם כאן!</strong> באישורכם, Google Analytics ישתמש בעוגיות כדי שאדע אילו עמודים עוזרים ואשפר את האתר. בלי פרסומות. <a href="/privacy#cookies">למדיניות הפרטיות</a></p>
     <div class="cookie-actions">
       <button type="button" data-consent="all">אישור</button>
       <button type="button" data-consent="essential">הכרחיות בלבד</button>
@@ -124,12 +175,16 @@
   banner.addEventListener('click', (e) => {
     const b = e.target.closest('[data-consent]');
     if (!b) return;
-    store.set('rr-consent', b.dataset.consent);
+    store.set(CONSENT, b.dataset.consent);
+    if (b.dataset.consent === 'all') startAnalytics(); else stopAnalytics();
     banner.remove();
     document.body.classList.remove('has-cookie-notice');
     if (noticeObserver) noticeObserver.disconnect();
   });
-  if (!store.get('rr-consent')) showBanner();
+  // the earlier notice promised no tracking cookies, so everyone is asked again under the new wording (rr-consent-v2)
+  const choice = store.get(CONSENT);
+  if (choice === 'all') startAnalytics(); else window['ga-disable-' + GA] = true;
+  if (!choice) showBanner();
   // any element with data-cookie-settings reopens the notice
   document.addEventListener('click', (e) => {
     if (!e.target.closest('[data-cookie-settings]')) return;
