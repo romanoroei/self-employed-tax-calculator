@@ -157,7 +157,7 @@
   banner.setAttribute('role', 'region');
   banner.setAttribute('aria-label', 'הודעה על עוגיות');
   banner.innerHTML = `
-    <p><strong class="cookie-title">כיף שאתם כאן!</strong> באישורכם, Google Analytics ישתמש בעוגיות כדי שאדע אילו עמודים עוזרים ואשפר את האתר. בלי פרסומות. <a href="/privacy#cookies">למדיניות הפרטיות</a></p>
+    <p><strong class="cookie-title">כיף שאתם כאן!</strong> אשמח לאישורכם להשתמש בעוגיות של גוגל אנליטיקס, כדי להמשיך לשפר את האתר. <a href="/privacy#cookies">למדיניות הפרטיות</a></p>
     <div class="cookie-actions">
       <button type="button" data-consent="all">אישור</button>
       <button type="button" data-consent="essential">הכרחיות בלבד</button>
