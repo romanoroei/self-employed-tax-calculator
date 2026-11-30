@@ -16,7 +16,7 @@
   var TZ = 'Asia/Jerusalem';
   var PHONE = '052-8089808';
   var PARTS = ['why', 'what', 'need'];
-  var NAMES = { why: 'למה אני', what: 'מה מקבלים', need: 'על מה אני עונה', book: 'קובעים שיחה' };
+  var NAMES = { why: 'מי אני', what: 'השיחה', need: 'למי זה מתאים', book: 'קובעים שעה' };
   // seconds a part must be on screen (and its end reached) to count as read
   var MIN_SECONDS = { why: 7, what: 5, need: 5 };
   var QUESTIONS = [
@@ -95,7 +95,7 @@
   var parts = {};
   PARTS.forEach(function (p) { parts[p] = document.getElementById(p); });
   var book = document.getElementById('book');
-  var barH = function () { var t = document.querySelector('.topbar'); return t ? t.getBoundingClientRect().height : 0; };
+  var barH = function () { var t = document.querySelector('.mt-top'); return t ? t.getBoundingClientRect().height : 0; };
 
   var ends = new IntersectionObserver(function (list) {
     list.forEach(function (en) {
@@ -164,7 +164,8 @@
       links[i].classList.toggle('is-locked', s === 'book' && !allRead());
       if (s === now) links[i].setAttribute('aria-current', 'step'); else links[i].removeAttribute('aria-current');
     }
-    track.setAttribute('data-now', NAMES[now] || 'לפני שמתחילים');
+    var idx = ['why', 'what', 'need', 'book'].indexOf(now);
+    track.setAttribute('data-now', idx < 0 ? '3 דקות קריאה' : (idx + 1) + '/4 · ' + NAMES[now]);
     bar.style.width = progress() + '%';
   }
   addEventListener('scroll', paintTrack, { passive: true });
@@ -318,8 +319,8 @@
     flow.append(h('div', { class: 'mt-alt' },
       h('p', { text: kind === 'empty' ? 'השבועיים הקרובים ביומן מלאים. כתבי לי בוואטסאפ ונמצא שעה.' : 'היומן לא נטען כרגע. כתבי לי בוואטסאפ ונקבע שעה, או התקשרי.' }),
       h('div', { class: 'mt-alt-row' },
-        h('a', { class: 'button button-wa', href: waText(), target: '_blank', rel: 'noopener', 'data-mt-contact': 'whatsapp', text: 'לקביעה בוואטסאפ' }),
-        h('a', { class: 'button button-ink', href: 'tel:0528089808', 'data-mt-contact': 'phone', text: PHONE }))));
+        h('a', { class: 'mt-btn mt-btn-wa', href: waText(), target: '_blank', rel: 'noopener', 'data-mt-contact': 'whatsapp', text: 'לקביעה בוואטסאפ' }),
+        h('a', { class: 'mt-btn mt-btn-line', href: 'tel:0528089808', 'data-mt-contact': 'phone', text: PHONE }))));
   }
 
   function renderForm() {
@@ -344,8 +345,8 @@
         h('span', null, 'אני מסכימה שרועי ייצור איתי קשר בנוגע לשיחה, לפי ', h('a', { class: 'link', href: '/privacy', target: '_blank', rel: 'noopener', text: 'מדיניות הפרטיות' }), '.')),
       h('label', { class: 'mt-hp', 'aria-hidden': 'true' }, 'אתר', h('input', { name: 'website', tabindex: '-1', autocomplete: 'off' })),
       err,
-      h('button', { type: 'submit', class: 'button mt-submit', text: 'לקביעת השיחה' }));
-    flow.append(h('div', { class: 'mt-step-top' }, h('span', null, h('b', { text: 'כמעט סיימנו' })), h('span', { text: 'הפרטים נשלחים רק לרועי' })), form);
+      h('button', { type: 'submit', class: 'mt-btn mt-submit', text: 'לקביעת השיחה' }));
+    flow.append(h('div', { class: 'mt-step-top' }, h('span', null, h('b', { text: 'פרטים לשיחה' })), h('span', { text: 'נשלחים רק אליי' })), form);
 
     form.addEventListener('submit', function (e) {
       e.preventDefault();
@@ -429,14 +430,13 @@
     flow.append(h('div', { class: 'mt-done' },
       h('h3', { text: 'השיחה נקבעה.' }),
       h('p', { class: 'mt-done-when', text: whenText(b.start) }),
-      h('p', { text: 'אני מתקשר אלייך ל-' + b.phone + ' מהמספר ' + PHONE + '. אישור נשלח ל-' + b.email + ', ותזכורות יגיעו ערב לפני ושעתיים לפני.' }),
+      h('p', { text: 'אני מתקשר אלייך ל-' + b.phone + ' מהמספר ' + PHONE + '. אישור ותזכורות יגיעו ל-' + b.email + '.' }),
       h('ol', null,
         h('li', { text: 'שרייני את חצי השעה ביומן שלך, עכשיו.' }),
-        h('li', { text: 'בזמן השיחה: מקום שקט, לא מהאוטו ולא בין סידורים.' }),
-        h('li', { text: 'אם יש לך דוח שנתי מהפנסיה או מקרן ההשתלמות, הניחי אותו לידך.' })),
+        h('li', { text: 'בזמן השיחה: מקום שקט, לא מהאוטו ולא בין סידורים.' })),
       h('div', { class: 'mt-add' },
-        h('a', { class: 'button', href: gcal, target: '_blank', rel: 'noopener', text: 'הוספה ליומן Google' }),
-        h('a', { class: 'button button-ink', href: icsUrl, download: 'שיחה-עם-רועי.ics', text: 'הוספה ליומן אחר (Outlook, אייפון)' }))));
+        h('a', { class: 'mt-btn', href: gcal, target: '_blank', rel: 'noopener', text: 'הוספה ליומן Google' }),
+        h('a', { class: 'mt-btn mt-btn-line', href: icsUrl, download: 'שיחה-עם-רועי.ics', text: 'הוספה ליומן אחר (Outlook, אייפון)' }))));
   }
 
   // the hero button and the track links: smooth, minus the bar
