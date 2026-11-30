@@ -462,6 +462,25 @@ body:has(#analytics-consent:not([hidden])){padding-bottom:200px}
   #income{font-size:40px}
   .sum-big{font-size:54px}
 }
+/* phones: name and title in two lines, as on the rest of the site (Roei, 2026-11-30) */
+@media(max-width:600px){
+  .bar-brand{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:2px;padding-inline:10px 14px}
+  .bar-brand img{display:none}
+  .bar-brand strong{line-height:1.05}
+  .bar-brand span{display:block;font-size:13px;line-height:1.05}
+  .bar-tools-toggle{padding-inline:8px}
+  .bar-cta{padding-inline:10px}
+}
+@media(max-width:380px){
+  .bar-brand{padding-inline:8px 12px}
+  .bar-brand strong{position:static;width:auto;height:auto;overflow:visible;clip-path:none;font-size:14px}
+  .bar-brand span{font-size:12px}
+  .bar-tools-toggle{padding-inline:7px}
+  .bar-tools-kicker{font-size:10px}
+  .bar-tools-name{font-size:13px}
+  .topbar .bar-search{padding-inline:8px}
+  .bar-cta{padding-inline:8px;font-size:13px}
+}
 /* ----- matching the approved mockup ----- */
 .intro-head{margin-top:56px;display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:12px 48px;align-items:end}
 .back-link{grid-column:1/-1;margin:0;font-size:15px;font-weight:500}
