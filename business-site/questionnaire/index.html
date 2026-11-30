@@ -578,6 +578,15 @@ body > div[style*="z-index: 10000"] {
     #editContainer .toggle-option { min-height: 34px; font-size: 13.5px; }
     #editContainer .checkbox-option label, #editContainer .radio-option label { font-size: 13px; }
 }
+/* The help bar is fixed at the bottom above everything (z-index 1000), so the shared cookie notice,
+   accessibility button and back-to-top button sit just above it instead of under it.
+   --qn-bar-h is the bar's live height, set by the script at the end of the page. */
+.a11y { bottom: calc(var(--qn-bar-h, 64px) + 12px); }
+.cookie { bottom: calc(var(--qn-bar-h, 64px) + 12px); }
+.to-top { bottom: calc(var(--qn-bar-h, 64px) + 72px); }
+.has-cookie-notice .a11y { bottom: calc(var(--qn-bar-h, 64px) + var(--cookie-notice-height, 180px) + 24px); }
+.has-cookie-notice .to-top { bottom: calc(var(--qn-bar-h, 64px) + var(--cookie-notice-height, 180px) + 84px); }
+@media (max-width: 700px) { .cookie { bottom: calc(var(--qn-bar-h, 56px) + 8px); } }
     </style>
 </head>
 <body>
@@ -2423,6 +2432,17 @@ window.addEventListener('beforeunload', (e) => {
     if ((atEnd && notSent && !qnManualSent) || midway) { e.preventDefault(); e.returnValue = ''; }
 });
     </script>
+<script>
+// keeps --qn-bar-h equal to the help bar's height (page px, so it matches the body zoom on desktop)
+(function () {
+    const bar = document.querySelector('.sticky-footer');
+    if (!bar) return;
+    const set = () => document.documentElement.style.setProperty('--qn-bar-h', `${bar.offsetHeight}px`);
+    set();
+    if ('ResizeObserver' in window) new ResizeObserver(set).observe(bar);
+    else window.addEventListener('resize', set);
+})();
+</script>
 <script src="../js/site.js" defer></script>
 <script src="../js/consent.js" data-root="../" defer></script>
 </body>
