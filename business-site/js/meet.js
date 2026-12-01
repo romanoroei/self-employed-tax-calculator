@@ -165,7 +165,7 @@
       if (s === now) links[i].setAttribute('aria-current', 'step'); else links[i].removeAttribute('aria-current');
     }
     var idx = ['why', 'what', 'need', 'book'].indexOf(now);
-    track.setAttribute('data-now', idx < 0 ? '3 דקות קריאה' : (idx + 1) + '/4 · ' + NAMES[now]);
+    track.setAttribute('data-now', idx < 0 ? '3 דקות קריאה' : 'שלב ' + (idx + 1) + ' מתוך 4: ' + NAMES[now]);
     bar.style.width = progress() + '%';
   }
   addEventListener('scroll', paintTrack, { passive: true });
@@ -199,7 +199,7 @@
       h('p', { text: 'היומן נפתח אחרי שלושת החלקים למעלה. ' + (left.length === 3 ? 'זה לוקח כמה דקות.' : 'נשאר' + (left.length > 1 ? 'ו ' + left.length : ' אחד') + '.') }),
       h('ul', null, PARTS.map(function (p, i) {
         return h('li', { class: state.read[p] ? 'is-done' : '' },
-          h('a', { href: '#' + p }, h('i', { 'aria-hidden': 'true' }), h('span', { text: '0' + (i + 1) + ' · ' + NAMES[p] }), h('small', { text: state.read[p] ? 'נקרא' : 'לקריאה ←' })));
+          h('a', { href: '#' + p }, h('i', { 'aria-hidden': 'true' }), h('span', { text: NAMES[p] }), h('small', { text: state.read[p] ? 'נקרא' : 'לקריאה' })));
       }))));
   }
 
