@@ -240,15 +240,15 @@
   function loadSlots() {
     if (!LIVE) {
       var out = [];
-      var t = new Date(); t.setMinutes(t.getMinutes() < 30 ? 30 : 60, 0, 0); t = t.getTime() + 3 * 3600000;
-      for (var i = 0; i < 14 * 48 && out.length < 120; i++) {
-        var s = t + i * 1800000;
+      var t = new Date(); t.setMinutes(60, 0, 0); t = t.getTime() + 3 * 3600000;
+      for (var i = 0; i < 14 * 24 && out.length < 80; i++) {
+        var s = t + i * 3600000;
         var d = new Date(s);
         var hh = +fmt(d, { hour: 'numeric', hourCycle: 'h23' });
         var wd = d.getUTCDay();
-        if (wd > 4 || hh < 9 || hh > 17) continue;
+        if (wd > 4 || hh < 9 || hh > 17 || hh === 13 || hh === 14) continue; // the hours of HOURS in functions/api/booking.js
         if ((i * 7) % 5 === 0) continue; // a few holes, like a real calendar
-        out.push(new Date(Math.round(s / 1800000) * 1800000).toISOString());
+        out.push(new Date(Math.round(s / 3600000) * 3600000).toISOString());
       }
       slots = out;
       return Promise.resolve();

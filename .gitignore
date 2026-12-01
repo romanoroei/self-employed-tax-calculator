@@ -51,3 +51,4 @@
 
 !shared/
 !shared/lead-mail.mjs
+!shared/ics-busy.mjs

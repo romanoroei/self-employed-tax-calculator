@@ -1,18 +1,20 @@
 // Cloudflare Pages Function: the free times and the booking of a 30-minute phone call on /meet.
-// Roei's Outlook calendar (Microsoft 365) is the source of truth, reached through Microsoft Graph with an app
-// registered in the Arbitrage tenant (client credentials; secrets of the Pages project, see README "Booking"):
-// - GET  /api/booking  -> the open slots: working hours (HOURS below) minus everything Outlook shows as not free,
-//   at most a minute old;
+// Busy times come from Roei's Outlook calendar, published as free/busy only ("can view when I'm busy"), read as an
+// .ics feed (secret CALENDAR_ICS_URL; parsing in shared/ics-busy.mjs). Nothing is written to the agency's Microsoft 365.
+// - GET  /api/booking  -> the open slots: working hours (HOURS below) minus busy times in Outlook and the calls already
+//   booked here, at most a minute old;
 // - POST /api/booking  -> checks the request (origin, JSON, size, hidden bot field, rate, the fields against fixed
-//   lists), checks the slot again in Outlook, creates the event in Roei's calendar, and sends from Roei's mailbox:
-//   the confirmation now (with an .ics file), the "quiet half hour" reminder the evening before, and a short
-//   reminder two hours before (both scheduled in Exchange with a deferred send time). Roei also gets the same
-//   designed lead e-mail as the other forms (shared/lead-mail.mjs) plus a row to Sheets.
+//   lists), checks the slot again, records it (KV, so it is busy at once although Outlook refreshes its feed later),
+//   and sends through Resend (secret RESEND_API_KEY, domain romanoinvest.co.il): to the client the confirmation now
+//   (with an .ics file), the "quiet half hour" message the evening before and a reminder two hours before (both as
+//   scheduled sends); to Roei a meeting request ("Accept" puts it in Outlook). Roei also gets the same designed lead
+//   e-mail as the other forms (shared/lead-mail.mjs) plus a row to Sheets.
 // Without the secrets GET answers 503 {reason:"off"} and the page offers WhatsApp and the phone instead.
-// Nothing personal is logged or kept here; KV holds hashes for the rate and duplicate checks only.
+// Nothing personal is logged or kept here; KV holds the booked start times and hashes for the rate and duplicate checks.
 
 import { renderLead, deliver } from '../../shared/lead-mail.mjs';
 import { checkFields } from './contact.js';
+import { busyFromIcs } from '../../shared/ics-busy.mjs';
 
 const SHEETS = 'https://script.google.com/macros/s/AKfycbwt-mMdDo6fA___Mh57M8085t2bFPiiVpoKhq3j22hNyhqUybEKMp2t9X5RFm6PwlXa3g/exec';
 const ORIGINS = ['https://romanoinvest.co.il', 'https://www.romanoinvest.co.il'];
@@ -144,8 +146,10 @@ async function sendSheets(env, b, when) {
 // ---------------------------------------------------------------- hours and slots (Israel time)
 export const HOURS = {
   days: [0, 1, 2, 3, 4],        // Sunday to Thursday
-  from: 9 * 60, to: 18 * 60,    // first call at 9:00, the last one ends at 18:00
+  from: 9 * 60, to: 18 * 60,    // calls between 9:00 and 18:00 (the last starts at 17:00)
   slot: 30,                     // minutes per call
+  step: 60,                     // a call can start every full hour (Roei, 1.12: hourly intervals)
+  breaks: [[13 * 60, 15 * 60]], // no calls between 13:00 and 15:00 (Roei, 1.12)
   gap: 15,                      // free minutes kept before and after anything already in the calendar
   noticeHours: 3,               // the earliest slot is at least this far from now
   horizonDays: 14,              // how far ahead slots are offered
@@ -180,7 +184,8 @@ export function openSlots(busy, now = Date.now(), H = HOURS) {
     const day = new Date(noon);
     if (!H.days.includes(day.getUTCDay())) continue;
     const [y, m, d] = [day.getUTCFullYear(), day.getUTCMonth() + 1, day.getUTCDate()];
-    for (let min = H.from; min + H.slot <= H.to; min += H.slot) {
+    for (let min = H.from; min + H.slot <= H.to; min += H.step || H.slot) {
+      if ((H.breaks || []).some(([a, z]) => min < z && min + H.slot > a)) continue;
       const s = israelTime(y, m, d, min);
       const e = s + step;
       if (s < earliest) continue;
@@ -191,37 +196,39 @@ export function openSlots(busy, now = Date.now(), H = HOURS) {
   return out;
 }
 
-// ---------------------------------------------------------------- Microsoft Graph
-let token = null;
-async function graphToken(env, fetcher) {
-  if (token && token.until > Date.now() + 60000) return token.value;
-  const body = new URLSearchParams({ client_id: env.MS_CLIENT_ID, client_secret: env.MS_CLIENT_SECRET, grant_type: 'client_credentials', scope: 'https://graph.microsoft.com/.default' });
-  const r = await fetcher(`https://login.microsoftonline.com/${encodeURIComponent(env.MS_TENANT_ID)}/oauth2/v2.0/token`, { method: 'POST', body, signal: AbortSignal.timeout(10000) });
-  if (!r.ok) throw new Error('token ' + r.status);
-  const j = await r.json();
-  token = { value: j.access_token, until: Date.now() + (j.expires_in || 3000) * 1000 };
-  return token.value;
+// ---------------------------------------------------------------- the calendar
+// Outlook publishes free/busy only ("can view when I'm busy"); Outlook refreshes that file with a delay, so the
+// bookings made here are also kept in KV (mt:booked) and count as busy until their time has passed.
+const BOOKED = 'mt:booked';
+let feed = null; // { at, text } for a minute, per isolate
+
+async function readFeed(env, fetcher) {
+  if (feed && feed.at > Date.now() - 60000 && feed.url === env.CALENDAR_ICS_URL) return feed.text;
+  const r = await fetcher(env.CALENDAR_ICS_URL, { headers: { Accept: 'text/calendar' }, signal: AbortSignal.timeout(10000) });
+  if (!r.ok) throw new Error('ics ' + r.status);
+  const text = await r.text();
+  if (!/BEGIN:VCALENDAR/.test(text)) throw new Error('ics format');
+  feed = { at: Date.now(), url: env.CALENDAR_ICS_URL, text };
+  return text;
 }
-async function graph(env, path, body, fetcher = fetch) {
-  const r = await fetcher('https://graph.microsoft.com/v1.0/users/' + encodeURIComponent(env.MS_MAILBOX) + path, {
-    method: 'POST',
-    headers: { Authorization: 'Bearer ' + await graphToken(env, fetcher), 'Content-Type': 'application/json', Prefer: 'outlook.timezone="UTC"' },
-    body: JSON.stringify(body),
-    signal: AbortSignal.timeout(15000),
-  });
-  if (!r.ok) throw new Error('graph ' + path + ' ' + r.status);
-  return r.status === 202 || r.status === 204 ? null : r.json();
+export function _resetFeed() { feed = null; }
+
+async function bookedStarts(db, now = Date.now()) {
+  try {
+    const list = JSON.parse((await db.get(BOOKED)) || '[]');
+    return Array.isArray(list) ? list.filter((s) => typeof s === 'string' && Date.parse(s) > now - 86400000) : [];
+  } catch (e) { return []; }
 }
-const utc = (t) => ({ dateTime: new Date(t).toISOString().slice(0, 19), timeZone: 'UTC' });
-const fromUtc = (x) => Date.parse(x.dateTime.slice(0, 19) + 'Z');
 
 export async function busyTimes(env, from, to, fetcher = fetch) {
-  const j = await graph(env, '/calendar/getSchedule', { schedules: [env.MS_MAILBOX], startTime: utc(from), endTime: utc(to), availabilityViewInterval: 30 }, fetcher);
-  const items = (j && j.value && j.value[0] && j.value[0].scheduleItems) || [];
-  return items.filter((x) => x.status !== 'free').map((x) => ({ start: fromUtc(x.start), end: fromUtc(x.end) }));
+  const text = await readFeed(env, fetcher);
+  const busy = busyFromIcs(text, from, to);
+  for (const s of await bookedStarts(store(env))) busy.push({ start: Date.parse(s), end: Date.parse(s) + HOURS.slot * 60000 });
+  return busy;
 }
 
-export const configured = (env) => !!(env.MS_TENANT_ID && env.MS_CLIENT_ID && env.MS_CLIENT_SECRET && env.MS_MAILBOX);
+// the calendar feed and the sender of the client's e-mails
+export const configured = (env) => !!(env.CALENDAR_ICS_URL && env.RESEND_API_KEY);
 
 // ---------------------------------------------------------------- the client's e-mails
 const PHONE = '052-8089808';
@@ -290,45 +297,106 @@ export function clientMails(b, now = Date.now()) {
   return mails;
 }
 
+const stamp = (t) => new Date(t).toISOString().replace(/[-:]/g, '').slice(0, 15) + 'Z';
+const icsText = (s) => String(s).replace(/\\/g, '\\\\').replace(/;/g, '\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n');
+const uid = (b) => `meet-${Date.parse(b.start)}-${b.contact.phone.replace(/\D/g, '')}@romanoinvest.co.il`;
+
+// the client's calendar file (added to her calendar as is)
 export function ics(b, now = Date.now()) {
-  const f = (t) => new Date(t).toISOString().replace(/[-:]/g, '').slice(0, 15) + 'Z';
   const s = Date.parse(b.start);
   return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//romanoinvest.co.il//meet//HE', 'METHOD:PUBLISH', 'BEGIN:VEVENT',
-    `UID:meet-${s}-${b.contact.phone.replace(/\D/g, '')}@romanoinvest.co.il`, `DTSTAMP:${f(now)}`, `DTSTART:${f(s)}`, `DTEND:${f(s + 30 * 60000)}`,
-    'SUMMARY:שיחה עם רועי רומנו, מתכנן פיננסי', `DESCRIPTION:רועי מתקשר אלייך מהמספר ${PHONE}. חצי שעה שקטה.`,
+    `UID:${uid(b)}`, `DTSTAMP:${stamp(now)}`, `DTSTART:${stamp(s)}`, `DTEND:${stamp(s + HOURS.slot * 60000)}`,
+    'SUMMARY:שיחה עם רועי רומנו\\, מתכנן פיננסי', `DESCRIPTION:רועי מתקשר אלייך מהמספר ${PHONE}. חצי שעה שקטה.`,
     'BEGIN:VALARM', 'TRIGGER:-PT15M', 'ACTION:DISPLAY', 'DESCRIPTION:שיחה עם רועי', 'END:VALARM', 'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
+}
+
+// Roei's meeting request: Outlook shows it with "Accept", and accepting puts the call in his calendar
+export function invite(b, from, owner, now = Date.now()) {
+  const s = Date.parse(b.start);
+  const desc = [`טלפון: ${b.contact.phone}`, `אימייל: ${b.contact.email}`, ...b.answers.map((x) => `${x.q}: ${x.a}`), b.note ? `מה כדאי לדעת: ${b.note}` : '', 'נקבע מדף הקהילה romanoinvest.co.il/meet'].filter(Boolean).join('\n');
+  return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//romanoinvest.co.il//meet//HE', 'METHOD:REQUEST', 'BEGIN:VEVENT',
+    `UID:${uid(b)}`, `DTSTAMP:${stamp(now)}`, `DTSTART:${stamp(s)}`, `DTEND:${stamp(s + HOURS.slot * 60000)}`,
+    `SUMMARY:${icsText(`שיחת היכרות (קהילה) – ${b.contact.name} ${b.contact.phone}`)}`, `DESCRIPTION:${icsText(desc)}`,
+    `ORGANIZER;CN=${icsText('דף הקהילה')}:mailto:${from}`, `ATTENDEE;ROLE=REQ-PARTICIPANT;PARTSTAT=NEEDS-ACTION;RSVP=FALSE:mailto:${owner}`,
+    'STATUS:CONFIRMED', 'TRANSP:OPAQUE', 'SEQUENCE:0',
+    'BEGIN:VALARM', 'TRIGGER:-PT10M', 'ACTION:DISPLAY', 'DESCRIPTION:שיחת קהילה', 'END:VALARM', 'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
+}
+// the same call as a link that opens a new Outlook event, filled in (when the invite is not opened)
+export function outlookLink(b) {
+  const s = Date.parse(b.start);
+  const q = new URLSearchParams({
+    subject: `שיחת היכרות (קהילה) – ${b.contact.name} ${b.contact.phone}`,
+    startdt: new Date(s).toISOString(), enddt: new Date(s + HOURS.slot * 60000).toISOString(),
+    body: `טלפון: ${b.contact.phone} · ${b.contact.email}`,
+  });
+  return 'https://outlook.office.com/calendar/0/deeplink/compose?' + q.toString();
 }
 const b64 = (s) => { let bin = ''; for (const x of new TextEncoder().encode(s)) bin += String.fromCharCode(x); return btoa(bin); };
 
-function eventBody(b) {
-  const rows = b.answers.map((x) => `<p><b>${esc(x.q)}:</b> ${esc(x.a)}</p>`).join('');
-  const src = Object.entries(b.source).map(([k, v]) => `${k}=${v}`).join(' · ') || 'ישיר';
-  return `<div dir="rtl"><p><b>טלפון:</b> ${esc(b.contact.phone)}<br><b>אימייל:</b> ${esc(b.contact.email)}</p>${rows}${b.note ? `<p><b>מה כדאי לדעת:</b> ${esc(b.note)}</p>` : ''}<p><b>מקור:</b> ${esc(src)}</p><p>נקבע מדף הקהילה romanoinvest.co.il/meet</p></div>`;
+function inviteMail(b) {
+  const w = whenParts(b.start);
+  const rows = b.answers.map((x) => `<b>${esc(x.q)}:</b> ${esc(x.a)}`).join('<br>');
+  return {
+    subject: `שיחת קהילה: ${b.contact.name}, ${w.weekday} ${w.date} ${w.time}`,
+    html: mailHtml('שיחה חדשה נקבעה ביומן', [
+      box(w),
+      `<b>${esc(b.contact.name)}</b> · <span dir="ltr">${esc(b.contact.phone)}</span> · ${esc(b.contact.email)}`,
+      rows,
+      b.note ? `<b>מה כדאי לדעת:</b> ${esc(b.note)}` : '',
+      `ההזמנה מצורפת: "קבל" מכניס את השיחה ליומן. אם היא לא נפתחת: <a href="${esc(outlookLink(b))}" style="color:#8C7834;font-weight:bold;">הוספה ליומן Outlook</a>.`,
+    ].filter(Boolean)),
+  };
 }
 
-async function sendClient(env, b, m, fetcher) {
-  const message = { subject: m.subject, body: { contentType: 'HTML', content: m.html }, toRecipients: [{ emailAddress: { address: b.contact.email, name: b.contact.name } }] };
-  if (m.ics) message.attachments = [{ '@odata.type': '#microsoft.graph.fileAttachment', name: 'שיחה-עם-רועי.ics', contentType: 'text/calendar', contentBytes: b64(ics(b)) }];
-  // Exchange holds the message until this time (PidTagDeferredSendTime)
-  if (m.at) message.singleValueExtendedProperties = [{ id: 'SystemTime 0x3FEF', value: new Date(m.at).toISOString() }];
-  await graph(env, '/sendMail', { message, saveToSentItems: true }, fetcher);
+// ---------------------------------------------------------------- sending (Resend, scheduled sends for the reminders)
+const FROM = 'meet@romanoinvest.co.il';
+const OWNER = 'roeir@ar-fo.co.il';
+async function resend(env, mail, fetcher) {
+  const r = await fetcher('https://api.resend.com/emails', {
+    method: 'POST',
+    headers: { Authorization: 'Bearer ' + env.RESEND_API_KEY, 'Content-Type': 'application/json', 'Idempotency-Key': mail.key },
+    body: JSON.stringify({
+      from: `${env.MEET_FROM_NAME || 'רועי רומנו'} <${env.MEET_FROM || FROM}>`,
+      to: [mail.to], reply_to: mail.replyTo, subject: mail.subject, html: mail.html,
+      ...(mail.at ? { scheduled_at: new Date(mail.at).toISOString() } : {}),
+      ...(mail.attachments ? { attachments: mail.attachments } : {}),
+    }),
+    signal: AbortSignal.timeout(10000),
+  });
+  if (!r.ok) throw new Error('resend ' + r.status);
+}
+function sendClient(env, b, m, i, fetcher) {
+  return resend(env, {
+    key: uid(b) + '-' + i, to: b.contact.email, replyTo: env.MEET_OWNER || OWNER, subject: m.subject, html: m.html, at: m.at,
+    attachments: m.ics ? [{ filename: 'call-roei-romano.ics', content: b64(ics(b)), content_type: 'text/calendar; charset=UTF-8; method=PUBLISH' }] : null,
+  }, fetcher);
+}
+function sendInvite(env, b, fetcher) {
+  const from = env.MEET_FROM || FROM;
+  const owner = env.MEET_OWNER || OWNER;
+  const m = inviteMail(b);
+  return resend(env, {
+    key: uid(b) + '-owner', to: owner, replyTo: b.contact.email, subject: m.subject, html: m.html,
+    attachments: [{ filename: 'invite.ics', content: b64(invite(b, from, owner)), content_type: 'text/calendar; charset=UTF-8; method=REQUEST' }],
+  }, fetcher);
 }
 
 // ---------------------------------------------------------------- handlers
+const SLOTS_CACHE = 'https://booking.cache/slots';
 export async function onRequestGet({ env }, fetcher = fetch) {
   if (!configured(env)) return json(503, { ok: false, reason: 'off' });
   const cache = typeof caches !== 'undefined' ? caches.default : null;
-  const cacheKey = new Request('https://booking.cache/slots');
+  const cacheKey = new Request(SLOTS_CACHE);
   if (cache) { const hit = await cache.match(cacheKey); if (hit) return hit; }
   try {
     const now = Date.now();
-    const busy = await busyTimes(env, now, now + (HOURS.horizonDays + 1) * 86400000, fetcher);
+    const busy = await busyTimes(env, now - 86400000, now + (HOURS.horizonDays + 1) * 86400000, fetcher);
     const slots = openSlots(busy, now);
     const res = json(200, { ok: true, slots }, { 'Cache-Control': 'public, max-age=60' });
     if (cache) await cache.put(cacheKey, res.clone());
     return res;
   } catch (e) {
-    console.error('booking: calendar unavailable');
+    console.error('booking: calendar unavailable', e && e.message);
     return json(502, { ok: false, reason: 'calendar' });
   }
 }
@@ -361,32 +429,29 @@ export async function onRequestPost({ request, env }, fetcher = fetch) {
 
   const s = Date.parse(b.start);
   try {
-    // the slot must still be open: working hours, notice, and nothing in Outlook around it
+    // the slot must still be open: working hours, notice, Outlook, and the calls already booked here
     const busy = await busyTimes(env, s - 86400000, s + 86400000, fetcher);
     if (!openSlots(busy).includes(b.start)) return json(409, { ok: false, error: 'taken' });
-    const name = b.contact.name;
-    await graph(env, '/events', {
-      subject: `שיחת היכרות (קהילה) – ${name} ${b.contact.phone}`,
-      body: { contentType: 'HTML', content: eventBody(b) },
-      start: utc(s), end: utc(s + HOURS.slot * 60000),
-      showAs: 'busy', isReminderOn: true, reminderMinutesBeforeStart: 10,
-      categories: ['שיחת קהילה'],
-    }, fetcher);
-    await db.put(dupKey, b.start, 86400);
   } catch (e) {
-    console.error('booking: calendar error');
+    console.error('booking: calendar error', e && e.message);
     return json(502, { ok: false, error: 'calendar' });
   }
-  if (typeof caches !== 'undefined') { try { await caches.default.delete(new Request('https://booking.cache/slots')); } catch (e) { /* the cache expires in a minute anyway */ } }
+  const booked = await bookedStarts(db);
+  booked.push(b.start);
+  await db.put(BOOKED, JSON.stringify(booked), 50 * 86400);
+  await db.put(dupKey, b.start, 86400);
+  if (typeof caches !== 'undefined') { try { await caches.default.delete(new Request(SLOTS_CACHE)); } catch (e) { /* the cache expires in a minute anyway */ } }
 
   const when = hebrewWhen(b.start);
   const mails = clientMails(b);
   const results = await Promise.allSettled([
-    ...mails.map((m) => sendClient(env, b, m, fetcher)),
+    ...mails.map((m, i) => sendClient(env, b, m, i, fetcher)),
+    sendInvite(env, b, fetcher),
     deliver(env, buildMail(b, when), '/meet'),
     sendSheets(env, b, when),
   ]);
   const confirmed = results[0].status === 'fulfilled';
-  if (!confirmed) console.error('booking: confirmation not sent');
+  if (!confirmed) console.error('booking: confirmation not sent', results[0].reason && results[0].reason.message);
+  if (results[mails.length].status !== 'fulfilled') console.error('booking: invite to Roei not sent');
   return json(200, { ok: true, start: b.start, mailed: confirmed });
 }
