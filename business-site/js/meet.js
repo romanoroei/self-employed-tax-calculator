@@ -11,6 +11,8 @@
   if (!flow) return;
 
   var LIVE = ['romanoinvest.co.il', 'www.romanoinvest.co.il'].indexOf(location.hostname) !== -1;
+  // a branch preview can use the real calendar and booking with ?live=1 (counters stay off there)
+  var REAL = LIVE || (/\.romanoinvest-git\.pages\.dev$/.test(location.hostname) && /[?&]live=1(?:&|$)/.test(location.search));
   var PARTNERS = ['partner01'];
   var KEY = 'rr-meet';
   var TZ = 'Asia/Jerusalem';
@@ -238,7 +240,7 @@
 
   // free times: the live calendar, or a made-up week on previews so the flow can be seen
   function loadSlots() {
-    if (!LIVE) {
+    if (!REAL) {
       var out = [];
       var t = new Date(); t.setMinutes(60, 0, 0); t = t.getTime() + 3 * 3600000;
       for (var i = 0; i < 14 * 24 && out.length < 80; i++) {
@@ -381,7 +383,7 @@
         slot: state.slot, contact: { name: name, phone: phone, email: email }, answers: state.answers,
         note: f.note.value.trim(), quiet: true, consent: true, website: f.website.value,
       }, state.source);
-      var send = LIVE
+      var send = REAL
         ? fetch('/api/booking', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) })
           .then(function (r) { return r.json().catch(function () { return { ok: false }; }); })
         : new Promise(function (res) { setTimeout(function () { res({ ok: true, start: state.slot, preview: true }); }, 700); });
