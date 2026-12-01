@@ -204,7 +204,8 @@ function start() {
       h('a', { class: 'link', href: cfg.siteUrl, target: '_blank', rel: 'noopener', 'data-fc-site': 'result' }, 'רוצה להכיר את רועי רומנו קודם? ←', h('span', { class: 'visually-hidden', text: ' (נפתח בלשונית חדשה)' })));
 
     // the site questionnaire ends on the call and what can be done alone, nothing more (Roei)
-    box.replaceChildren(...(SITE ? [buildForm(res), steps] : [head, primary, others, steps, buildForm(res), disclaimer, mine, tools]).filter(Boolean));
+    // the campaign result puts the call right after the findings, before the do-it-yourself steps (Roei, 2026-12-01)
+    box.replaceChildren(...(SITE ? [buildForm(res), steps] : [head, primary, others, buildForm(res), steps, disclaimer, mine, tools]).filter(Boolean));
     if (!still()) { box.classList.remove('is-entering'); void box.offsetWidth; box.classList.add('is-entering'); }
     scrollToTop(box);
     (SITE ? box.querySelector('#fc-form-title') : head.querySelector('h2'))?.focus({ preventScroll: true });
