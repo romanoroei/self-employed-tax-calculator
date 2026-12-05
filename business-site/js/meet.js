@@ -332,7 +332,7 @@
     flow.append(
       h('div', { class: 'mt-step-top' }, h('span', null, h('b', { text: 'השעות הפנויות ביומן שלי' })), h('button', { type: 'button', class: 'mt-back', onclick: back, text: 'חזרה' })),
       h('div', { class: 'mt-q' }, h('h3', { text: 'בחרי מועד לשיחת התאמה' }), dayRow, times,
-        h('p', { class: 'mt-tz', text: 'שיחת טלפון של חצי שעה, לפי שעון ישראל. אני מתקשר אלייך בשעה שבחרת.' }),
+        h('p', { class: 'mt-tz', text: 'שיחת טלפון של חצי שעה, במועד שבחרת. השעות לפי שעון ישראל.' }),
         h('button', { type: 'button', class: 'mt-other', onclick: function () { state.request = true; save(); step('request-open'); renderFlow(); focusTitle('h3'); } },
           h('span', { text: 'לא מצאת שעה שמתאימה לך?' }), h('b', { text: 'שלחי לי הודעה ונתאם אישית' }))));
   }
@@ -410,7 +410,7 @@
       var f = form.elements;
       var bad = {};
       var name = f.name.value.trim(), phone = f.phone.value.trim(), email = f.email.value.trim();
-      if ((name.match(/\p{L}/gu) || []).length < 2) bad.name = 'כתבי שם, כדי שאדע למי אני מתקשר.';
+      if ((name.match(/\p{L}/gu) || []).length < 2) bad.name = 'כתבי שם, כדי שאדע עם מי אני מדבר.';
       var digits = phone.replace(/\D/g, '');
       if (!/^\+?[0-9\s\-()]{9,20}$/.test(phone) || digits.length < 9 || digits.length > 15) bad.phone = 'מספר טלפון לא תקין.';
       if (!/^[^\s@<>"']+@[^\s@<>"']+\.[a-z]{2,}$/i.test(email)) bad.email = 'לכתובת הזו יישלחו האישור והתזכורות. בדקי שהיא נכונה.';
@@ -488,7 +488,7 @@
     flow.append(h('div', { class: 'mt-done' },
       h('h3', { text: 'השיחה נקבעה.' }),
       h('p', { class: 'mt-done-when', text: whenText(b.start) }),
-      h('p', { text: 'אני מתקשר אלייך ל-' + b.phone + ' מהמספר ' + PHONE + '. אישור ותזכורות יגיעו ל-' + b.email + '.' }),
+      h('p', { text: 'השיחה תגיע מהמספר ' + PHONE + ' למספר ' + b.phone + '. אישור ותזכורות יגיעו ל-' + b.email + '.' }),
       h('ol', null,
         h('li', { text: 'שרייני את חצי השעה ביומן שלך, עכשיו.' }),
         h('li', { text: 'בזמן השיחה: מקום שקט, לא מהאוטו ולא בין סידורים.' })),
