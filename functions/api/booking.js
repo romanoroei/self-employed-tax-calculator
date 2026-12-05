@@ -14,11 +14,16 @@
 // its topics and the summary of the answers, the source is always ref=compass, and the e-mails speak in the plural.
 // The home page (/) books into the same calendar with form:'home': its own three short questions (HOME_QUESTIONS), the
 // source is always ref=home, the e-mails speak in the plural, and the newsletter consent of the old form is kept.
+// The site questionnaire (/check) books into the same calendar with form:'check': it sends the answer ids of the
+// questionnaire, which are replayed here with the questionnaire's own engine (business-site/js/fcheck/engine.mjs), so
+// the e-mail, the invite and the reminder carry the questions and answers as the visitor saw them, plus the internal
+// analysis (track, grade, points to clarify). The source is always ref=check, with the UTM tags of the link it came from.
 // Nothing personal is logged or kept here; KV holds the booked start times and hashes for the rate and duplicate checks.
 
 import { renderLead, deliver } from '../../shared/lead-mail.mjs';
 import { checkFields } from './contact.js';
 import { busyFromIcs } from '../../shared/ics-busy.mjs';
+import { fromAnswers, result as fcResult, answersList as fcAnswers } from '../../business-site/js/fcheck/engine.mjs';
 
 const SHEETS = 'https://script.google.com/macros/s/AKfycbwt-mMdDo6fA___Mh57M8085t2bFPiiVpoKhq3j22hNyhqUybEKMp2t9X5RFm6PwlXa3g/exec';
 const ORIGINS = ['https://romanoinvest.co.il', 'https://www.romanoinvest.co.il'];
@@ -52,6 +57,8 @@ export const QUESTIONS = {
   },
 };
 
+// the sums: the same brackets as the site questionnaire /check (Roei, 5.12: one scale across the site)
+const AMOUNTS = { '50to150': '50 עד 150 אלף ₪', '150to300': '150 עד 300 אלף ₪', '300to600': '300 עד 600 אלף ₪', '600to1200': '600 אלף עד 1.2 מיליון ₪', over1200: 'מעל 1.2 מיליון ₪' };
 // the home page: short questions before the calendar (Roei, 5.12): the topic, its follow-up, the status, when
 export const HOME_QUESTIONS = {
   need: {
@@ -66,12 +73,12 @@ export const HOME_QUESTIONS = {
     },
   },
   // the follow-up of each topic (Roei, 5.12: the questions follow the topic chosen)
-  amount: { q: 'סכום להשקעה', a: { a1: 'עד 200 אלף ₪', a2: '200 עד 500 אלף ₪', a3: '500 אלף עד מיליון ₪', a4: 'מעל מיליון ₪' } },
+  amount: { q: 'סכום להשקעה', a: AMOUNTS },
   focus: { q: 'בפנסיה, חשוב לבדוק', a: { fees: 'דמי ניהול ותשואות', cover: 'הכיסויים הביטוחיים', monthly: 'כמה פנסיה אקבל', unknown: 'לא בטוחים מה יש לנו' } },
   study: { q: 'קרן השתלמות', a: { check: 'יש קרן, רוצים לבדוק אותה', liquid: 'הקרן נזילה, מה עושים איתה', none: 'עצמאי/ת בלי קרן', track: 'לבחור מסלול השקעה' } },
   staff: { q: 'עובדים בעסק', a: { s1: 'עד 5', s2: '6 עד 20', s3: '21 עד 50', s4: 'מעל 50' } },
-  retire: { q: 'מועד הפרישה', a: { done: 'כבר פרשתי', r2: 'בשנתיים הקרובות', r5: 'בעוד 2 עד 5 שנים', later: 'בעוד יותר מ-5 שנים' } },
-  total: { q: 'סדר גודל החסכונות', a: { a1: 'עד 200 אלף ₪', a2: '200 עד 500 אלף ₪', a3: '500 אלף עד מיליון ₪', a4: 'מעל מיליון ₪' } },
+  retire: { q: 'מועד הפרישה', a: { done: 'כבר פרשתי', y1: 'בשנה הקרובה', y1to3: 'בעוד שנה עד שלוש שנים', y3plus: 'בעוד יותר משלוש שנים', unknown: 'עדיין לא החלטתי' } },
+  total: { q: 'סדר גודל החסכונות', a: AMOUNTS },
   status: {
     q: 'המצב היום',
     a: { employee: 'שכיר/ה', self: 'עצמאי/ת', both: 'שכיר/ה וגם עצמאי/ת', employer: 'מעסיק/ה עובדים', retired: 'פנסיונר/ית' },
@@ -87,10 +94,12 @@ export const COMPASS_GOALS = ['פנסיה', 'ביטוחים', 'הטבות מס',
 const KIND = {
   meet: { page: '/meet', kicker: 'שיחה שנקבעה מדף הקהילה (/meet)', sheets: 'דף הקהילה /meet – שיחה נקבעה', title: 'שיחת היכרות (קהילה)', short: 'שיחת קהילה', organizer: 'דף הקהילה', from: 'נקבע מדף הקהילה romanoinvest.co.il/meet', you: 'אלייך' },
   home: { page: '/', kicker: 'שיחה שנקבעה מדף הבית', sheets: 'אתר עסקי, דף הבית – שיחה נקבעה', title: 'שיחת התאמה (אתר)', short: 'שיחה מהאתר', organizer: 'האתר', from: 'נקבע מדף הבית romanoinvest.co.il', you: 'אליכם' },
-  compass: { page: '/compass', kicker: 'שיחה שנקבעה מהמצפן הפיננסי (/compass)', sheets: 'המצפן הפיננסי – שיחה נקבעה', title: 'שיחת התאמה (מצפן)', short: 'שיחה מהמצפן', organizer: 'המצפן הפיננסי', from: 'נקבע מהמצפן romanoinvest.co.il/compass', you: 'אליכם' },
+  check: { page: '/check', kicker: 'שיחה שנקבעה מהשאלון באתר (/check)', sheets: 'שאלון האתר /check – שיחה נקבעה', title: 'שיחת התאמה (שאלון)', short: 'שיחה מהשאלון', organizer: 'שאלון האתר', from: 'נקבע מהשאלון romanoinvest.co.il/check', you: 'אליכם', summary: 'ניתוח פנימי (לא הוצג ללקוח)' },
+  compass: { page: '/compass', kicker: 'שיחה שנקבעה מהמצפן הפיננסי (/compass)', sheets: 'המצפן הפיננסי – שיחה נקבעה', title: 'שיחת התאמה (מצפן)', short: 'שיחה מהמצפן', organizer: 'המצפן הפיננסי', from: 'נקבע מהמצפן romanoinvest.co.il/compass', you: 'אליכם', summary: 'סיכום המצפן (דיווח עצמי)' },
 };
-const kind = (b) => KIND[b.form === 'compass' || b.form === 'home' ? b.form : 'meet'];
-const plural = (b) => b.form === 'compass' || b.form === 'home';
+const kind = (b) => KIND[['compass', 'home', 'check'].includes(b.form) ? b.form : 'meet'];
+const plural = (b) => ['compass', 'home', 'check'].includes(b.form);
+const summaryTitle = (b) => kind(b).summary || 'סיכום';
 
 const memory = new Map();
 export function _resetMemory() { memory.clear(); }
@@ -136,9 +145,31 @@ export function buildBooking(body, now = Date.now()) {
   if (body.consent !== true) return { error: 'consent' };
   const compass = body.form === 'compass';
   const home = body.form === 'home';
-  if (!compass && !home && body.quiet !== true) return { error: 'quiet' };
+  const checkForm = body.form === 'check';
+  if (!compass && !home && !checkForm && body.quiet !== true) return { error: 'quiet' };
   const start = cleanSlot(body.slot, now);
   if (!start) return { error: 'slot' };
+  if (checkForm) {
+    // the questionnaire's answers, replayed with its own engine: only a finished questionnaire books
+    const state = fromAnswers(line(body.sessionId, 40), body.answers, { flow: 'site' });
+    const res = state && fcResult(state, { now: new Date(now) });
+    if (!res) return { error: 'answers' };
+    const source = { ref: 'check' };
+    for (const k of ['utm_source', 'utm_medium', 'utm_campaign']) {
+      const v = line(body[k], 60).replace(/[^A-Za-z0-9_.\-]/g, '');
+      if (v) source[k] = v;
+    }
+    const summary = [
+      `מסלול: ${res.title}`,
+      `דירוג: ${res.grade} (${res.gradeLabel}), ${res.score} נקודות`,
+      res.reasons.length ? `סיבת הדירוג: ${res.reasons.map((r) => r.why).join('; ')}` : '',
+      res.talking.length ? 'נקודות לבירור בשיחה:\n' + res.talking.map((t) => `- ${t}`).join('\n') : '',
+    ].filter(Boolean).join('\n');
+    return {
+      form: 'check', start, contact: check.clean, source, note: line(body.note, 400), marketing: body.marketing === true,
+      topic: res.title, answers: fcAnswers(state).map((a) => ({ key: a.q, q: a.label, a: a.answer })), summary, sessionId: state.sessionId,
+    };
+  }
   if (compass) {
     const goals = (Array.isArray(body.goals) ? body.goals : []).map((g) => line(g, 40)).filter((g, i, a) => COMPASS_GOALS.includes(g) && a.indexOf(g) === i);
     const source = { ref: 'compass' };
@@ -176,10 +207,10 @@ export function buildMail(b, when) {
   const src = Object.entries(b.source).map(([k, v]) => `${k}=${v}`).join(' · ');
   rows.push({ q: 'מקור הגעה', a: src || 'ישיר' });
   if (!plural(b)) rows.push({ q: 'התחייבה לחצי שעה שקטה', a: 'כן' });
-  if (b.form === 'home') rows.push({ q: 'הסכמה לדיוור', a: b.marketing ? 'כן' : 'לא' });
+  if (b.form === 'home' || b.form === 'check') rows.push({ q: 'הסכמה לדיוור', a: b.marketing ? 'כן' : 'לא' });
   if (b.sessionId) rows.push({ q: 'מזהה שאלון', a: b.sessionId });
   const sections = [{ title: 'פרטי השיחה', rows }];
-  if (b.summary) sections.push({ title: 'סיכום המצפן (דיווח עצמי)', rows: [{ q: '', a: b.summary }] });
+  if (b.summary) sections.push({ title: summaryTitle(b), rows: [{ q: '', a: b.summary }] });
   return renderLead({
     subject: `שיחה נקבעה ביומן – ${b.contact.name}`,
     kicker: kind(b).kicker,
@@ -201,11 +232,12 @@ async function sendSheets(env, b, when) {
     body.set('טלפון', b.contact.phone);
     body.set('אימייל', b.contact.email);
     body.set('מקור', kind(b).sheets);
-    body.set('מטרה', b.answers.map((x) => x.a).join(', '));
+    body.set('מטרה', b.topic || b.answers.map((x) => x.a).join(', '));
     body.set('מועד שיחה', when);
     body.set('מקור הגעה', Object.entries(b.source).map(([k, v]) => `${k}=${v}`).join(' '));
-    if (b.summary) body.set('סיכום המצפן', b.summary);
-    if (b.form === 'home') body.set('הסכמה לדיוור', b.marketing ? 'כן' : 'לא');
+    if (b.summary) body.set(b.form === 'check' ? 'ניתוח השאלון' : 'סיכום המצפן', b.summary);
+    if (b.form === 'check') body.set('תשובות השאלון', b.answers.map((x) => `${x.q}: ${x.a}`).join('\n'));
+    if (b.form === 'home' || b.form === 'check') body.set('הסכמה לדיוור', b.marketing ? 'כן' : 'לא');
     if (b.sessionId) body.set('מזהה שאלון', b.sessionId);
     await fetch(env.MEET_SHEETS_URL || SHEETS, { method: 'POST', body, signal: AbortSignal.timeout(8000) });
   } catch (e) { console.error('booking: sheets unreachable'); }
@@ -327,7 +359,7 @@ function compassMails(b, w, first, phone) {
         `שלום ${first},`,
         box(w),
         `אני מתקשר אליכם למספר <b dir="ltr">${phone}</b>, מהמספר <b dir="ltr">${PHONE}</b>.`,
-        b.form === 'home' ? `התשובות שלכם כבר אצלי, כך שנתחיל ישר מהנושא שבחרתם.` : `סיכום התשובות שלכם במצפן כבר אצלי, כך שנתחיל ישר מהנושאים שעלו.`,
+        b.form === 'home' || b.form === 'check' ? `התשובות שלכם כבר אצלי, כך שנתחיל ישר מהנושא שבחרתם.` : `סיכום התשובות שלכם במצפן כבר אצלי, כך שנתחיל ישר מהנושאים שעלו.`,
         `<b>חצי שעה שקטה.</b> השיחה שווה הרבה יותר כשלא נוהגים ולא באמצע סידורים. שריינו לעצמכם את חצי השעה, במקום שקט.`,
         `מה כדאי להכין: הדוח השנתי האחרון מהפנסיה ומקרן ההשתלמות, אם הוא זמין. אם לא, מספיק לדעת איפה יש לכם חסכונות.`,
         `צריכים להזיז? השיבו למייל הזה או כתבו לי בוואטסאפ, ונקבע מועד אחר.`,
@@ -470,7 +502,7 @@ function inviteMail(b) {
       `<b>${esc(b.contact.name)}</b> · <span dir="ltr">${esc(b.contact.phone)}</span> · ${esc(b.contact.email)}`,
       rows,
       b.note ? `<b>מה כדאי לדעת:</b> ${esc(b.note)}` : '',
-      b.summary ? `<b>סיכום המצפן (דיווח עצמי):</b><br>${esc(b.summary).replace(/\n/g, '<br>')}` : '',
+      b.summary ? `<b>${esc(summaryTitle(b))}:</b><br>${esc(b.summary).replace(/\n/g, '<br>')}` : '',
       `ההזמנה מצורפת: "קבל" מכניס את השיחה ליומן. אם היא לא נפתחת: <a href="${esc(outlookLink(b))}" style="color:#8C7834;font-weight:bold;">הוספה ליומן Outlook</a>.`,
     ].filter(Boolean)),
   };
@@ -490,7 +522,7 @@ export function ownerReminder(b, now = Date.now()) {
       `<b>${esc(b.contact.name)}</b> · <a href="tel:${esc(b.contact.phone.replace(/[^\d+]/g, ''))}" dir="ltr" style="color:#8C7834;font-weight:bold;">${esc(b.contact.phone)}</a> · ${esc(b.contact.email)}`,
       rows,
       b.note ? `<b>מה כדאי לדעת:</b> ${esc(b.note)}` : '',
-      b.summary ? `<b>סיכום המצפן (דיווח עצמי):</b><br>${esc(b.summary).replace(/\n/g, '<br>')}` : '',
+      b.summary ? `<b>${esc(summaryTitle(b))}:</b><br>${esc(b.summary).replace(/\n/g, '<br>')}` : '',
     ].filter(Boolean)),
   };
 }

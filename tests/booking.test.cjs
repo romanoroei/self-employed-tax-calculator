@@ -221,11 +221,11 @@ test('the home page books into the same calendar: its three questions, ref=home,
   globalThis.fetch = async (url, init) => { posted.push({ url: String(url), body: init && init.body }); return new Response('{}'); };
   try {
     const now = Date.parse('2026-12-01T06:00:00Z');
-    const base = { form: 'home', slot: '2026-12-03T08:00:00.000Z', contact: { name: 'דנה כהן', phone: '050-4444444', email: 'dana@example.com' }, answers: { need: 'cash', amount: 'a3', status: 'self', when: 'bogus' }, note: 'יש לי קופת גמל ישנה', consent: true, marketing: true, ref: 'partner01', utm_source: 'google' };
+    const base = { form: 'home', slot: '2026-12-03T08:00:00.000Z', contact: { name: 'דנה כהן', phone: '050-4444444', email: 'dana@example.com' }, answers: { need: 'cash', amount: '300to600', status: 'self', when: 'bogus' }, note: 'יש לי קופת גמל ישנה', consent: true, marketing: true, ref: 'partner01', utm_source: 'google' };
     const b = m.buildBooking(base, now);
     assert.equal(b.form, 'home');
     assert.deepEqual(b.source, { ref: 'home', utm_source: 'google' }, 'the source is always the home page');
-    assert.deepEqual(b.answers.map((x) => x.a), ['כסף פנוי להשקעה', '500 אלף עד מיליון ₪', 'עצמאי/ת'], 'only known answers, the follow-up after the topic');
+    assert.deepEqual(b.answers.map((x) => x.a), ['כסף פנוי להשקעה', '300 עד 600 אלף ₪', 'עצמאי/ת'], 'only known answers, the follow-up after the topic');
     assert.equal(b.marketing, true);
     assert.equal(m.buildBooking({ ...base, consent: false }, now).error, 'consent');
     assert.equal(m.buildBooking({ ...base, answers: { status: 'self' } }, now).error, 'answers', 'the topic is needed');
@@ -249,5 +249,48 @@ test('the home page books into the same calendar: its three questions, ref=home,
     assert(owner.length === 2 && owner.every((c) => c.body.html.includes('כסף פנוי להשקעה')));
     const sheets = posted.find((p) => p.url.includes('script.google.com'));
     assert(sheets && new URLSearchParams(sheets.body).get('מקור') === 'אתר עסקי, דף הבית – שיחה נקבעה');
+  } finally { globalThis.fetch = realFetch; }
+});
+
+test('the site questionnaire (/check) books into the same calendar: its answers replayed, ref=check, the analysis to Roei only', async () => {
+  const m = await load();
+  m._resetMemory();
+  m._resetFeed && m._resetFeed();
+  const realFetch = globalThis.fetch;
+  const posted = [];
+  globalThis.fetch = async (url, init) => { posted.push({ url: String(url), body: init && init.body }); return new Response('{}'); };
+  try {
+    const now = Date.parse('2026-12-01T06:00:00Z');
+    const answers = [
+      { q: 'need_site', o: 'invest' }, { q: 's_amount', o: '300to600' }, { q: 'a_horizon', o: 'y5plus' },
+      { q: 'a_priority', o: 'grow' }, { q: 'a_where', o: 'checking' }, { q: 'a_when', o: 'asap' },
+    ];
+    const base = { form: 'check', slot: '2026-12-03T08:00:00.000Z', sessionId: 'fabc12345', answers, contact: { name: 'דנה כהן', phone: '050-5555555', email: 'dana@example.com' }, note: '', consent: true, marketing: false, ref: 'partner01', utm_source: 'home_hero' };
+    const b = m.buildBooking(base, now);
+    assert.equal(b.form, 'check');
+    assert.deepEqual(b.source, { ref: 'check', utm_source: 'home_hero' }, 'the source is always the questionnaire, with the link it came from');
+    assert.equal(b.answers.length, 6, 'every question asked, in order');
+    assert(b.answers.some((x) => x.a === '300,000–600,000 ₪'));
+    assert(b.summary.includes('דירוג'), 'the internal analysis goes to Roei');
+    assert.equal(m.buildBooking({ ...base, answers: answers.slice(0, 3) }, now).error, 'answers', 'only a finished questionnaire books');
+    assert.equal(m.buildBooking({ ...base, answers: [...answers.slice(0, 5), { q: 'a_when', o: 'bogus' }] }, now).error, 'answers');
+    assert.equal(m.buildBooking({ ...base, sessionId: 'x' }, now).error, 'answers');
+    const mails = m.clientMails(b, now);
+    assert(mails.every((x) => x.html.includes('אליכם') && !x.html.includes('דירוג') && !x.html.includes('המצפן')), 'plural wording, no analysis to the client');
+    const lead = m.buildMail(b, m.hebrewWhen(b.start));
+    assert(lead.html.includes('/check') && lead.html.includes('ref=check') && lead.html.includes('ניתוח פנימי') && lead.html.includes('מה הסכום הפנוי') === false && lead.html.includes('סכום פנוי'));
+    const inv = m.invite(b, 'meet@romanoinvest.co.il', 'roeir@ar-fo.co.il');
+    assert(inv.includes('שאלון') && !inv.includes('מצפן'));
+
+    const sun = nextSunday10();
+    const slot = new Date(m.israelTime(sun.getUTCFullYear(), sun.getUTCMonth() + 1, sun.getUTCDate(), 10 * 60)).toISOString();
+    const g = services();
+    const r = await m.onRequestPost({ request: req({ ...base, slot }), env: ENV }, g);
+    assert.equal(r.status, 200);
+    const sent = g.calls.filter((c) => c.url === 'https://api.resend.com/emails');
+    const owner = sent.filter((c) => c.body.to[0] === 'roeir@ar-fo.co.il');
+    assert(owner.length === 2 && owner.every((c) => c.body.html.includes('300,000–600,000') && c.body.html.includes('ניתוח פנימי')));
+    const sheets = posted.find((p) => p.url.includes('script.google.com'));
+    assert(sheets && new URLSearchParams(sheets.body).get('מקור') === 'שאלון האתר /check – שיחה נקבעה');
   } finally { globalThis.fetch = realFetch; }
 });

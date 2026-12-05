@@ -453,14 +453,15 @@ document.addEventListener('click', (e) => {
   const DAYS_MORE = 3;
   // the questions: the topic, a question that belongs to that topic (Roei, 5.12), the status (not for employers or
   // retirement, where the topic already says it) and when. The keys and answers match HOME_QUESTIONS in booking.js.
-  const AMOUNTS = [['a1', 'עד 200 אלף ₪'], ['a2', '200 עד 500 אלף ₪'], ['a3', '500 אלף עד מיליון ₪'], ['a4', 'מעל מיליון ₪']];
+  // the same brackets as the site questionnaire /check (Roei, 5.12: one scale across the site)
+  const AMOUNTS = [['50to150', '50 עד 150 אלף ₪'], ['150to300', '150 עד 300 אלף ₪'], ['300to600', '300 עד 600 אלף ₪'], ['600to1200', '600 אלף עד 1.2 מיליון ₪'], ['over1200', 'מעל 1.2 מיליון ₪']];
   const NEED = { key: 'need', title: 'על מה נדבר?', opts: [['cash', 'כסף פנוי להשקעה'], ['pension', 'פנסיה וביטוחים'], ['study', 'קרן השתלמות והטבות מס'], ['employer', 'הסדר פנסיוני לעובדים'], ['retire', 'לקראת פרישה וגיל שלישי'], ['all', 'תמונה מלאה של הכול']] };
   const DETAIL = {
     cash: { key: 'amount', title: 'על איזה סכום מדובר?', opts: AMOUNTS },
     pension: { key: 'focus', title: 'מה הכי חשוב לכם לבדוק?', opts: [['fees', 'דמי ניהול ותשואות'], ['cover', 'הכיסויים הביטוחיים'], ['monthly', 'כמה פנסיה אקבל'], ['unknown', 'לא בטוחים מה יש לנו']] },
     study: { key: 'study', title: 'מה המצב עם קרן ההשתלמות?', opts: [['check', 'יש קרן, רוצים לבדוק אותה'], ['liquid', 'הקרן נזילה, מה עושים איתה'], ['none', 'עצמאי/ת בלי קרן'], ['track', 'לבחור מסלול השקעה']] },
     employer: { key: 'staff', title: 'כמה עובדים יש בעסק?', opts: [['s1', 'עד 5'], ['s2', '6 עד 20'], ['s3', '21 עד 50'], ['s4', 'מעל 50']] },
-    retire: { key: 'retire', title: 'מתי הפרישה?', opts: [['done', 'כבר פרשתי'], ['r2', 'בשנתיים הקרובות'], ['r5', 'בעוד 2 עד 5 שנים'], ['later', 'בעוד יותר מ-5 שנים']] },
+    retire: { key: 'retire', title: 'מתי הפרישה?', opts: [['done', 'כבר פרשתי'], ['y1', 'בשנה הקרובה'], ['y1to3', 'בעוד שנה עד שלוש שנים'], ['y3plus', 'בעוד יותר משלוש שנים'], ['unknown', 'עדיין לא החלטתי']] },
     all: { key: 'total', title: 'מה סדר הגודל של החסכונות?', opts: AMOUNTS },
   };
   const STATUS = { key: 'status', title: 'מה המצב שלכם היום?', opts: [['employee', 'שכיר/ה'], ['self', 'עצמאי/ת'], ['both', 'שכיר/ה וגם עצמאי/ת'], ['employer', 'מעסיק/ה עובדים'], ['retired', 'פנסיונר/ית']] };
@@ -558,7 +559,7 @@ document.addEventListener('click', (e) => {
       h('p', { class: 'hb-step' }, h('span', { text: `שאלה ${i + 1} מתוך ${qs.length}` }),
         i > 0 ? h('button', { type: 'button', class: 'hb-link', onclick: () => { st.q = i - 1; paint(); focusIn('.hb-title'); } }, 'חזרה') : null),
       h('h3', { class: 'hb-title', text: q.title }),
-      h('div', { class: 'hb-opts' + (q.opts.length > 4 ? ' hb-opts-2' : ''), role: 'group', 'aria-label': q.title },
+      h('div', { class: 'hb-opts' + (q.opts.length > 5 ? ' hb-opts-2' : ''), role: 'group', 'aria-label': q.title },
         q.opts.map(([v, label]) => h('button', { type: 'button', class: 'hb-opt', 'aria-pressed': String(st.answers[q.key] === v),
           onclick: () => {
             if (!st.started) { st.started = true; count('start'); }
