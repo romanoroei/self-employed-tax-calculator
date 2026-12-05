@@ -452,7 +452,7 @@
           paintTrack();
           renderFlow();
           focusTitle('h3');
-          go(book);
+          go(flow); // land on the confirmation card itself, not on the section title (Roei, 6.12)
           return;
         }
         var code = (j && j.error) || 'other';
@@ -482,19 +482,20 @@
     var b = state.booked;
     var s = Date.parse(b.start);
     var z = function (t) { return new Date(t).toISOString().replace(/[-:]/g, '').slice(0, 15) + 'Z'; };
-    var gcal = 'https://calendar.google.com/calendar/render?action=TEMPLATE&text=' + encodeURIComponent('שיחה עם רועי רומנו, מתכנן פיננסי') + '&dates=' + z(s) + '/' + z(s + 1800000) + '&details=' + encodeURIComponent('רועי מתקשר מהמספר ' + PHONE + '. חצי שעה שקטה.');
-    var icsText = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//romanoinvest.co.il//meet//HE', 'BEGIN:VEVENT', 'UID:meet-' + s + '@romanoinvest.co.il', 'DTSTAMP:' + z(Date.now()), 'DTSTART:' + z(s), 'DTEND:' + z(s + 1800000), 'SUMMARY:שיחה עם רועי רומנו, מתכנן פיננסי', 'DESCRIPTION:רועי מתקשר מהמספר ' + PHONE + '. חצי שעה שקטה.', 'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
+    var gcal = 'https://calendar.google.com/calendar/render?action=TEMPLATE&text=' + encodeURIComponent('שיחה עם רועי רומנו, מתכנן פיננסי') + '&dates=' + z(s) + '/' + z(s + 1800000) + '&details=' + encodeURIComponent('השיחה תגיע מהמספר ' + PHONE + '. חצי שעה שקטה.');
+    var icsText = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//romanoinvest.co.il//meet//HE', 'BEGIN:VEVENT', 'UID:meet-' + s + '@romanoinvest.co.il', 'DTSTAMP:' + z(Date.now()), 'DTSTART:' + z(s), 'DTEND:' + z(s + 1800000), 'SUMMARY:שיחה עם רועי רומנו, מתכנן פיננסי', 'DESCRIPTION:השיחה תגיע מהמספר ' + PHONE + '. חצי שעה שקטה.', 'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
     var icsUrl = URL.createObjectURL(new Blob([icsText], { type: 'text/calendar' }));
     flow.append(h('div', { class: 'mt-done' },
       h('h3', { text: 'השיחה נקבעה.' }),
       h('p', { class: 'mt-done-when', text: whenText(b.start) }),
       h('p', { text: 'השיחה תגיע מהמספר ' + PHONE + ' למספר ' + b.phone + '. אישור ותזכורות יגיעו ל-' + b.email + '.' }),
       h('ol', null,
-        h('li', { text: 'שרייני את חצי השעה ביומן שלך, עכשיו.' }),
-        h('li', { text: 'בזמן השיחה: מקום שקט, לא מהאוטו ולא בין סידורים.' })),
-      h('div', { class: 'mt-add' },
-        h('a', { class: 'mt-btn', href: gcal, target: '_blank', rel: 'noopener', text: 'הוספה ליומן Google' }),
-        h('a', { class: 'mt-btn mt-btn-line', href: icsUrl, download: 'שיחה-עם-רועי.ics', text: 'הוספה ליומן אחר (Outlook, אייפון)' }))));
+        h('li', null, h('div', null,
+          h('p', { text: 'שרייני את השיחה שלנו ביומן שלך בעזרת כפתור הוספה ליומן.' }),
+          h('div', { class: 'mt-add' },
+            h('a', { class: 'mt-btn', href: gcal, target: '_blank', rel: 'noopener', text: 'הוספה ליומן Google' }),
+            h('a', { class: 'mt-btn mt-btn-line', href: icsUrl, download: 'שיחה-עם-רועי.ics', text: 'הוספה ליומן אחר (Outlook, אייפון)' })))),
+        h('li', { text: 'בזמן השיחה: מקום שקט, לא מהאוטו ולא בין סידורים.' }))));
   }
 
   // the hero button and the track links: smooth, minus the bar
