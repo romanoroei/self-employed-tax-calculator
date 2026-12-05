@@ -212,7 +212,7 @@ html { scroll-padding-top: calc(var(--m-top) + 20px); }
 .mt-field input:focus, .mt-field textarea:focus { outline: none; box-shadow: inset 0 0 0 2px var(--m-gold); }
 .mt-field.is-bad input { box-shadow: inset 0 0 0 2px var(--m-bad); }
 .mt-field em { font-style: normal; color: var(--m-bad); font-size: 15px; }
-.mt-check { display: flex; gap: 12px; align-items: flex-start; font-size: 16px; line-height: 1.5; color: var(--m-ink); cursor: pointer; }
+.mt-check { display: flex; gap: 12px; align-items: flex-start; font-size: 16px; line-height: 1.5; color: var(--m-ink); cursor: pointer; padding-inline: 16px; }
 .mt-check input { flex: none; width: 20px; height: 20px; margin: 3px 0 0; accent-color: var(--m-gold); }
 .mt-check.is-quiet { padding: 14px 16px; background: rgba(201, 183, 114, .12); box-shadow: inset 0 0 0 1px rgba(201, 183, 114, .4); font-weight: 500; font-size: 17px; color: var(--m-white); }
 .mt-check.is-bad { outline: 2px solid var(--m-bad); outline-offset: 2px; }
