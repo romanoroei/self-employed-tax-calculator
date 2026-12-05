@@ -231,7 +231,8 @@ html { scroll-padding-top: calc(var(--m-top) + 20px); }
 .mt-done ol { display: grid; gap: 10px; counter-reset: mt; }
 .mt-done ol li { counter-increment: mt; display: grid; grid-template-columns: 30px minmax(0, 1fr); }
 .mt-done ol li::before { content: counter(mt) '.'; font-weight: 700; color: var(--m-gold); }
-.mt-add { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 4px; }
+.mt-add { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
+@media (max-width: 639px) { .mt-add .mt-btn { width: 100%; } }
 .mt-add .mt-btn { min-height: 48px; padding: 0 22px; font-size: 16px; }
 
 .mt-alt { display: grid; gap: 16px; }
