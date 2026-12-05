@@ -157,7 +157,7 @@
   banner.setAttribute('role', 'region');
   banner.setAttribute('aria-label', 'הודעה על עוגיות');
   banner.innerHTML = `
-    <p><strong class="cookie-title">מאשרים עוגיות?</strong> זה עוזר לי לשפר את האתר בשבילכם. רק גוגל אנליטיקס, לספירת ביקורים. <a href="/privacy#cookies">מדיניות הפרטיות</a></p>
+    <p><strong class="cookie-title">מאשרים עוגיות?</strong> <span class="cookie-text">זה עוזר לי לשפר את האתר בשבילכם.</span> <a href="/privacy#cookies">מדיניות הפרטיות</a></p>
     <div class="cookie-actions">
       <button type="button" data-consent="all">אישור</button>
       <button type="button" data-consent="essential">הכרחיות בלבד</button>
@@ -174,13 +174,42 @@
     updateNoticeOffset();
     // slide up from the bottom edge: movement is what makes the eye notice it (Roei, 5.12.2026)
     requestAnimationFrame(() => requestAnimationFrame(() => banner.classList.add('is-in')));
+    nudge();
   };
+  // No choice 5 seconds after it lands: one shake. Still none 8 seconds later: it folds into a slim strip at the
+  // bottom that stays until a choice; the next page view brings the full card again (Roei, 6.12.2026).
+  // To drop the strip, set FOLD_AFTER_SHAKE to false.
+  const SHAKE_AFTER = 5000, FOLD_AFTER = 8000, FOLD_AFTER_SHAKE = true;
+  let nudgeTimers = [];
+  const stopNudge = () => { nudgeTimers.forEach(clearTimeout); nudgeTimers = []; };
+  const unfold = () => { banner.classList.remove('is-strip'); document.body.classList.remove('has-cookie-strip'); };
+  function nudge() {
+    stopNudge();
+    unfold();
+    nudgeTimers.push(setTimeout(() => {
+      if (!banner.isConnected) return;
+      banner.classList.remove('is-shaking');
+      void banner.offsetWidth;
+      banner.classList.add('is-shaking');
+      if (!FOLD_AFTER_SHAKE) return;
+      nudgeTimers.push(setTimeout(() => {
+        if (!banner.isConnected || banner.contains(document.activeElement)) return;
+        banner.classList.remove('is-shaking');
+        banner.classList.add('is-strip');
+        document.body.classList.add('has-cookie-strip');
+        updateNoticeOffset();
+      }, FOLD_AFTER));
+    }, SHAKE_AFTER));
+  }
+  banner.addEventListener('animationend', () => banner.classList.remove('is-shaking'));
   let cancelArrival = () => {};
   banner.addEventListener('click', (e) => {
     const b = e.target.closest('[data-consent]');
     if (!b) return;
     cancelArrival();
-    banner.classList.remove('is-in');
+    stopNudge();
+    unfold();
+    banner.classList.remove('is-in', 'is-shaking');
     store.set(CONSENT, b.dataset.consent);
     if (b.dataset.consent === 'all') startAnalytics(); else stopAnalytics();
     banner.remove();
@@ -208,7 +237,7 @@
   document.addEventListener('click', (e) => {
     if (!e.target.closest('[data-cookie-settings]')) return;
     e.preventDefault();
-    if (!banner.isConnected) showBanner();
+    if (!banner.isConnected) showBanner(); else { stopNudge(); unfold(); updateNoticeOffset(); }
     banner.querySelector('button').focus();
   });
 })();

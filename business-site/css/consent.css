@@ -34,7 +34,7 @@
    Light card with a gold edge on every screen: the dark version sank into the dark footer and visitors skipped it (Roei, 5.12.2026).
    It slides up a few seconds into the visit (js/consent.js). Both choices are the same size, so refusing is as easy as agreeing. */
 .cookie {
-  position: fixed; inset-inline: 16px; bottom: 16px; z-index: 95;
+  position: fixed; inset-inline: 16px; bottom: max(150px, 32vh); z-index: 95;
   max-width: 880px; margin-inline: auto;
   max-height: min(50svh, 360px); overflow-y: auto;
   box-sizing: border-box; border: 2px solid #C9B772; border-inline-start-width: 8px; border-radius: 12px;
@@ -46,6 +46,26 @@
   transition: opacity 260ms ease, transform 420ms cubic-bezier(.2, .9, .25, 1.12);
 }
 .cookie.is-in { opacity: 1; transform: none; }
+/* one shake 5 seconds after it lands, when nothing was chosen (js/consent.js) */
+.cookie.is-shaking { animation: cookie-shake 620ms cubic-bezier(.36, .07, .19, .97) both; }
+@keyframes cookie-shake {
+  10%, 90% { transform: translateX(-2px); }
+  20%, 80% { transform: translateX(4px); }
+  30%, 50%, 70% { transform: translateX(-8px); }
+  40%, 60% { transform: translateX(8px); }
+}
+/* still nothing chosen after the shake: a slim strip on the bottom edge until a choice */
+.cookie.is-strip {
+  bottom: 0; inset-inline: 0; max-width: none; border-radius: 0; border-width: 2px 0 0; padding: 10px 20px;
+  gap: 8px 20px; justify-content: center; font-size: 15px;
+  box-shadow: 0 -8px 24px rgba(8, 24, 38, .28);
+  animation: cookie-strip-in 320ms ease both;
+}
+@keyframes cookie-strip-in { from { transform: translateY(100%); } to { transform: none; } }
+.cookie.is-strip p { flex: 0 1 auto; display: flex; align-items: baseline; gap: 14px; }
+.cookie.is-strip .cookie-title { display: inline; margin: 0; font-size: 17px; }
+.cookie.is-strip .cookie-text { display: none; }
+.cookie.is-strip .cookie-actions button { min-height: 40px; padding-block: 6px; min-width: 112px; }
 .cookie p { margin: 0; flex: 1 1 340px; min-width: 0; }
 .cookie-title { display: block; margin-bottom: 2px; font-size: 21px; font-weight: 800; line-height: 1.3; color: #0C2134; }
 .cookie a { color: #0C2134; text-decoration: underline; text-decoration-color: #C9B772; text-decoration-thickness: 2px; text-underline-offset: 3px; white-space: nowrap; }
@@ -61,10 +81,11 @@
   .cookie-actions button + button:hover { background: #F3EEDC; border-color: #0C2134; }
 }
 .cookie :focus-visible { outline: 3px solid #C9B772; outline-offset: 2px; }
-@media (prefers-reduced-motion: reduce) { .cookie { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .cookie { transition: none; } .cookie.is-shaking, .cookie.is-strip { animation: none; } }
 html.a11y-still .cookie { transform: none; opacity: 1; }
-.has-cookie-notice .a11y, .has-cookie-notice .back-home { bottom: calc(var(--cookie-notice-height, 180px) + 24px); }
-.has-cookie-notice .to-top { bottom: calc(var(--cookie-notice-height, 180px) + 84px); }
+/* the full card floats above the corner buttons; only the strip on the bottom edge lifts them */
+.has-cookie-strip .a11y, .has-cookie-strip .back-home { bottom: calc(var(--cookie-notice-height, 60px) + 12px); }
+.has-cookie-strip .to-top { bottom: calc(var(--cookie-notice-height, 60px) + 72px); }
 
 /* ----- modes ----- */
 html.a11y-text { zoom: 1.18; }
@@ -85,6 +106,11 @@ html.a11y-still [data-reveal] { opacity: 1 !important; transform: none !importan
   .cookie-title { font-size: 19px; }
   .cookie-actions { width: 100%; }
   .cookie-actions button { min-width: 0; padding-inline: 12px; }
+  .cookie { bottom: max(150px, 26svh); }
+  .cookie.is-strip { bottom: 0; inset-inline: 0; padding: 10px 12px; gap: 8px; }
+  .cookie.is-strip p { flex-basis: 100%; justify-content: center; }
+  .cookie.is-strip .cookie-title { font-size: 16px; }
+  .cookie.is-strip .cookie-actions button { min-width: 0; min-height: 40px; }
 }
 
 /* ----- back to top ----- */
@@ -116,7 +142,7 @@ html.a11y-still [data-reveal] { opacity: 1 !important; transform: none !importan
   .wa-float.is-on { opacity: 1; visibility: visible; transform: none; transition: opacity 220ms ease, transform 220ms ease, visibility 0s; }
   .wa-float:focus-visible { outline: 3px solid #0C2134; outline-offset: 3px; }
   body:has(.back-home) .wa-float { bottom: 74px; right: 10px; }
-  .has-cookie-notice .wa-float { bottom: calc(var(--cookie-notice-height, 180px) + 24px); }
-  .has-cookie-notice:has(.back-home) .wa-float { bottom: calc(var(--cookie-notice-height, 180px) + 84px); }
+  .has-cookie-strip .wa-float { bottom: calc(var(--cookie-notice-height, 60px) + 14px); }
+  .has-cookie-strip:has(.back-home) .wa-float { bottom: calc(var(--cookie-notice-height, 60px) + 74px); }
 }
 @media (prefers-reduced-motion: reduce) { .wa-float, .wa-float.is-on { transition: none; } }
