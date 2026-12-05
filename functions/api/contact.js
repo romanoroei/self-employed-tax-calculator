@@ -37,6 +37,13 @@ const FORMS = {
     goals: ['פנסיה', 'ביטוחים', 'הטבות מס', 'חובת הפקדה', 'פתרון לכסף פנוי', 'תמונה מלאה של הכול'],
     times: ['', 'בבוקר', 'בצהריים', 'אחר הצהריים', 'בערב', 'לא משנה לי'],
   },
+  // /meet: no free time suited her, so she asks Roei to set one personally
+  meet: {
+    subject: 'בקשה לתיאום שיחה מדף הקהילה',
+    source: 'דף הקהילה /meet',
+    page: '/meet',
+    goals: [],
+  },
 };
 
 const memory = new Map();
@@ -111,6 +118,14 @@ export function buildFields(formId, body) {
     const from = line(body.source, 200).replace(/[^A-Za-z0-9_.\-/= ]/g, '');
     if (from) f['מקור הגעה'] = from;
   }
+  if (formId === 'meet') {
+    const time = text(body.time, 300).replace(/\s+/g, ' ');
+    if (time) f['זמן מועדף'] = time;
+    const summary = text(body.summary, 1000);
+    if (summary) f['תשובות לשאלון'] = summary;
+    const from = line(body.source, 200).replace(/[^A-Za-z0-9_.\-/= ]/g, '');
+    if (from) f['מקור הגעה'] = from;
+  }
   if (email) f.email = email; // Formspree uses it as the reply-to address
   return { fields: f, phone };
 }
@@ -125,10 +140,11 @@ export function buildMail(formId, f, now) {
   rows.push({ q: 'הסכמה לדיוור', a: f['הסכמה לדיוור'] });
   if (f['מזהה שאלון']) rows.push({ q: 'מזהה שאלון', a: f['מזהה שאלון'] });
   const sections = [{ title: 'פרטי הפנייה', rows }];
+  if (f['תשובות לשאלון']) sections.push({ title: 'תשובות לשאלון בדף', rows: [{ q: '', a: f['תשובות לשאלון'] }] });
   if (f['סיכום המצפן']) sections.push({ title: 'סיכום המצפן (דיווח עצמי)', rows: [{ q: '', a: f['סיכום המצפן'] }] });
   return renderLead({
     subject: `${f._subject} – ${f['שם מלא']}`,
-    kicker: formId === 'compass' ? 'ליד מהמצפן הפיננסי' : 'ליד מטופס יצירת הקשר באתר',
+    kicker: formId === 'compass' ? 'ליד מהמצפן הפיננסי' : formId === 'meet' ? 'בקשה לתיאום אישי מדף הקהילה' : 'ליד מטופס יצירת הקשר באתר',
     name: f['שם מלא'], phone: f['טלפון'], email: f['אימייל'], sections, now,
   });
 }
