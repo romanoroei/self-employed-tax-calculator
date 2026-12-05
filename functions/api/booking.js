@@ -12,6 +12,8 @@
 // Without the secrets GET answers 503 {reason:"off"} and the page offers WhatsApp and the phone instead.
 // The compass (/compass) books into the same calendar with form:'compass': instead of the questions below it sends
 // its topics and the summary of the answers, the source is always ref=compass, and the e-mails speak in the plural.
+// The home page (/) books into the same calendar with form:'home': its own three short questions (HOME_QUESTIONS), the
+// source is always ref=home, the e-mails speak in the plural, and the newsletter consent of the old form is kept.
 // Nothing personal is logged or kept here; KV holds the booked start times and hashes for the rate and duplicate checks.
 
 import { renderLead, deliver } from '../../shared/lead-mail.mjs';
@@ -50,13 +52,45 @@ export const QUESTIONS = {
   },
 };
 
+// the home page: short questions before the calendar (Roei, 5.12): the topic, its follow-up, the status, when
+export const HOME_QUESTIONS = {
+  need: {
+    q: 'על מה נדבר',
+    a: {
+      cash: 'כסף פנוי להשקעה',
+      pension: 'פנסיה וביטוחים',
+      study: 'קרן השתלמות והטבות מס',
+      employer: 'הסדר פנסיוני לעובדים',
+      retire: 'לקראת פרישה וגיל שלישי',
+      all: 'תמונה מלאה של הכול',
+    },
+  },
+  // the follow-up of each topic (Roei, 5.12: the questions follow the topic chosen)
+  amount: { q: 'סכום להשקעה', a: { a1: 'עד 200 אלף ₪', a2: '200 עד 500 אלף ₪', a3: '500 אלף עד מיליון ₪', a4: 'מעל מיליון ₪' } },
+  focus: { q: 'בפנסיה, חשוב לבדוק', a: { fees: 'דמי ניהול ותשואות', cover: 'הכיסויים הביטוחיים', monthly: 'כמה פנסיה אקבל', unknown: 'לא בטוחים מה יש לנו' } },
+  study: { q: 'קרן השתלמות', a: { check: 'יש קרן, רוצים לבדוק אותה', liquid: 'הקרן נזילה, מה עושים איתה', none: 'עצמאי/ת בלי קרן', track: 'לבחור מסלול השקעה' } },
+  staff: { q: 'עובדים בעסק', a: { s1: 'עד 5', s2: '6 עד 20', s3: '21 עד 50', s4: 'מעל 50' } },
+  retire: { q: 'מועד הפרישה', a: { done: 'כבר פרשתי', r2: 'בשנתיים הקרובות', r5: 'בעוד 2 עד 5 שנים', later: 'בעוד יותר מ-5 שנים' } },
+  total: { q: 'סדר גודל החסכונות', a: { a1: 'עד 200 אלף ₪', a2: '200 עד 500 אלף ₪', a3: '500 אלף עד מיליון ₪', a4: 'מעל מיליון ₪' } },
+  status: {
+    q: 'המצב היום',
+    a: { employee: 'שכיר/ה', self: 'עצמאי/ת', both: 'שכיר/ה וגם עצמאי/ת', employer: 'מעסיק/ה עובדים', retired: 'פנסיונר/ית' },
+  },
+  when: {
+    q: 'מתי רוצים לטפל בזה',
+    a: { now: 'כמה שיותר מוקדם', soon: 'בחודשים הקרובים', look: 'בודקים כיוון' },
+  },
+};
+
 // the compass: its topics (the same list as the compass contact form in contact.js) and its wording
 export const COMPASS_GOALS = ['פנסיה', 'ביטוחים', 'הטבות מס', 'חובת הפקדה', 'פתרון לכסף פנוי', 'תמונה מלאה של הכול'];
 const KIND = {
   meet: { page: '/meet', kicker: 'שיחה שנקבעה מדף הקהילה (/meet)', sheets: 'דף הקהילה /meet – שיחה נקבעה', title: 'שיחת היכרות (קהילה)', short: 'שיחת קהילה', organizer: 'דף הקהילה', from: 'נקבע מדף הקהילה romanoinvest.co.il/meet', you: 'אלייך' },
+  home: { page: '/', kicker: 'שיחה שנקבעה מדף הבית', sheets: 'אתר עסקי, דף הבית – שיחה נקבעה', title: 'שיחת התאמה (אתר)', short: 'שיחה מהאתר', organizer: 'האתר', from: 'נקבע מדף הבית romanoinvest.co.il', you: 'אליכם' },
   compass: { page: '/compass', kicker: 'שיחה שנקבעה מהמצפן הפיננסי (/compass)', sheets: 'המצפן הפיננסי – שיחה נקבעה', title: 'שיחת התאמה (מצפן)', short: 'שיחה מהמצפן', organizer: 'המצפן הפיננסי', from: 'נקבע מהמצפן romanoinvest.co.il/compass', you: 'אליכם' },
 };
-const kind = (b) => KIND[b.form === 'compass' ? 'compass' : 'meet'];
+const kind = (b) => KIND[b.form === 'compass' || b.form === 'home' ? b.form : 'meet'];
+const plural = (b) => b.form === 'compass' || b.form === 'home';
 
 const memory = new Map();
 export function _resetMemory() { memory.clear(); }
@@ -101,7 +135,8 @@ export function buildBooking(body, now = Date.now()) {
   if (errors.length) return { error: 'contact', fields: [...new Set(errors)] };
   if (body.consent !== true) return { error: 'consent' };
   const compass = body.form === 'compass';
-  if (!compass && body.quiet !== true) return { error: 'quiet' };
+  const home = body.form === 'home';
+  if (!compass && !home && body.quiet !== true) return { error: 'quiet' };
   const start = cleanSlot(body.slot, now);
   if (!start) return { error: 'slot' };
   if (compass) {
@@ -119,17 +154,18 @@ export function buildBooking(body, now = Date.now()) {
   }
   const answers = [];
   const given = body.answers && typeof body.answers === 'object' ? body.answers : {};
-  for (const [key, def] of Object.entries(QUESTIONS)) {
+  for (const [key, def] of Object.entries(home ? HOME_QUESTIONS : QUESTIONS)) {
     const v = line(given[key], 20);
     if (Object.hasOwn(def.a, v)) answers.push({ key, value: v, q: def.q, a: def.a[v] });
   }
   if (!answers.some((x) => x.key === 'need')) return { error: 'answers' };
   const note = line(body.note, 400);
-  const source = {};
-  for (const k of ['ref', 'utm_source', 'utm_medium', 'utm_campaign']) {
+  const source = home ? { ref: 'home' } : {};
+  for (const k of [...(home ? [] : ['ref']), 'utm_source', 'utm_medium', 'utm_campaign']) {
     const v = line(body[k], 60).replace(/[^A-Za-z0-9_.\-]/g, '');
     if (v) source[k] = v;
   }
+  if (home) return { form: 'home', start, contact: check.clean, answers, note, source, marketing: body.marketing === true };
   return { start, contact: check.clean, answers, note, source };
 }
 
@@ -139,7 +175,8 @@ export function buildMail(b, when) {
   if (b.note) rows.push({ q: 'מה כדאי לדעת לפני השיחה', a: b.note });
   const src = Object.entries(b.source).map(([k, v]) => `${k}=${v}`).join(' · ');
   rows.push({ q: 'מקור הגעה', a: src || 'ישיר' });
-  if (b.form !== 'compass') rows.push({ q: 'התחייבה לחצי שעה שקטה', a: 'כן' });
+  if (!plural(b)) rows.push({ q: 'התחייבה לחצי שעה שקטה', a: 'כן' });
+  if (b.form === 'home') rows.push({ q: 'הסכמה לדיוור', a: b.marketing ? 'כן' : 'לא' });
   if (b.sessionId) rows.push({ q: 'מזהה שאלון', a: b.sessionId });
   const sections = [{ title: 'פרטי השיחה', rows }];
   if (b.summary) sections.push({ title: 'סיכום המצפן (דיווח עצמי)', rows: [{ q: '', a: b.summary }] });
@@ -168,6 +205,7 @@ async function sendSheets(env, b, when) {
     body.set('מועד שיחה', when);
     body.set('מקור הגעה', Object.entries(b.source).map(([k, v]) => `${k}=${v}`).join(' '));
     if (b.summary) body.set('סיכום המצפן', b.summary);
+    if (b.form === 'home') body.set('הסכמה לדיוור', b.marketing ? 'כן' : 'לא');
     if (b.sessionId) body.set('מזהה שאלון', b.sessionId);
     await fetch(env.MEET_SHEETS_URL || SHEETS, { method: 'POST', body, signal: AbortSignal.timeout(8000) });
   } catch (e) { console.error('booking: sheets unreachable'); }
@@ -289,7 +327,7 @@ function compassMails(b, w, first, phone) {
         `שלום ${first},`,
         box(w),
         `אני מתקשר אליכם למספר <b dir="ltr">${phone}</b>, מהמספר <b dir="ltr">${PHONE}</b>.`,
-        `סיכום התשובות שלכם במצפן כבר אצלי, כך שנתחיל ישר מהנושאים שעלו.`,
+        b.form === 'home' ? `התשובות שלכם כבר אצלי, כך שנתחיל ישר מהנושא שבחרתם.` : `סיכום התשובות שלכם במצפן כבר אצלי, כך שנתחיל ישר מהנושאים שעלו.`,
         `<b>חצי שעה שקטה.</b> השיחה שווה הרבה יותר כשלא נוהגים ולא באמצע סידורים. שריינו לעצמכם את חצי השעה, במקום שקט.`,
         `מה כדאי להכין: הדוח השנתי האחרון מהפנסיה ומקרן ההשתלמות, אם הוא זמין. אם לא, מספיק לדעת איפה יש לכם חסכונות.`,
         `צריכים להזיז? השיבו למייל הזה או כתבו לי בוואטסאפ, ונקבע מועד אחר.`,
@@ -317,7 +355,7 @@ function compassMails(b, w, first, phone) {
 
 export function clientMails(b, now = Date.now()) {
   const w = whenParts(b.start);
-  if (b.form === 'compass') {
+  if (plural(b)) {
     const c = compassMails(b, w, esc(b.contact.name.split(' ')[0]), esc(b.contact.phone));
     const start = Date.parse(b.start);
     const p = zoneParts(start);

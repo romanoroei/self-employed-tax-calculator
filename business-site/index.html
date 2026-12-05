@@ -595,9 +595,16 @@
     <div class="coupon" data-reveal>
       <div class="coupon-say">
         <h2 id="contact-title" class="h-small">בואו נעשה סדר, יחד</h2>
-        <p>השאירו פרטים ואחזור אליכם לתיאום שיחת התאמה. מעדיפים לדבר? <a class="link" href="tel:0528089808" dir="ltr">052-8089808</a> או <a class="link" href="https://wa.me/972528089808" target="_blank" rel="noopener">וואטסאפ</a>. המשרד: אימבר 23, קומה 3, פתח תקווה.</p>
+        <div class="coupon-text">
+        <p data-say-booking hidden>כמה שאלות קצרות, ובוחרים שעה פנויה ביומן שלי. אני מתקשר אליכם בשעה שבחרתם.</p>
+        <p data-say-form>השאירו פרטים ואחזור אליכם לתיאום שיחת התאמה.</p>
+        <p>מעדיפים לדבר? <a class="link" href="tel:0528089808" dir="ltr">052-8089808</a> או <a class="link" href="https://wa.me/972528089808" target="_blank" rel="noopener">וואטסאפ</a>. המשרד: אימבר 23, קומה 3, פתח תקווה.</p>
+        </div>
         <p class="hours hours-contact" data-hours><span class="hours-days">שעות פעילות: א׳–ה׳, 9:00–18:00 · פגישות בתיאום מראש</span> <span class="hours-now" data-hours-now hidden></span></p>
       </div>
+      <!-- the call is booked straight into my calendar (js/site.js, functions/api/booking.js with form:'home');
+           the form below stays as the fallback when the calendar does not load, and for "no time fits" -->
+      <div class="hb" id="home-booking" data-home-booking hidden></div>
       <form class="coupon-form" id="lead-form" action="https://formspree.io/f/mvzjeykj" method="POST">
         <input type="hidden" name="_subject" value="פנייה חדשה מהאתר">
         <input type="hidden" name="מקור" value="אתר עסקי, דף הבית">
