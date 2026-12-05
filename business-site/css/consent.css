@@ -8,7 +8,7 @@
 .skip-link:focus { top: 8px; }
 
 /* ----- accessibility menu ----- */
-.a11y { position: fixed; left: 12px; bottom: 12px; z-index: 96; font-family: "Heebo", Arial, sans-serif; }
+.a11y { position: fixed; left: 12px; bottom: 12px; z-index: 96; font-family: "Heebo", Arial, sans-serif; transition: bottom 300ms ease; }
 .a11y-toggle {
   display: flex; align-items: center; gap: 8px; cursor: pointer;
   background: #0C2134; color: #F1F1EE; border: 2px solid #C9B772; border-radius: 0;
@@ -30,29 +30,48 @@
 .a11y-panel a { background: transparent; text-decoration: underline; }
 .a11y :focus-visible, .cookie :focus-visible { outline: 3px solid #C9B772; outline-offset: 2px; }
 
-/* ----- cookie notice ----- */
+/* ----- cookie notice -----
+   Light card with a gold edge on every screen: the dark version sank into the dark footer and visitors skipped it (Roei, 5.12.2026).
+   It slides up a few seconds into the visit (js/consent.js). Both choices are the same size, so refusing is as easy as agreeing. */
 .cookie {
-  position: fixed; inset-inline: 16px; bottom: 12px; z-index: 95;
-  max-width: 1100px; margin-inline: auto;
+  position: fixed; inset-inline: 16px; bottom: 130px; z-index: 95;
+  max-width: 880px; margin-inline: auto;
   max-height: min(50svh, 360px); overflow-y: auto;
-  box-sizing: border-box; border: 1px solid #466078; border-radius: 12px;
-  display: flex; gap: 20px; align-items: center; flex-wrap: wrap;
-  background: #102b42; color: #F1F1EE; padding: 18px 20px;
-  font-family: "Heebo", Arial, sans-serif; font-size: 15px; line-height: 1.55;
-  box-shadow: 0 6px 24px rgba(0, 0, 0, .22);
+  box-sizing: border-box; border: 2px solid #C9B772; border-inline-start-width: 8px; border-radius: 12px;
+  display: flex; gap: 24px; align-items: center; flex-wrap: wrap;
+  background: #FFFFFF; color: #0C2134; padding: 20px 24px;
+  font-family: "Heebo", Arial, sans-serif; font-size: 16px; line-height: 1.55;
+  box-shadow: 0 18px 48px rgba(8, 24, 38, .38), 0 2px 8px rgba(8, 24, 38, .18);
+  opacity: 0; transform: translateY(calc(100% + 24px));
+  transition: opacity 260ms ease, transform 420ms cubic-bezier(.2, .9, .25, 1.12);
 }
-.cookie p { margin: 0; flex: 1 1 320px; min-width: 0; }
-.cookie-title { display: block; margin-bottom: 2px; font-size: 17px; font-weight: 800; color: #E3D6A3; }
-.cookie a { color: #E3D6A3; text-decoration: underline; text-underline-offset: 3px; }
-.cookie-actions { display: flex; gap: 8px; }
+.cookie.is-in { opacity: 1; transform: none; }
+/* one shake 5 seconds after it lands, when nothing was chosen (js/consent.js) */
+.cookie.is-shaking { animation: cookie-shake 620ms cubic-bezier(.36, .07, .19, .97) both; }
+@keyframes cookie-shake {
+  10%, 90% { transform: translateX(-2px); }
+  20%, 80% { transform: translateX(4px); }
+  30%, 50%, 70% { transform: translateX(-8px); }
+  40%, 60% { transform: translateX(8px); }
+}
+.cookie p { margin: 0; flex: 1 1 340px; min-width: 0; }
+.cookie-title { display: block; margin-bottom: 2px; font-size: 21px; font-weight: 800; line-height: 1.3; color: #0C2134; }
+.cookie a { color: #0C2134; text-decoration: underline; text-decoration-color: #C9B772; text-decoration-thickness: 2px; text-underline-offset: 3px; white-space: nowrap; }
+.cookie-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; flex: 0 0 auto; }
 .cookie-actions button {
-  cursor: pointer; border: 1px solid #b5a267; border-radius: 7px; font: inherit; font-weight: 700; padding: 10px 18px; min-height: 44px;
-  background: #C9B772; color: #081826;
+  cursor: pointer; border: 2px solid #0C2134; border-radius: 8px; font: inherit; font-weight: 700;
+  padding: 10px 20px; min-height: 48px; min-width: 132px;
+  background: #0C2134; color: #FFFFFF;
 }
-.cookie-actions button + button { background: transparent; color: #F1F1EE; border-color: #71889b; }
-.cookie :focus-visible { outline-color: #E3D6A3; }
-.has-cookie-notice .a11y, .has-cookie-notice .back-home { bottom: calc(var(--cookie-notice-height, 180px) + 24px); }
-.has-cookie-notice .to-top { bottom: calc(var(--cookie-notice-height, 180px) + 84px); }
+.cookie-actions button + button { background: #FFFFFF; color: #0C2134; }
+@media (hover: hover) and (pointer: fine) {
+  .cookie-actions button:hover { background: #1D3A54; border-color: #1D3A54; }
+  .cookie-actions button + button:hover { background: #F3EEDC; border-color: #0C2134; }
+}
+.cookie :focus-visible { outline: 3px solid #C9B772; outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { .cookie { transition: none; } .cookie.is-shaking { animation: none; } }
+html.a11y-still .cookie { transform: none; opacity: 1; }
+/* the card floats just above the corner buttons, so they stay where they are */
 
 /* ----- modes ----- */
 html.a11y-text { zoom: 1.18; }
@@ -68,15 +87,12 @@ html.a11y-still [data-reveal] { opacity: 1 !important; transform: none !importan
 
 @media (max-width: 700px) {
   .a11y-toggle span { display: none; }
-  .cookie { inset-inline: 8px; bottom: 8px; padding: 14px 16px; gap: 12px; font-size: 14px; }
-  .cookie-actions { flex-wrap: wrap; }
-  /* on phones the dark notice sank into the dark sections behind it: light card, gold edge, deeper shadow */
-  .cookie { background: #FFFFFF; color: #0C2134; border-color: #C9B772; box-shadow: 0 10px 32px rgba(8, 24, 38, .32); }
-  .cookie-title { color: #0C2134; }
-  .cookie a { color: #0C2134; }
-  .cookie-actions button { background: #0C2134; color: #F1F1EE; border-color: #0C2134; }
-  .cookie-actions button + button { background: transparent; color: #0C2134; border-color: #8A97A3; }
-  .cookie :focus-visible { outline-color: #0C2134; }
+  .cookie { inset-inline: 8px; bottom: 8px; padding: 16px 16px 16px 18px; gap: 14px; font-size: 15px; border-inline-start-width: 6px; }
+  .cookie p { flex-basis: 100%; }
+  .cookie-title { font-size: 19px; }
+  .cookie-actions { width: 100%; }
+  .cookie-actions button { min-width: 0; padding-inline: 12px; }
+  .cookie { bottom: 140px; }
 }
 
 /* ----- back to top ----- */
@@ -108,7 +124,5 @@ html.a11y-still [data-reveal] { opacity: 1 !important; transform: none !importan
   .wa-float.is-on { opacity: 1; visibility: visible; transform: none; transition: opacity 220ms ease, transform 220ms ease, visibility 0s; }
   .wa-float:focus-visible { outline: 3px solid #0C2134; outline-offset: 3px; }
   body:has(.back-home) .wa-float { bottom: 74px; right: 10px; }
-  .has-cookie-notice .wa-float { bottom: calc(var(--cookie-notice-height, 180px) + 24px); }
-  .has-cookie-notice:has(.back-home) .wa-float { bottom: calc(var(--cookie-notice-height, 180px) + 84px); }
 }
 @media (prefers-reduced-motion: reduce) { .wa-float, .wa-float.is-on { transition: none; } }
