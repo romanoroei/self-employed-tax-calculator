@@ -169,3 +169,40 @@ test('POST checks the slot, keeps it busy, sends the three e-mails, invites Roei
     assert.equal(r.status, 403);
   } finally { globalThis.fetch = realFetch; }
 });
+
+test('the compass books into the same calendar: its topics and summary, ref=compass, plural wording, no quiet box needed', async () => {
+  const m = await load();
+  m._resetMemory(); m._resetFeed();
+  const realFetch = globalThis.fetch;
+  const posted = [];
+  globalThis.fetch = async (url, init) => { posted.push({ url: String(url), body: init && init.body }); return new Response('{}'); };
+  try {
+    const now = Date.parse('2026-12-01T06:00:00Z');
+    const base = { form: 'compass', slot: '2026-12-03T08:00:00.000Z', contact: { name: 'יוסי לוי', phone: '050-3333333', email: 'yossi@example.com' }, goals: ['פנסיה', 'משהו אחר', 'פנסיה', 'ביטוחים'], summary: 'סיכום המצפן\nעדיפות: פנסיה', sessionId: 'abc-123<x>', consent: true, ref: 'partner01', utm_source: 'instagram' };
+    const b = m.buildBooking(base, now);
+    assert.equal(b.form, 'compass');
+    assert.deepEqual(b.source, { ref: 'compass', utm_source: 'instagram' }, 'the source is always the compass');
+    assert.equal(b.answers[0].a, 'פנסיה, ביטוחים', 'only known topics, once each');
+    assert.equal(b.sessionId, 'abc-123x');
+    assert.equal(m.buildBooking({ ...base, consent: false }, now).error, 'consent');
+    assert.equal(m.buildBooking({ ...base, contact: { ...base.contact, email: '' } }, now).error, 'contact');
+    const mails = m.clientMails(b, now);
+    assert.equal(mails.length, 3);
+    assert(mails.every((x) => x.html.includes('אליכם') && !x.html.includes('אלייך')), 'plural wording');
+    const lead = m.buildMail(b, m.hebrewWhen(b.start));
+    assert(lead.html.includes('המצפן') && lead.html.includes('עדיפות: פנסיה') && lead.html.includes('ref=compass'));
+    const inv = m.invite(b, 'meet@romanoinvest.co.il', 'roeir@ar-fo.co.il');
+    assert(inv.includes('מצפן') && !inv.includes('קהילה'));
+
+    // through the endpoint, on a real open slot
+    const sun = nextSunday10();
+    const slot = new Date(m.israelTime(sun.getUTCFullYear(), sun.getUTCMonth() + 1, sun.getUTCDate(), 10 * 60)).toISOString();
+    const g = services();
+    const r = await m.onRequestPost({ request: req({ ...base, slot }), env: ENV }, g);
+    assert.equal(r.status, 200);
+    const sent = g.calls.filter((c) => c.url === 'https://api.resend.com/emails');
+    assert.equal(sent.length, 4);
+    const sheets = posted.find((p) => p.url.includes('script.google.com'));
+    assert(sheets && new URLSearchParams(sheets.body).get('מקור') === 'המצפן הפיננסי – שיחה נקבעה');
+  } finally { globalThis.fetch = realFetch; }
+});
