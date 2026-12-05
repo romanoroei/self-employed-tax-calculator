@@ -1647,3 +1647,10 @@ main:has(> .hero) { --section: clamp(52px, 5.5vw, 84px); }
   .topbar .bar-search { padding-inline: 8px; }
   .bar-cta { padding-inline: 8px; font-size: 13px; }
 }
+
+/* ===== Roei's portrait on the home hero in full colour (Roei, 2026-12-05) =====
+   It looked grey and faded: half grayscale and see-through over the navy. Now natural skin tones,
+   a little more contrast and fully opaque beside the words; on phones, where the words lie over it, a touch stronger but still quiet. */
+.hero-slide:first-child > .hero-bg { filter: saturate(1.08) contrast(1.08) brightness(1.03); }
+@media (min-width: 701px) { .hero-slide:first-child > .hero-bg { opacity: 1; } }
+@media (max-width: 700px) { .hero-slide:has(.hero-copy-ask) .hero-bg { opacity: .34; } }
