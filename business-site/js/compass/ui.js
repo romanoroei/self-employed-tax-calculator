@@ -262,18 +262,14 @@
       h('p', { class: 'cp-note', text: R.noDocuments }));
 
     // section ו: the invitation, only after the visitor already has the result
-    const waText = E.whatsappText(res);
     const formTile = buildForm(res);
-    const invite = h('section', { class: 'tile tile-ink cp-invite', 'aria-labelledby': 'cp-invite' },
+    // the call is booked straight into Roei's calendar (the /meet booking, functions/api/booking.js);
+    // the old contact form stays as the fallback when the calendar does not load
+    const invite = h('section', { class: 'tile tile-ink cp-invite', id: 'cp-book', 'aria-labelledby': 'cp-invite' },
       h('h3', { id: 'cp-invite', text: R.inviteTitle }),
       h('p', { text: R.callsLead }),
       h('ul', { class: 'cp-calls' }, res.calls.map((t) => h('li', { text: t }))),
-      h('div', { class: 'cp-actions' },
-        h('button', { type: 'button', class: 'button', 'aria-expanded': 'false', 'aria-controls': 'cp-form', onclick: (e) => openForm(e.currentTarget, formTile) }, R.inviteButton),
-        h('a', { class: 'button button-line', href: E.whatsappUrl(res, cfg), target: '_blank', rel: 'noopener', 'data-count': 'compass:whatsapp' }, icon(WA_ICON), R.whatsappButton),
-        res.showNumbersLink ? h('p', { class: 'cp-numbers' }, h('a', { class: 'link', href: cfg.calculatorUrl, 'data-count': 'compass:calculator', text: `${R.numbersButton} ←` }), h('small', { text: R.numbersNote })) : null),
-      h('details', { class: 'cp-wa-text' }, h('summary', { text: 'מה ייכתב בהודעת הוואטסאפ?' }), h('blockquote', { text: waText }),
-        h('p', { text: 'ההודעה כוללת רק את הנושאים, בלי פרטים אישיים. אפשר לערוך אותה בוואטסאפ לפני השליחה.' })));
+      buildBooking(res, formTile)); // Roei, 5.12: no WhatsApp or calculator links under the booking
 
     const mine = h('details', { class: 'cp-mine' }, h('summary', { text: 'התשובות שלכם (אפשר לשנות כל אחת)' }), h('ul', {}, E.answersList(state).map(answerItem)));
     const tools = h('p', { class: 'cp-tools' },
@@ -283,7 +279,7 @@
       h('a', { class: 'button button-line-ink', href: `https://wa.me/?text=${encodeURIComponent('המצפן הפיננסי לעצמאים: כמה שאלות קצרות, ומפת צרכים אישית של מה כדאי לבדוק בחיסכון\nhttps://romanoinvest.co.il/compass')}`, target: '_blank', rel: 'noopener', 'data-count': 'compass:share' }, icon(WA_ICON), 'לשתף את המצפן'));
     const disclaimer = h('p', { class: 'cp-disclaimer' }, R.disclaimer, ' כסוכן פנסיוני רועי רומנו עשוי לקבל עמלות מגופים מוסדיים, הפרטים ב', h('a', { class: 'link', href: '/disclosure', text: 'גילוי הנאות' }), '.');
 
-    box.replaceChildren(...[head, primary, others, steps, invite, formTile, missing, map, mine, tools, share, disclaimer].filter(Boolean));
+    box.replaceChildren(...[head, primary, others, invite, formTile, steps, missing, map, mine, tools, share, disclaimer].filter(Boolean));
     if (!still()) { box.classList.remove('is-entering'); void box.offsetWidth; box.classList.add('is-entering'); }
     scrollToTop(box);
     head.querySelector('h2').focus({ preventScroll: true });
@@ -294,6 +290,185 @@
     button.setAttribute('aria-expanded', 'true');
     scrollToTop(tile);
     tile.querySelector('input:not([type="hidden"])').focus({ preventScroll: true });
+  }
+
+  // ---------- booking a call in Roei's calendar: the same function and calendar as /meet (functions/api/booking.js) ----------
+  const TZ = 'Asia/Jerusalem';
+  const PHONE = '052-8089808';
+  const live = cfg.productionHosts.includes(location.hostname);
+  // a branch preview can use the real calendar with ?live=1; otherwise previews show made-up times and send nothing
+  const realBooking = live || (/\.romanoinvest-git\.pages\.dev$/.test(location.hostname) && params.get('live') === '1');
+  const fmt = (iso, o) => new Intl.DateTimeFormat('he-IL', { timeZone: TZ, ...o }).format(new Date(iso));
+  const timeOf = (iso) => fmt(iso, { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+  const whenText = (iso) => `${fmt(iso, { weekday: 'long' })} ${fmt(iso, { day: 'numeric', month: 'numeric' })} בשעה ${timeOf(iso)}`;
+  let slots = null; // null: not loaded; an array; or 'off' / 'error'
+  let booked = null;
+
+  function loadSlots() {
+    if (!realBooking) {
+      const out = [];
+      const t0 = Math.ceil((Date.now() + 3 * 3600000) / 3600000) * 3600000;
+      for (let i = 0; i < 14 * 24 && out.length < 60; i++) {
+        const t = t0 + i * 3600000;
+        const hh = +fmt(t, { hour: 'numeric', hourCycle: 'h23' });
+        const wd = new Date(t).getUTCDay();
+        if (wd > 4 || hh < 9 || hh > 17 || hh === 13 || hh === 14 || (i * 7) % 5 === 0) continue; // the hours of HOURS in booking.js, with a few holes
+        out.push(new Date(t).toISOString());
+      }
+      slots = out;
+      return Promise.resolve();
+    }
+    return fetch('/api/booking', { headers: { Accept: 'application/json' } })
+      .then((r) => r.json().catch(() => ({})))
+      .then((j) => { slots = j && j.ok && Array.isArray(j.slots) ? j.slots : j && j.reason === 'off' ? 'off' : 'error'; })
+      .catch(() => { slots = 'error'; });
+  }
+
+  function buildBooking(res, formTile) {
+    const box = h('div', { class: 'cp-book', 'aria-live': 'polite' });
+    const goals = [res.primaryNeed.area, ...res.secondaryNeeds.map((n) => n.area)].map((a) => ({ A: 'פנסיה', B: 'ביטוחים', C: 'הטבות מס', D: 'חובת הפקדה', E: 'פתרון לכסף פנוי', F: 'תמונה מלאה של הכול' }[a]));
+    let day = null;
+    let slot = null;
+    let moreDays = false;
+    const DAYS_FIRST = 5;
+    const DAYS_MORE = 3;
+    const focusIn = (sel) => { const el = box.querySelector(sel); if (el) { el.setAttribute('tabindex', '-1'); el.focus({ preventScroll: true }); } };
+
+    function paint() {
+      box.replaceChildren();
+      if (booked) return done();
+      if (slots === null) {
+        box.append(h('p', { class: 'cp-book-loading', text: 'פותח את היומן שלי…' }));
+        loadSlots().then(() => { count(Array.isArray(slots) ? (slots.length ? 'compass:slots-ok' : 'compass:slots-empty') : `compass:slots-${slots}`); paint(); });
+        return;
+      }
+      if (!Array.isArray(slots) || !slots.length) return fallback(Array.isArray(slots) ? 'empty' : 'error');
+      if (!slot) return picker();
+      return form();
+    }
+
+    function picker() {
+      const days = new Map();
+      slots.forEach((s) => { const k = fmt(s, { year: 'numeric', month: '2-digit', day: '2-digit' }); if (!days.has(k)) days.set(k, []); days.get(k).push(s); });
+      // five days at first, and three more on request (Roei, 5.12)
+      const all = [...days].slice(0, DAYS_FIRST + DAYS_MORE);
+      if (!day || !all.some(([k]) => k === day)) day = all[0][0];
+      if (all.findIndex(([k]) => k === day) >= DAYS_FIRST) moreDays = true;
+      const times = h('div', { class: 'cp-times', role: 'group', 'aria-label': 'שעות פנויות' });
+      const paintTimes = () => times.replaceChildren(...days.get(day).map((s) => h('button', { type: 'button', class: 'cp-time', 'aria-label': whenText(s), text: timeOf(s),
+        onclick: () => { slot = s; count('compass:slot'); paint(); focusIn('.cp-chosen b'); } })));
+      const shown = moreDays ? all : all.slice(0, DAYS_FIRST);
+      const row = h('div', { class: 'cp-days', role: 'group', 'aria-label': 'ימים' }, shown.map(([k, list]) => h('button', { type: 'button', class: 'cp-day', 'aria-pressed': String(k === day),
+        onclick: (e) => { day = k; row.querySelectorAll('.cp-day:not(.cp-day-more)').forEach((b) => b.setAttribute('aria-pressed', String(b === e.currentTarget))); count('compass:day'); paintTimes(); } },
+      h('b', { text: fmt(list[0], { weekday: 'short' }) }), h('span', { text: fmt(list[0], { day: 'numeric', month: 'numeric' }) }))),
+      !moreDays && all.length > DAYS_FIRST ? h('button', { type: 'button', class: 'cp-day cp-day-more', onclick: () => { moreDays = true; paint(); focusIn('.cp-day:nth-child(' + (DAYS_FIRST + 1) + ')'); } },
+        h('span', { text: '+' }), h('b', { text: `עוד ${Math.min(DAYS_MORE, all.length - DAYS_FIRST)} ימים` })) : null);
+      paintTimes();
+      box.append(h('p', { class: 'cp-book-title', text: 'בחרו יום ושעה לשיחה של חצי שעה:' }), row, times,
+        h('p', { class: 'cp-book-note', text: 'השעות הפנויות ביומן שלי, לפי שעון ישראל. אני מתקשר אליכם בשעה שבחרתם.' }),
+        // no day or time fits: a message to Roei, and he sets the time personally (Roei, 5.12)
+        h('div', { class: 'cp-nofit' }, h('p', { text: 'לא מצאתם יום ושעה שמתאימים לכם?' }),
+          h('a', { class: 'button button-line', href: noFitUrl(), target: '_blank', rel: 'noopener', 'data-count': 'compass:whatsapp' }, icon(WA_ICON), 'כתבו לי ונתאם שעה אישית')));
+    }
+
+    function noFitUrl() {
+      const text = ['היי רועי, מילאתי את המצפן ולא מצאתי ביומן שעה שמתאימה לי. אפשר לתאם שיחה?', goals.length ? `הנושאים שעלו: ${goals.join(', ')}` : ''].filter(Boolean).join('\n');
+      return `${cfg.whatsappBase}${cfg.whatsappNumber}?text=${encodeURIComponent(text)}`;
+    }
+
+    function form() {
+      const err = h('p', { class: 'cp-book-err', role: 'alert', hidden: true });
+      const field = (name, label, type, auto, hint) => h('label', { class: 'cp-field' }, h('span', { text: label }),
+        h('input', { name, type, autocomplete: auto, required: true, maxlength: type === 'tel' ? '20' : '100', dir: type === 'text' ? null : 'ltr', inputmode: type === 'tel' ? 'tel' : null }),
+        hint ? h('small', { class: 'cp-field-hint', text: hint }) : null);
+      const submit = h('button', { type: 'submit', class: 'button' }, 'לקביעת השיחה');
+      const f = h('form', { class: 'cp-book-form', novalidate: true },
+        h('p', { class: 'cp-chosen' }, h('span', { text: 'השיחה שלכם: ' }), h('b', { text: whenText(slot) }),
+          h('button', { type: 'button', class: 'cp-link-btn', onclick: () => { slot = null; slots = null; paint(); }, text: 'להחליף שעה' })),
+        h('div', { class: 'cp-book-fields' },
+          field('name', 'שם מלא', 'text', 'name'),
+          field('phone', 'טלפון לשיחה', 'tel', 'tel'),
+          field('email', 'אימייל לאישור ולתזכורות', 'email', 'email')),
+        h('details', { class: 'cp-sent' }, h('summary', { text: 'מה יישלח אליי יחד עם הפרטים?' }), h('p', { text: 'סיכום של התשובות שלכם במצפן, כדי שאגיע לשיחה מוכן. הוא מסומן כדיווח עצמי.' }), h('pre', { text: E.summary(state, {}) })),
+        h('label', { class: 'coupon-consent' }, h('input', { type: 'checkbox', name: 'consent' }),
+          h('span', {}, 'אני מאשר/ת שרועי רומנו יתקשר אליי בשעה שבחרתי, ושיחד עם הפרטים יישלח אליו סיכום התשובות שלי במצפן. קראתי את ', h('a', { class: 'link', href: '/privacy', target: '_blank', text: 'מדיניות הפרטיות' }), ' ואת ', h('a', { class: 'link', href: '/disclosure', target: '_blank', text: 'הגילוי הנאות' }), '.')),
+        h('label', { class: 'cp-hp', 'aria-hidden': 'true' }, 'אתר', h('input', { name: 'website', tabindex: '-1', autocomplete: 'off' })),
+        err, submit);
+      box.append(f);
+      f.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const el = f.elements;
+        const name = el.name.value.trim(); const phone = el.phone.value.trim(); const email = el.email.value.trim();
+        const digits = phone.replace(/\D/g, '');
+        const bad = (name.match(/\p{L}/gu) || []).length < 2 ? ['name', 'כתבו שם מלא, כדי שאדע למי אני מתקשר.']
+          : !/^\+?[0-9\s\-()]{9,20}$/.test(phone) || digits.length < 9 || digits.length > 15 ? ['phone', 'מספר הטלפון לא תקין.']
+            : !/^[^\s@<>"']+@[^\s@<>"']+\.[a-z]{2,}$/i.test(email) ? ['email', 'לכתובת הזו יישלחו האישור והתזכורות. בדקו שהיא נכונה.']
+              : !el.consent.checked ? ['consent', 'סמנו את האישור כדי לקבוע את השיחה.'] : null;
+        ['name', 'phone', 'email'].forEach((k) => { if (bad && bad[0] === k) el[k].setAttribute('aria-invalid', 'true'); else el[k].removeAttribute('aria-invalid'); });
+        err.hidden = !bad;
+        if (bad) { err.textContent = bad[1]; el[bad[0]].focus(); return; }
+        submit.disabled = true;
+        submit.textContent = 'קובע ביומן…';
+        const src = {};
+        ['utm_source', 'utm_medium', 'utm_campaign'].forEach((k) => { const v = (params.get(k) || '').replace(/[^A-Za-z0-9_.\-]/g, '').slice(0, 60); if (v) src[k] = v; });
+        const payload = { form: 'compass', slot, contact: { name, phone, email }, goals, summary: E.summary(state, { name, phone, email, source: utm.join(' / ') }), sessionId: state.sessionId, consent: true, website: el.website.value, ...src };
+        const send = realBooking
+          ? fetch('/api/booking', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) }).then((r) => r.json().catch(() => ({ ok: false })))
+          : new Promise((ok) => setTimeout(() => ok({ ok: true, start: slot, preview: true }), 600));
+        send.then((j) => {
+          if (j && j.ok) {
+            booked = { start: j.start || slot, phone, email, preview: !!j.preview };
+            count('compass:booked');
+            if (live && window.dataLayer) (function () { window.dataLayer.push(arguments); })('event', 'generate_lead', { lead_source: 'compass' });
+            paint();
+            focusIn('h4');
+            return;
+          }
+          const code = (j && j.error) || 'other';
+          count(`compass:fail-${['taken', 'calendar', 'contact', 'rate'].includes(code) ? code : 'other'}`);
+          submit.disabled = false;
+          submit.textContent = 'לקביעת השיחה';
+          err.hidden = false;
+          if (code === 'taken') { err.textContent = 'השעה הזו נתפסה הרגע. בחרו שעה אחרת.'; slot = null; slots = null; setTimeout(paint, 1600); }
+          else err.textContent = `הקביעה לא עברה. נסו שוב, או התקשרו: ${PHONE}.`;
+        }).catch(() => {
+          count('compass:fail-other');
+          submit.disabled = false;
+          submit.textContent = 'לקביעת השיחה';
+          err.hidden = false;
+          err.textContent = 'אין חיבור כרגע. נסו שוב בעוד רגע.';
+        });
+      });
+    }
+
+    function done() {
+      const s = Date.parse(booked.start);
+      const z = (t) => new Date(t).toISOString().replace(/[-:]/g, '').slice(0, 15) + 'Z';
+      const title = 'שיחה עם רועי רומנו, מתכנן פיננסי';
+      const details = `רועי מתקשר מהמספר ${PHONE}. חצי שעה שקטה.`;
+      const gcal = `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(title)}&dates=${z(s)}/${z(s + 1800000)}&details=${encodeURIComponent(details)}`;
+      const ics = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//romanoinvest.co.il//compass//HE', 'BEGIN:VEVENT', `UID:compass-${s}@romanoinvest.co.il`, `DTSTAMP:${z(Date.now())}`, `DTSTART:${z(s)}`, `DTEND:${z(s + 1800000)}`, `SUMMARY:${title.replace(',', '\\,')}`, `DESCRIPTION:${details}`, 'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
+      box.append(h('div', { class: 'cp-booked' },
+        h('h4', { text: 'השיחה נקבעה.' }),
+        h('p', { class: 'cp-booked-when', text: whenText(booked.start) }),
+        h('p', { text: `אני מתקשר אליכם ל-${booked.phone} מהמספר ${PHONE}. האישור והתזכורות יגיעו ל-${booked.email}.` }),
+        booked.preview ? h('p', { class: 'cp-dry', text: 'תצוגה מקדימה: שום דבר לא נשלח ולא נקבע ביומן.' }) : null,
+        h('div', { class: 'cp-actions' },
+          h('a', { class: 'button', href: gcal, target: '_blank', rel: 'noopener', text: 'הוספה ליומן Google' }),
+          h('a', { class: 'button button-line', href: URL.createObjectURL(new Blob([ics], { type: 'text/calendar' })), download: 'שיחה-עם-רועי.ics', text: 'הוספה ל-Outlook או לאייפון' }))));
+    }
+
+    // the calendar did not load or is full: the contact form as before, and the phone
+    function fallback(kind) {
+      box.append(h('div', { class: 'cp-book-alt' },
+        h('p', { text: kind === 'empty' ? 'השבועיים הקרובים ביומן שלי מלאים. השאירו פרטים ואחזור אליכם לקבוע שעה.' : 'היומן לא נטען כרגע. השאירו פרטים ואחזור אליכם לקבוע שעה, או התקשרו.' }),
+        h('div', { class: 'cp-actions' },
+          h('button', { type: 'button', class: 'button', 'aria-expanded': 'false', 'aria-controls': 'cp-form', onclick: (e) => openForm(e.currentTarget, formTile) }, 'להשארת פרטים'),
+          h('a', { class: 'button button-line', href: 'tel:0528089808', text: PHONE }))));
+    }
+
+    paint();
+    return box;
   }
 
   // ---------- the contact form: the existing Formspree + Sheets pipeline ----------
@@ -307,7 +482,7 @@
     const hidden = (name, value) => h('input', { type: 'hidden', name, value });
     const form = h('form', { class: 'coupon-form cp-form', id: 'cp-lead', action: cfg.formspreeUrl, method: 'POST', novalidate: false },
       h('h3', { text: 'לתיאום שיחת התאמה' }),
-      h('p', { class: 'cp-form-lead', text: 'השאירו פרטים ורועי יחזור אליכם. שיחת ההתאמה הראשונה ללא עלות וללא התחייבות.' }),
+      h('p', { class: 'cp-form-lead', text: 'השאירו פרטים ואחזור אליכם לקבוע שעה לשיחה.' }),
       hidden('_subject', 'פנייה חדשה מהמצפן הפיננסי'),
       hidden('מקור', 'המצפן הפיננסי'),
       hidden('_replyto', ''),

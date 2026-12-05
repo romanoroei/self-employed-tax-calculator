@@ -139,16 +139,18 @@ test('POST checks the slot, keeps it busy, sends the three e-mails, invites Roei
     assert.equal(j.start, slot);
     assert.equal(j.mailed, true);
     const sent = g.calls.filter((c) => c.url === 'https://api.resend.com/emails');
-    assert.equal(sent.length, 4);
+    assert.equal(sent.length, 5, 'three to the client, the invite and Roei\'s own reminder');
     const toClient = sent.filter((c) => c.body.to[0] === 'dana@example.com');
     assert.equal(toClient.length, 3);
     assert(toClient[0].body.attachments[0].content_type.startsWith('text/calendar') && !toClient[0].body.scheduled_at);
     assert(toClient.slice(1).every((c) => c.body.scheduled_at), 'the reminders are scheduled sends');
-    const toRoei = sent.find((c) => c.body.to[0] === 'roeir@ar-fo.co.il');
+    const toRoei = sent.find((c) => c.body.to[0] === 'roeir@ar-fo.co.il' && c.body.attachments);
+    const remind = sent.find((c) => c.body.to[0] === 'roeir@ar-fo.co.il' && c.body.scheduled_at);
+    assert(remind && Date.parse(remind.body.scheduled_at) === Date.parse(slot) - 3600000 && remind.body.html.includes('050-7654321'), 'Roei gets a reminder an hour before');
     assert(toRoei && toRoei.body.reply_to === 'dana@example.com');
-    const inv = Buffer.from(toRoei.body.attachments[0].content, 'base64').toString('utf8');
+    const inv = Buffer.from(toRoei.body.attachments[0].content, 'base64').toString('utf8').replace(/\r\n /g, '');
     assert(inv.includes('METHOD:REQUEST') && inv.includes('ATTENDEE') && inv.includes('דנה כהן'));
-    assert(new Set(sent.map((c) => c.headers['Idempotency-Key'])).size === 4, 'each send has its own idempotency key');
+    assert(new Set(sent.map((c) => c.headers['Idempotency-Key'])).size === 5, 'each send has its own idempotency key');
     // the same phone again: no second booking
     r = await m.onRequestPost({ request: req(body), env: ENV }, services());
     assert((await r.json()).duplicate);
@@ -167,5 +169,46 @@ test('POST checks the slot, keeps it busy, sends the three e-mails, invites Roei
     // another site may not post
     r = await m.onRequestPost({ request: req(body, 'https://evil.example'), env: ENV }, services());
     assert.equal(r.status, 403);
+  } finally { globalThis.fetch = realFetch; }
+});
+
+test('the compass books into the same calendar: its topics and summary, ref=compass, plural wording, no quiet box needed', async () => {
+  const m = await load();
+  m._resetMemory(); m._resetFeed();
+  const realFetch = globalThis.fetch;
+  const posted = [];
+  globalThis.fetch = async (url, init) => { posted.push({ url: String(url), body: init && init.body }); return new Response('{}'); };
+  try {
+    const now = Date.parse('2026-12-01T06:00:00Z');
+    const base = { form: 'compass', slot: '2026-12-03T08:00:00.000Z', contact: { name: 'יוסי לוי', phone: '050-3333333', email: 'yossi@example.com' }, goals: ['פנסיה', 'משהו אחר', 'פנסיה', 'ביטוחים'], summary: 'סיכום המצפן\nעדיפות: פנסיה', sessionId: 'abc-123<x>', consent: true, ref: 'partner01', utm_source: 'instagram' };
+    const b = m.buildBooking(base, now);
+    assert.equal(b.form, 'compass');
+    assert.deepEqual(b.source, { ref: 'compass', utm_source: 'instagram' }, 'the source is always the compass');
+    assert.equal(b.answers[0].a, 'פנסיה, ביטוחים', 'only known topics, once each');
+    assert.equal(b.sessionId, 'abc-123x');
+    assert.equal(m.buildBooking({ ...base, consent: false }, now).error, 'consent');
+    assert.equal(m.buildBooking({ ...base, contact: { ...base.contact, email: '' } }, now).error, 'contact');
+    const mails = m.clientMails(b, now);
+    assert.equal(mails.length, 3);
+    assert(mails.every((x) => x.html.includes('אליכם') && !x.html.includes('אלייך')), 'plural wording');
+    const lead = m.buildMail(b, m.hebrewWhen(b.start));
+    assert(lead.html.includes('המצפן') && lead.html.includes('עדיפות: פנסיה') && lead.html.includes('ref=compass'));
+    const inv = m.invite(b, 'meet@romanoinvest.co.il', 'roeir@ar-fo.co.il');
+    assert(inv.includes('מצפן') && !inv.includes('קהילה'));
+
+    // through the endpoint, on a real open slot
+    const sun = nextSunday10();
+    const slot = new Date(m.israelTime(sun.getUTCFullYear(), sun.getUTCMonth() + 1, sun.getUTCDate(), 10 * 60)).toISOString();
+    const g = services();
+    const r = await m.onRequestPost({ request: req({ ...base, slot }), env: ENV }, g);
+    assert.equal(r.status, 200);
+    const sent = g.calls.filter((c) => c.url === 'https://api.resend.com/emails');
+    assert.equal(sent.length, 5);
+    const owner = sent.filter((c) => c.body.to[0] === 'roeir@ar-fo.co.il');
+    assert(owner.length === 2 && owner.every((c) => c.body.html.includes('עדיפות: פנסיה')), 'the invite and the reminder carry the compass summary');
+    const invIcs = Buffer.from(owner.find((c) => c.body.attachments).body.attachments[0].content, 'base64').toString('utf8').replace(/\r\n /g, '');
+    assert(invIcs.includes('עדיפות: פנסיה'), 'the calendar event carries the summary');
+    const sheets = posted.find((p) => p.url.includes('script.google.com'));
+    assert(sheets && new URLSearchParams(sheets.body).get('מקור') === 'המצפן הפיננסי – שיחה נקבעה');
   } finally { globalThis.fetch = realFetch; }
 });

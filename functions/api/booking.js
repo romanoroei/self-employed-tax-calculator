@@ -10,6 +10,8 @@
 //   scheduled sends); to Roei a meeting request ("Accept" puts it in Outlook). Roei also gets the same designed lead
 //   e-mail as the other forms (shared/lead-mail.mjs) plus a row to Sheets.
 // Without the secrets GET answers 503 {reason:"off"} and the page offers WhatsApp and the phone instead.
+// The compass (/compass) books into the same calendar with form:'compass': instead of the questions below it sends
+// its topics and the summary of the answers, the source is always ref=compass, and the e-mails speak in the plural.
 // Nothing personal is logged or kept here; KV holds the booked start times and hashes for the rate and duplicate checks.
 
 import { renderLead, deliver } from '../../shared/lead-mail.mjs';
@@ -18,7 +20,7 @@ import { busyFromIcs } from '../../shared/ics-busy.mjs';
 
 const SHEETS = 'https://script.google.com/macros/s/AKfycbwt-mMdDo6fA___Mh57M8085t2bFPiiVpoKhq3j22hNyhqUybEKMp2t9X5RFm6PwlXa3g/exec';
 const ORIGINS = ['https://romanoinvest.co.il', 'https://www.romanoinvest.co.il'];
-const MAX_BODY = 8192;
+const MAX_BODY = 16384; // the compass summary is up to 6000 characters
 const RATE_MAX = 4;
 const HOUR = 3600;
 
@@ -48,10 +50,19 @@ export const QUESTIONS = {
   },
 };
 
+// the compass: its topics (the same list as the compass contact form in contact.js) and its wording
+export const COMPASS_GOALS = ['פנסיה', 'ביטוחים', 'הטבות מס', 'חובת הפקדה', 'פתרון לכסף פנוי', 'תמונה מלאה של הכול'];
+const KIND = {
+  meet: { page: '/meet', kicker: 'שיחה שנקבעה מדף הקהילה (/meet)', sheets: 'דף הקהילה /meet – שיחה נקבעה', title: 'שיחת היכרות (קהילה)', short: 'שיחת קהילה', organizer: 'דף הקהילה', from: 'נקבע מדף הקהילה romanoinvest.co.il/meet', you: 'אלייך' },
+  compass: { page: '/compass', kicker: 'שיחה שנקבעה מהמצפן הפיננסי (/compass)', sheets: 'המצפן הפיננסי – שיחה נקבעה', title: 'שיחת התאמה (מצפן)', short: 'שיחה מהמצפן', organizer: 'המצפן הפיננסי', from: 'נקבע מהמצפן romanoinvest.co.il/compass', you: 'אליכם' },
+};
+const kind = (b) => KIND[b.form === 'compass' ? 'compass' : 'meet'];
+
 const memory = new Map();
 export function _resetMemory() { memory.clear(); }
 
 const json = (status, body, extra) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', ...(extra || {}) } });
+const text = (v, max) => String(v == null ? '' : v).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, '').trim().slice(0, max);
 const line = (v, max) => String(v == null ? '' : v).replace(/[\u0000-\u001F\u007F]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max);
 
 async function sha(s) {
@@ -89,9 +100,23 @@ export function buildBooking(body, now = Date.now()) {
   if (!check.clean.email) errors.push('email'); // the confirmation and the reminders go by e-mail
   if (errors.length) return { error: 'contact', fields: [...new Set(errors)] };
   if (body.consent !== true) return { error: 'consent' };
-  if (body.quiet !== true) return { error: 'quiet' };
+  const compass = body.form === 'compass';
+  if (!compass && body.quiet !== true) return { error: 'quiet' };
   const start = cleanSlot(body.slot, now);
   if (!start) return { error: 'slot' };
+  if (compass) {
+    const goals = (Array.isArray(body.goals) ? body.goals : []).map((g) => line(g, 40)).filter((g, i, a) => COMPASS_GOALS.includes(g) && a.indexOf(g) === i);
+    const source = { ref: 'compass' };
+    for (const k of ['utm_source', 'utm_medium', 'utm_campaign']) {
+      const v = line(body[k], 60).replace(/[^A-Za-z0-9_.\-]/g, '');
+      if (v) source[k] = v;
+    }
+    return {
+      form: 'compass', start, contact: check.clean, source, note: line(body.note, 400),
+      answers: goals.length ? [{ key: 'goals', q: 'נושאים מהמצפן', a: goals.join(', ') }] : [],
+      summary: text(body.summary, 6000), sessionId: line(body.sessionId, 64).replace(/[^A-Za-z0-9_\-]/g, ''),
+    };
+  }
   const answers = [];
   const given = body.answers && typeof body.answers === 'object' ? body.answers : {};
   for (const [key, def] of Object.entries(QUESTIONS)) {
@@ -114,12 +139,15 @@ export function buildMail(b, when) {
   if (b.note) rows.push({ q: 'מה כדאי לדעת לפני השיחה', a: b.note });
   const src = Object.entries(b.source).map(([k, v]) => `${k}=${v}`).join(' · ');
   rows.push({ q: 'מקור הגעה', a: src || 'ישיר' });
-  rows.push({ q: 'התחייבה לחצי שעה שקטה', a: 'כן' });
+  if (b.form !== 'compass') rows.push({ q: 'התחייבה לחצי שעה שקטה', a: 'כן' });
+  if (b.sessionId) rows.push({ q: 'מזהה שאלון', a: b.sessionId });
+  const sections = [{ title: 'פרטי השיחה', rows }];
+  if (b.summary) sections.push({ title: 'סיכום המצפן (דיווח עצמי)', rows: [{ q: '', a: b.summary }] });
   return renderLead({
     subject: `שיחה נקבעה ביומן – ${b.contact.name}`,
-    kicker: 'שיחה שנקבעה מדף הקהילה (/meet)',
+    kicker: kind(b).kicker,
     name: b.contact.name, phone: b.contact.phone, email: b.contact.email,
-    sections: [{ title: 'פרטי השיחה', rows }],
+    sections,
   });
 }
 
@@ -135,10 +163,12 @@ async function sendSheets(env, b, when) {
     body.set('שם מלא', b.contact.name);
     body.set('טלפון', b.contact.phone);
     body.set('אימייל', b.contact.email);
-    body.set('מקור', 'דף הקהילה /meet – שיחה נקבעה');
+    body.set('מקור', kind(b).sheets);
     body.set('מטרה', b.answers.map((x) => x.a).join(', '));
     body.set('מועד שיחה', when);
     body.set('מקור הגעה', Object.entries(b.source).map(([k, v]) => `${k}=${v}`).join(' '));
+    if (b.summary) body.set('סיכום המצפן', b.summary);
+    if (b.sessionId) body.set('מזהה שאלון', b.sessionId);
     await fetch(env.MEET_SHEETS_URL || SHEETS, { method: 'POST', body, signal: AbortSignal.timeout(8000) });
   } catch (e) { console.error('booking: sheets unreachable'); }
 }
@@ -250,8 +280,53 @@ function mailHtml(title, paras) {
 }
 const box = (w) => `<span style="display:block;padding:14px 16px;background:#F1F1EE;border-right:4px solid #C9B772;font-size:18px;font-weight:bold;">${esc(w.weekday)} ${esc(w.date)} · ${esc(w.time)}<br><span style="font-size:14px;font-weight:normal;">שיחת טלפון, 30 דקות</span></span>`;
 
+// the compass speaks to its visitors in the plural; the same three e-mails, in its wording
+function compassMails(b, w, first, phone) {
+  return {
+    confirm: {
+      subject: `השיחה עם רועי רומנו נקבעה: ${w.weekday} ${w.date} ב-${w.time}`,
+      html: mailHtml('השיחה שלנו נקבעה', [
+        `שלום ${first},`,
+        box(w),
+        `אני מתקשר אליכם למספר <b dir="ltr">${phone}</b>, מהמספר <b dir="ltr">${PHONE}</b>.`,
+        `סיכום התשובות שלכם במצפן כבר אצלי, כך שנתחיל ישר מהנושאים שעלו.`,
+        `<b>חצי שעה שקטה.</b> השיחה שווה הרבה יותר כשלא נוהגים ולא באמצע סידורים. שריינו לעצמכם את חצי השעה, במקום שקט.`,
+        `מה כדאי להכין: הדוח השנתי האחרון מהפנסיה ומקרן ההשתלמות, אם הוא זמין. אם לא, מספיק לדעת איפה יש לכם חסכונות.`,
+        `צריכים להזיז? השיבו למייל הזה או כתבו לי בוואטסאפ, ונקבע מועד אחר.`,
+      ]),
+    },
+    eve: {
+      subject: `מחר ב-${w.time}: השיחה עם רועי`,
+      html: mailHtml('מחר מדברים', [
+        `שלום ${first},`,
+        `מחר, ${esc(w.weekday)} ${esc(w.date)}, ב-${esc(w.time)} אני מתקשר אליכם.`,
+        `בקשה אחת: פנו לעצמכם את חצי השעה הזו. לא מהאוטו ולא בין סידורים. שיחה ממוקדת של חצי שעה עושה יותר מכל שיחה חטופה.`,
+        `אם משהו השתנה, השיבו למייל הזה ונקבע מועד אחר.`,
+      ]),
+    },
+    soon: {
+      subject: `היום ב-${w.time}: השיחה עם רועי`,
+      html: mailHtml('בעוד שעתיים מדברים', [
+        `שלום ${first},`,
+        `היום ב-${esc(w.time)} אני מתקשר אליכם מהמספר <b dir="ltr">${PHONE}</b>.`,
+        `חצי שעה שקטה, ומתחילים.`,
+      ]),
+    },
+  };
+}
+
 export function clientMails(b, now = Date.now()) {
   const w = whenParts(b.start);
+  if (b.form === 'compass') {
+    const c = compassMails(b, w, esc(b.contact.name.split(' ')[0]), esc(b.contact.phone));
+    const start = Date.parse(b.start);
+    const p = zoneParts(start);
+    const eve = israelTime(p.y, p.m, p.d - 1, 18 * 60);
+    const soon = start - 2 * 3600000;
+    return [{ ...c.confirm, ics: true },
+      ...(eve > now + 3600000 ? [{ ...c.eve, at: eve }] : []),
+      ...(soon > now + 1800000 ? [{ ...c.soon, at: soon }] : [])];
+  }
   const first = esc(b.contact.name.split(' ')[0]);
   const phone = esc(b.contact.phone);
   const start = Date.parse(b.start);
@@ -299,6 +374,20 @@ export function clientMails(b, now = Date.now()) {
 
 const stamp = (t) => new Date(t).toISOString().replace(/[-:]/g, '').slice(0, 15) + 'Z';
 const icsText = (s) => String(s).replace(/\\/g, '\\\\').replace(/;/g, '\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n');
+// RFC 5545 folding: lines of at most 75 bytes, continued with a space (long Hebrew summaries in the invite)
+export function fold(line) {
+  const enc = new TextEncoder();
+  const out = [];
+  let cur = '';
+  let bytes = 0;
+  for (const ch of line) {
+    const n = enc.encode(ch).length;
+    if (bytes + n > (out.length ? 74 : 75)) { out.push(cur); cur = ''; bytes = 0; }
+    cur += ch; bytes += n;
+  }
+  out.push(cur);
+  return out.join('\r\n ');
+}
 const uid = (b) => `meet-${Date.parse(b.start)}-${b.contact.phone.replace(/\D/g, '')}@romanoinvest.co.il`;
 
 // the client's calendar file (added to her calendar as is)
@@ -306,26 +395,26 @@ export function ics(b, now = Date.now()) {
   const s = Date.parse(b.start);
   return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//romanoinvest.co.il//meet//HE', 'METHOD:PUBLISH', 'BEGIN:VEVENT',
     `UID:${uid(b)}`, `DTSTAMP:${stamp(now)}`, `DTSTART:${stamp(s)}`, `DTEND:${stamp(s + HOURS.slot * 60000)}`,
-    'SUMMARY:שיחה עם רועי רומנו\\, מתכנן פיננסי', `DESCRIPTION:רועי מתקשר אלייך מהמספר ${PHONE}. חצי שעה שקטה.`,
+    'SUMMARY:שיחה עם רועי רומנו\\, מתכנן פיננסי', `DESCRIPTION:רועי מתקשר ${kind(b).you} מהמספר ${PHONE}. חצי שעה שקטה.`,
     'BEGIN:VALARM', 'TRIGGER:-PT15M', 'ACTION:DISPLAY', 'DESCRIPTION:שיחה עם רועי', 'END:VALARM', 'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
 }
 
 // Roei's meeting request: Outlook shows it with "Accept", and accepting puts the call in his calendar
 export function invite(b, from, owner, now = Date.now()) {
   const s = Date.parse(b.start);
-  const desc = [`טלפון: ${b.contact.phone}`, `אימייל: ${b.contact.email}`, ...b.answers.map((x) => `${x.q}: ${x.a}`), b.note ? `מה כדאי לדעת: ${b.note}` : '', 'נקבע מדף הקהילה romanoinvest.co.il/meet'].filter(Boolean).join('\n');
+  const desc = [`טלפון: ${b.contact.phone}`, `אימייל: ${b.contact.email}`, ...b.answers.map((x) => `${x.q}: ${x.a}`), b.note ? `מה כדאי לדעת: ${b.note}` : '', kind(b).from, b.summary ? '\n' + b.summary : ''].filter(Boolean).join('\n');
   return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//romanoinvest.co.il//meet//HE', 'METHOD:REQUEST', 'BEGIN:VEVENT',
     `UID:${uid(b)}`, `DTSTAMP:${stamp(now)}`, `DTSTART:${stamp(s)}`, `DTEND:${stamp(s + HOURS.slot * 60000)}`,
-    `SUMMARY:${icsText(`שיחת היכרות (קהילה) – ${b.contact.name} ${b.contact.phone}`)}`, `DESCRIPTION:${icsText(desc)}`,
-    `ORGANIZER;CN=${icsText('דף הקהילה')}:mailto:${from}`, `ATTENDEE;ROLE=REQ-PARTICIPANT;PARTSTAT=NEEDS-ACTION;RSVP=FALSE:mailto:${owner}`,
+    `SUMMARY:${icsText(`${kind(b).title} – ${b.contact.name} ${b.contact.phone}`)}`, `DESCRIPTION:${icsText(desc)}`,
+    `ORGANIZER;CN=${icsText(kind(b).organizer)}:mailto:${from}`, `ATTENDEE;ROLE=REQ-PARTICIPANT;PARTSTAT=NEEDS-ACTION;RSVP=FALSE:mailto:${owner}`,
     'STATUS:CONFIRMED', 'TRANSP:OPAQUE', 'SEQUENCE:0',
-    'BEGIN:VALARM', 'TRIGGER:-PT10M', 'ACTION:DISPLAY', 'DESCRIPTION:שיחת קהילה', 'END:VALARM', 'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
+    'BEGIN:VALARM', 'TRIGGER:-PT15M', 'ACTION:DISPLAY', `DESCRIPTION:${icsText(kind(b).short)}`, 'END:VALARM', 'END:VEVENT', 'END:VCALENDAR'].map(fold).join('\r\n');
 }
 // the same call as a link that opens a new Outlook event, filled in (when the invite is not opened)
 export function outlookLink(b) {
   const s = Date.parse(b.start);
   const q = new URLSearchParams({
-    subject: `שיחת היכרות (קהילה) – ${b.contact.name} ${b.contact.phone}`,
+    subject: `${kind(b).title} – ${b.contact.name} ${b.contact.phone}`,
     startdt: new Date(s).toISOString(), enddt: new Date(s + HOURS.slot * 60000).toISOString(),
     body: `טלפון: ${b.contact.phone} · ${b.contact.email}`,
   });
@@ -337,13 +426,33 @@ function inviteMail(b) {
   const w = whenParts(b.start);
   const rows = b.answers.map((x) => `<b>${esc(x.q)}:</b> ${esc(x.a)}`).join('<br>');
   return {
-    subject: `שיחת קהילה: ${b.contact.name}, ${w.weekday} ${w.date} ${w.time}`,
+    subject: `${kind(b).short}: ${b.contact.name}, ${w.weekday} ${w.date} ${w.time}`,
     html: mailHtml('שיחה חדשה נקבעה ביומן', [
       box(w),
       `<b>${esc(b.contact.name)}</b> · <span dir="ltr">${esc(b.contact.phone)}</span> · ${esc(b.contact.email)}`,
       rows,
       b.note ? `<b>מה כדאי לדעת:</b> ${esc(b.note)}` : '',
+      b.summary ? `<b>סיכום המצפן (דיווח עצמי):</b><br>${esc(b.summary).replace(/\n/g, '<br>')}` : '',
       `ההזמנה מצורפת: "קבל" מכניס את השיחה ליומן. אם היא לא נפתחת: <a href="${esc(outlookLink(b))}" style="color:#8C7834;font-weight:bold;">הוספה ליומן Outlook</a>.`,
+    ].filter(Boolean)),
+  };
+}
+
+// Roei's own reminder an hour before (Roei, 5.12): who, the phone, what they asked, and the compass summary
+export function ownerReminder(b, now = Date.now()) {
+  const at = Date.parse(b.start) - 3600000;
+  if (at <= now + 900000) return null;
+  const w = whenParts(b.start);
+  const rows = b.answers.map((x) => `<b>${esc(x.q)}:</b> ${esc(x.a)}`).join('<br>');
+  return {
+    at,
+    subject: `בעוד שעה: ${kind(b).short} עם ${b.contact.name}, ${w.time}`,
+    html: mailHtml('בעוד שעה יש לך שיחה', [
+      box(w),
+      `<b>${esc(b.contact.name)}</b> · <a href="tel:${esc(b.contact.phone.replace(/[^\d+]/g, ''))}" dir="ltr" style="color:#8C7834;font-weight:bold;">${esc(b.contact.phone)}</a> · ${esc(b.contact.email)}`,
+      rows,
+      b.note ? `<b>מה כדאי לדעת:</b> ${esc(b.note)}` : '',
+      b.summary ? `<b>סיכום המצפן (דיווח עצמי):</b><br>${esc(b.summary).replace(/\n/g, '<br>')}` : '',
     ].filter(Boolean)),
   };
 }
@@ -370,6 +479,9 @@ function sendClient(env, b, m, i, fetcher) {
     key: uid(b) + '-' + i, to: b.contact.email, replyTo: env.MEET_OWNER || OWNER, subject: m.subject, html: m.html, at: m.at,
     attachments: m.ics ? [{ filename: 'call-roei-romano.ics', content: b64(ics(b)), content_type: 'text/calendar; charset=UTF-8; method=PUBLISH' }] : null,
   }, fetcher);
+}
+function sendOwnerReminder(env, b, m, fetcher) {
+  return resend(env, { key: uid(b) + '-owner-reminder', to: env.MEET_OWNER || OWNER, replyTo: b.contact.email, subject: m.subject, html: m.html, at: m.at }, fetcher);
 }
 function sendInvite(env, b, fetcher) {
   const from = env.MEET_FROM || FROM;
@@ -444,11 +556,13 @@ export async function onRequestPost({ request, env }, fetcher = fetch) {
 
   const when = hebrewWhen(b.start);
   const mails = clientMails(b);
+  const reminder = ownerReminder(b);
   const results = await Promise.allSettled([
     ...mails.map((m, i) => sendClient(env, b, m, i, fetcher)),
     sendInvite(env, b, fetcher),
-    deliver(env, buildMail(b, when), '/meet'),
+    deliver(env, buildMail(b, when), kind(b).page),
     sendSheets(env, b, when),
+    ...(reminder ? [sendOwnerReminder(env, b, reminder, fetcher)] : []),
   ]);
   const confirmed = results[0].status === 'fulfilled';
   if (!confirmed) console.error('booking: confirmation not sent', results[0].reason && results[0].reason.message);
