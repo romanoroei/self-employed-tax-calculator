@@ -221,11 +221,11 @@ test('the home page books into the same calendar: its three questions, ref=home,
   globalThis.fetch = async (url, init) => { posted.push({ url: String(url), body: init && init.body }); return new Response('{}'); };
   try {
     const now = Date.parse('2026-12-01T06:00:00Z');
-    const base = { form: 'home', slot: '2026-12-03T08:00:00.000Z', contact: { name: 'דנה כהן', phone: '050-4444444', email: 'dana@example.com' }, answers: { need: 'cash', status: 'self', when: 'bogus' }, note: 'יש לי קופת גמל ישנה', consent: true, marketing: true, ref: 'partner01', utm_source: 'google' };
+    const base = { form: 'home', slot: '2026-12-03T08:00:00.000Z', contact: { name: 'דנה כהן', phone: '050-4444444', email: 'dana@example.com' }, answers: { need: 'cash', amount: 'a3', status: 'self', when: 'bogus' }, note: 'יש לי קופת גמל ישנה', consent: true, marketing: true, ref: 'partner01', utm_source: 'google' };
     const b = m.buildBooking(base, now);
     assert.equal(b.form, 'home');
     assert.deepEqual(b.source, { ref: 'home', utm_source: 'google' }, 'the source is always the home page');
-    assert.deepEqual(b.answers.map((x) => x.a), ['כסף פנוי להשקעה', 'עצמאי/ת'], 'only known answers');
+    assert.deepEqual(b.answers.map((x) => x.a), ['כסף פנוי להשקעה', '500 אלף עד מיליון ₪', 'עצמאי/ת'], 'only known answers, the follow-up after the topic');
     assert.equal(b.marketing, true);
     assert.equal(m.buildBooking({ ...base, consent: false }, now).error, 'consent');
     assert.equal(m.buildBooking({ ...base, answers: { status: 'self' } }, now).error, 'answers', 'the topic is needed');

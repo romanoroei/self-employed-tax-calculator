@@ -451,11 +451,26 @@ document.addEventListener('click', (e) => {
   const PHONE = '052-8089808';
   const DAYS_FIRST = 5;
   const DAYS_MORE = 3;
-  const QS = [
-    { key: 'need', title: 'על מה נדבר?', opts: [['cash', 'כסף פנוי להשקעה'], ['pension', 'פנסיה וביטוחים'], ['study', 'קרן השתלמות והטבות מס'], ['employer', 'הסדר פנסיוני לעובדים'], ['retire', 'לקראת פרישה וגיל שלישי'], ['all', 'תמונה מלאה של הכול']] },
-    { key: 'status', title: 'מה המצב שלכם היום?', opts: [['employee', 'שכיר/ה'], ['self', 'עצמאי/ת'], ['both', 'שכיר/ה וגם עצמאי/ת'], ['employer', 'מעסיק/ה עובדים'], ['retired', 'פנסיונר/ית']] },
-    { key: 'when', title: 'מתי רוצים לטפל בזה?', opts: [['now', 'כמה שיותר מוקדם'], ['soon', 'בחודשים הקרובים'], ['look', 'בודקים כיוון']] },
-  ];
+  // the questions: the topic, a question that belongs to that topic (Roei, 5.12), the status (not for employers or
+  // retirement, where the topic already says it) and when. The keys and answers match HOME_QUESTIONS in booking.js.
+  const AMOUNTS = [['a1', 'עד 200 אלף ₪'], ['a2', '200 עד 500 אלף ₪'], ['a3', '500 אלף עד מיליון ₪'], ['a4', 'מעל מיליון ₪']];
+  const NEED = { key: 'need', title: 'על מה נדבר?', opts: [['cash', 'כסף פנוי להשקעה'], ['pension', 'פנסיה וביטוחים'], ['study', 'קרן השתלמות והטבות מס'], ['employer', 'הסדר פנסיוני לעובדים'], ['retire', 'לקראת פרישה וגיל שלישי'], ['all', 'תמונה מלאה של הכול']] };
+  const DETAIL = {
+    cash: { key: 'amount', title: 'על איזה סכום מדובר?', opts: AMOUNTS },
+    pension: { key: 'focus', title: 'מה הכי חשוב לכם לבדוק?', opts: [['fees', 'דמי ניהול ותשואות'], ['cover', 'הכיסויים הביטוחיים'], ['monthly', 'כמה פנסיה אקבל'], ['unknown', 'לא בטוחים מה יש לנו']] },
+    study: { key: 'study', title: 'מה המצב עם קרן ההשתלמות?', opts: [['check', 'יש קרן, רוצים לבדוק אותה'], ['liquid', 'הקרן נזילה, מה עושים איתה'], ['none', 'עצמאי/ת בלי קרן'], ['track', 'לבחור מסלול השקעה']] },
+    employer: { key: 'staff', title: 'כמה עובדים יש בעסק?', opts: [['s1', 'עד 5'], ['s2', '6 עד 20'], ['s3', '21 עד 50'], ['s4', 'מעל 50']] },
+    retire: { key: 'retire', title: 'מתי הפרישה?', opts: [['done', 'כבר פרשתי'], ['r2', 'בשנתיים הקרובות'], ['r5', 'בעוד 2 עד 5 שנים'], ['later', 'בעוד יותר מ-5 שנים']] },
+    all: { key: 'total', title: 'מה סדר הגודל של החסכונות?', opts: AMOUNTS },
+  };
+  const STATUS = { key: 'status', title: 'מה המצב שלכם היום?', opts: [['employee', 'שכיר/ה'], ['self', 'עצמאי/ת'], ['both', 'שכיר/ה וגם עצמאי/ת'], ['employer', 'מעסיק/ה עובדים'], ['retired', 'פנסיונר/ית']] };
+  const WHEN = { key: 'when', title: 'מתי רוצים לטפל בזה?', opts: [['now', 'כמה שיותר מוקדם'], ['soon', 'בחודשים הקרובים'], ['look', 'בודקים כיוון']] };
+  const ALL_QS = [NEED, ...Object.values(DETAIL), STATUS, WHEN];
+  const flow = () => {
+    const n = st.answers.need;
+    if (!n) return [NEED, DETAIL.cash, STATUS, WHEN]; // four steps until the topic is known
+    return [NEED, DETAIL[n], ...(n === 'employer' || n === 'retire' ? [] : [STATUS]), WHEN];
+  };
   // the topic, as a checkbox of the old form (for "no time fits" and the fallback)
   const GOAL = { cash: ['פתרון לכסף פנוי'], pension: ['פנסיה', 'ביטוחים'], study: ['קרן השתלמות'], employer: ['הסדר פנסיוני לעובדים'], retire: ['לקראת פרישה', 'גיל שלישי ודיור מוגן'], all: ['תמונה מלאה של הכול'] };
   const sayBooking = document.querySelector('[data-say-booking]');
@@ -527,32 +542,55 @@ document.addEventListener('click', (e) => {
   const focusIn = (sel) => { const el = stage.querySelector(sel); if (el) { el.setAttribute('tabindex', '-1'); el.focus({ preventScroll: true }); } };
 
   function question(i) {
-    const q = QS[i];
+    const qs = flow();
+    const q = typeof i === 'object' ? i : qs[i];
+    if (typeof i === 'object') i = 1;
     return h('div', { class: 'hb-q' },
-      h('p', { class: 'hb-step' }, h('span', { text: `שאלה ${i + 1} מתוך ${QS.length}` }),
+      h('p', { class: 'hb-step' }, h('span', { text: `שאלה ${i + 1} מתוך ${qs.length}` }),
         i > 0 ? h('button', { type: 'button', class: 'hb-link', onclick: () => { st.q = i - 1; paint(); focusIn('.hb-title'); } }, 'חזרה') : null),
       h('h3', { class: 'hb-title', text: q.title }),
       h('div', { class: 'hb-opts' + (q.opts.length > 4 ? ' hb-opts-2' : ''), role: 'group', 'aria-label': q.title },
         q.opts.map(([v, label]) => h('button', { type: 'button', class: 'hb-opt', 'aria-pressed': String(st.answers[q.key] === v),
           onclick: () => {
             if (!st.started) { st.started = true; count('start'); }
+            if (q.key === 'need' && st.answers.need !== v) st.answers = {}; // another topic: its own follow-up
             st.answers[q.key] = v;
             count('q-' + q.key);
-            st.q = i + 1;
+            st.q = qs.indexOf(q) + 1;
             paint();
             focusIn('.hb-title');
           } }, label))));
   }
 
-  // the questions keep the height of the tallest one, so the card does not jump between them (Roei, 5.12)
+  // no jumps (Roei, 5.12): the questions keep the height of the tallest question, and the calendar and the details
+  // share the height of the taller of the two; measured off screen, again when the window changes size
+  let phase = 'q';
+  let qHeight = 0;
+  let calHeight = 0;
+  function setPhase(p) { phase = p; const v = p === 'q' ? qHeight : calHeight; stage.style.minHeight = v ? v + 'px' : ''; }
+  function measure(makers) {
+    const probe = h('div', { class: 'hb-probe', 'aria-hidden': 'true', inert: true });
+    stage.append(probe);
+    let tallest = 0;
+    makers.forEach((make) => { probe.replaceChildren(make()); tallest = Math.max(tallest, probe.offsetHeight + 1); }); // +1: offsetHeight rounds a fraction down
+    probe.remove();
+    return tallest;
+  }
+  function measureCal() {
+    if (!Array.isArray(st.slots) || !st.slots.length) { calHeight = 0; return; }
+    const keep = { slot: st.slot, more: st.more, day: st.day };
+    st.more = true;
+    const a = measure([picker]);
+    st.slot = keep.slot || st.slots[0];
+    const b = measure([details]);
+    Object.assign(st, keep);
+    calHeight = Math.max(a, b);
+  }
   function fixHeight() {
     stage.style.minHeight = '';
-    let tallest = 0;
-    const probe = h('div', { class: 'hb-probe', 'aria-hidden': 'true' });
-    stage.append(probe);
-    QS.forEach((_, i) => { probe.replaceChildren(question(i)); tallest = Math.max(tallest, probe.offsetHeight); });
-    probe.remove();
-    if (tallest) stage.style.minHeight = tallest + 'px';
+    qHeight = measure(ALL_QS.map((q) => () => question(q)));
+    measureCal();
+    setPhase(phase);
   }
 
   function picker() {
@@ -574,7 +612,7 @@ document.addEventListener('click', (e) => {
     paintTimes();
     return h('div', { class: 'hb-cal' },
       h('p', { class: 'hb-step' }, h('span', { text: 'בוחרים יום ושעה' }),
-        h('button', { type: 'button', class: 'hb-link', onclick: () => { st.q = QS.length - 1; paint(); focusIn('.hb-title'); } }, 'חזרה')),
+        h('button', { type: 'button', class: 'hb-link', onclick: () => { st.q = flow().length - 1; paint(); focusIn('.hb-title'); } }, 'חזרה')),
       h('h3', { class: 'hb-title', text: 'מתי נוח לכם שאתקשר?' }),
       row, times,
       h('p', { class: 'hb-note', text: 'השעות הפנויות ביומן שלי, לפי שעון ישראל.' }),
@@ -591,8 +629,7 @@ document.addEventListener('click', (e) => {
       h('p', { class: 'hb-chosen' }, h('span', { text: 'השיחה שלכם: ' }), h('b', { text: whenText(st.slot) }),
         h('button', { type: 'button', class: 'hb-link', onclick: () => { st.slot = null; st.slots = null; paint(); focusIn('.hb-title'); } }, 'להחליף שעה')),
       field('name', 'שם מלא', 'text', 'name'),
-      field('phone', 'טלפון לשיחה', 'tel', 'tel'),
-      field('email', 'אימייל לאישור ולתזכורות', 'email', 'email'),
+      h('div', { class: 'hb-pair' }, field('phone', 'טלפון לשיחה', 'tel', 'tel'), field('email', 'אימייל לאישור ולתזכורות', 'email', 'email')),
       field('note', 'משהו שחשוב שאדע לפני השיחה? (לא חובה)', 'text', 'off', true),
       h('label', { class: 'coupon-consent' }, h('input', { type: 'checkbox', name: 'consent' }),
         h('span', {}, 'אני מאשר/ת שרועי רומנו יתקשר אליי בשעה שבחרתי, וקראתי את ', h('a', { class: 'link', href: '/privacy', target: '_blank', text: 'מדיניות הפרטיות' }), ' ואת ', h('a', { class: 'link', href: '/disclosure', target: '_blank', text: 'הגילוי הנאות' }), '.')),
@@ -617,7 +654,7 @@ document.addEventListener('click', (e) => {
       submit.textContent = 'קובע ביומן…';
       const src = {};
       ['utm_source', 'utm_medium', 'utm_campaign'].forEach((k) => { const v = (params.get(k) || '').replace(/[^A-Za-z0-9_.\-]/g, '').slice(0, 60); if (v) src[k] = v; });
-      const payload = { form: 'home', slot: st.slot, contact: { name, phone, email }, answers: st.answers, note: el.note.value.trim(), consent: true, marketing: el.marketing.checked, website: el.website.value, ...src };
+      const payload = { form: 'home', slot: st.slot, contact: { name, phone, email }, answers: Object.fromEntries(flow().map((q) => [q.key, st.answers[q.key]]).filter(([, v]) => v)), note: el.note.value.trim(), consent: true, marketing: el.marketing.checked, website: el.website.value, ...src };
       const send = REAL
         ? fetch('/api/booking', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) }).then((r) => r.json().catch(() => ({ ok: false })))
         : new Promise((ok) => setTimeout(() => ok({ ok: true, start: st.slot, preview: true }), 600));
@@ -661,11 +698,11 @@ document.addEventListener('click', (e) => {
   }
 
   function paint() {
-    if (st.booked) return stage.replaceChildren(done());
-    if (st.q < QS.length) return stage.replaceChildren(question(st.q));
+    if (st.booked) { setPhase('cal'); return stage.replaceChildren(done()); }
+    if (st.q < flow().length) { setPhase('q'); return stage.replaceChildren(question(st.q)); }
     if (st.slots === null) {
       stage.replaceChildren(h('p', { class: 'hb-loading', text: 'פותח את היומן שלי…' }));
-      loadSlots().then(() => { count(Array.isArray(st.slots) ? (st.slots.length ? 'slots-ok' : 'slots-empty') : 'slots-' + st.slots); paint(); });
+      loadSlots().then(() => { measureCal(); count(Array.isArray(st.slots) ? (st.slots.length ? 'slots-ok' : 'slots-empty') : 'slots-' + st.slots); paint(); });
       return;
     }
     // the calendar is off, failed or full: the old form, with the topic already marked
@@ -675,6 +712,7 @@ document.addEventListener('click', (e) => {
       openForm(false);
       return;
     }
+    setPhase('cal');
     stage.replaceChildren(st.slot ? details() : picker());
   }
 

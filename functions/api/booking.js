@@ -52,7 +52,7 @@ export const QUESTIONS = {
   },
 };
 
-// the home page: three short questions before the calendar (Roei, 5.12)
+// the home page: short questions before the calendar (Roei, 5.12): the topic, its follow-up, the status, when
 export const HOME_QUESTIONS = {
   need: {
     q: 'על מה נדבר',
@@ -65,6 +65,13 @@ export const HOME_QUESTIONS = {
       all: 'תמונה מלאה של הכול',
     },
   },
+  // the follow-up of each topic (Roei, 5.12: the questions follow the topic chosen)
+  amount: { q: 'סכום להשקעה', a: { a1: 'עד 200 אלף ₪', a2: '200 עד 500 אלף ₪', a3: '500 אלף עד מיליון ₪', a4: 'מעל מיליון ₪' } },
+  focus: { q: 'בפנסיה, חשוב לבדוק', a: { fees: 'דמי ניהול ותשואות', cover: 'הכיסויים הביטוחיים', monthly: 'כמה פנסיה אקבל', unknown: 'לא בטוחים מה יש לנו' } },
+  study: { q: 'קרן השתלמות', a: { check: 'יש קרן, רוצים לבדוק אותה', liquid: 'הקרן נזילה, מה עושים איתה', none: 'עצמאי/ת בלי קרן', track: 'לבחור מסלול השקעה' } },
+  staff: { q: 'עובדים בעסק', a: { s1: 'עד 5', s2: '6 עד 20', s3: '21 עד 50', s4: 'מעל 50' } },
+  retire: { q: 'מועד הפרישה', a: { done: 'כבר פרשתי', r2: 'בשנתיים הקרובות', r5: 'בעוד 2 עד 5 שנים', later: 'בעוד יותר מ-5 שנים' } },
+  total: { q: 'סדר גודל החסכונות', a: { a1: 'עד 200 אלף ₪', a2: '200 עד 500 אלף ₪', a3: '500 אלף עד מיליון ₪', a4: 'מעל מיליון ₪' } },
   status: {
     q: 'המצב היום',
     a: { employee: 'שכיר/ה', self: 'עצמאי/ת', both: 'שכיר/ה וגם עצמאי/ת', employer: 'מעסיק/ה עובדים', retired: 'פנסיונר/ית' },
