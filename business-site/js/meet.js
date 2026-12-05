@@ -331,8 +331,8 @@
     paintTimes();
     flow.append(
       h('div', { class: 'mt-step-top' }, h('span', null, h('b', { text: 'השעות הפנויות ביומן שלי' })), h('button', { type: 'button', class: 'mt-back', onclick: back, text: 'חזרה' })),
-      h('div', { class: 'mt-q' }, h('h3', { text: 'בחרי יום ושעה לשיחה של חצי שעה.' }), dayRow, times,
-        h('p', { class: 'mt-tz', text: 'השעות לפי שעון ישראל. אני מתקשר אלייך בשעה שבחרת.' }),
+      h('div', { class: 'mt-q' }, h('h3', { text: 'בחרי מועד לשיחת היכרות' }), dayRow, times,
+        h('p', { class: 'mt-tz', text: 'שיחת טלפון של חצי שעה, לפי שעון ישראל. אני מתקשר אלייך בשעה שבחרת.' }),
         h('button', { type: 'button', class: 'mt-other', onclick: function () { state.request = true; save(); step('request-open'); renderFlow(); focusTitle('h3'); } },
           h('span', { text: 'לא מצאת שעה שמתאימה לך?' }), h('b', { text: 'שלחי לי הודעה ונתאם אישית' }))));
   }

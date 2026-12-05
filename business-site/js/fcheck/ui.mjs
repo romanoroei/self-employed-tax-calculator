@@ -206,6 +206,11 @@ function start() {
     // the site questionnaire ends on the call and what can be done alone, nothing more (Roei)
     // the campaign result puts the call right after the findings, before the do-it-yourself steps (Roei, 2026-12-01)
     // the site questionnaire books the call straight into Roei's calendar (Roei, 5.12); the form stays as the fallback
+    // the site questionnaire shows the do-it-yourself steps only once the call is booked, or a personal time requested (Roei, 5.12)
+    if (SITE && steps) {
+      steps.querySelector('h3').textContent = 'עד השיחה, אפשר כבר להתחיל:';
+      steps.hidden = session.get(SENT) !== state.sessionId;
+    }
     box.replaceChildren(...(SITE ? [...buildBooking(res), steps] : [head, primary, others, buildForm(res), steps, disclaimer, mine, tools]).filter(Boolean));
     if (!still()) { box.classList.remove('is-entering'); void box.offsetWidth; box.classList.add('is-entering'); }
     scrollToTop(box);
@@ -402,7 +407,7 @@ function start() {
           h('span', { text: '+' }), h('b', { text: `עוד ${Math.min(DAYS_MORE, all.length - DAYS_FIRST)} ימים` })) : null);
       paintTimes();
       return h('div', { class: 'hb-cal' },
-        h('h4', { class: 'hb-title', text: 'מתי נוח לכם שאתקשר?' }),
+        h('h4', { class: 'hb-title', text: 'בחרו מועד לשיחת התאמה' }),
         row, times,
         h('p', { class: 'hb-note', text: 'השעות הפנויות ביומן שלי, לפי שעון ישראל. שיחת טלפון של חצי שעה.' }),
         h('p', { class: 'hb-nofit' }, 'לא מצאתם שעה? ',
@@ -416,7 +421,7 @@ function start() {
       return window.bookingRequest({
         voice: 'pl', real: REAL, title: 'h4',
         payload: () => ({ form: 'check', sessionId: state.sessionId, answers: state.history.map((x) => ({ q: x.q, o: x.o })), ...utm }),
-        count: (label) => { count('fc:' + label); if (label === 'request-sent' && live && window.dataLayer) (function () { window.dataLayer.push(arguments); })('event', 'generate_lead', { lead_source: 'check_request' }); },
+        count: (label) => { count('fc:' + label); if (label === 'request-sent') { st.sent = true; stage.style.minHeight = ''; const sb = screens.result.querySelector('.fc-steps'); if (sb) sb.hidden = false; } if (label === 'request-sent' && live && window.dataLayer) (function () { window.dataLayer.push(arguments); })('event', 'generate_lead', { lead_source: 'check_request' }); },
         onBack: () => { st.request = false; paint(); focusIn('.hb-title'); },
       });
     }
@@ -471,6 +476,8 @@ function start() {
             if (live && window.dataLayer) (function () { window.dataLayer.push(arguments); })('event', 'generate_lead', { lead_source: 'check_booking' });
             session.set(SENT, state.sessionId);
             session.del(KEY);
+            const stepsBox = screens.result.querySelector('.fc-steps');
+            if (stepsBox) stepsBox.hidden = false; // the steps appear only after the booking (Roei, 5.12)
             paint();
             focusIn('.hb-title');
             return;
@@ -514,7 +521,7 @@ function start() {
       return v;
     }
     function fixHeight() {
-      if (!tile.isConnected || !Array.isArray(st.slots) || !st.slots.length) return;
+      if (!tile.isConnected || !Array.isArray(st.slots) || !st.slots.length || st.booked || st.sent) return;
       stage.style.minHeight = '';
       const keep = { slot: st.slot, more: st.more, day: st.day };
       st.more = true;
@@ -528,7 +535,7 @@ function start() {
     }
 
     function paint() {
-      if (st.booked) return stage.replaceChildren(done());
+      if (st.booked) { stage.style.minHeight = ''; return stage.replaceChildren(done()); } // the card closes up to the confirmation (Roei, 6.12)
       if (st.slots === null) {
         stage.replaceChildren(h('p', { class: 'hb-loading', text: 'פותח את היומן שלי…' }));
         loadSlots().then(() => { count(Array.isArray(st.slots) ? (st.slots.length ? 'fc:slots-ok' : 'fc:slots-empty') : 'fc:slots-' + st.slots); paint(); fixHeight(); });

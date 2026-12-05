@@ -598,6 +598,7 @@ document.addEventListener('click', (e) => {
     calHeight = Math.max(a, b, c);
   }
   function fixHeight() {
+    if (st.booked || st.sent) return; // after sending, the card keeps the height of its content
     stage.style.minHeight = '';
     qHeight = measure(ALL_QS.map((q) => () => question(q)));
     measureCal();
@@ -624,7 +625,7 @@ document.addEventListener('click', (e) => {
     return h('div', { class: 'hb-cal' },
       h('p', { class: 'hb-step' }, h('span', { text: 'בוחרים יום ושעה' }),
         h('button', { type: 'button', class: 'hb-link', onclick: () => { st.q = flow().length - 1; paint(); focusIn('.hb-title'); } }, 'חזרה')),
-      h('h3', { class: 'hb-title', text: 'מתי נוח לכם שאתקשר?' }),
+      h('h3', { class: 'hb-title', text: 'בחרו מועד לשיחת התאמה' }),
       row, times,
       h('p', { class: 'hb-note', text: 'השעות הפנויות ביומן שלי, לפי שעון ישראל.' }),
       h('p', { class: 'hb-nofit' }, 'לא מצאתם שעה? ',
@@ -641,7 +642,7 @@ document.addEventListener('click', (e) => {
     return window.bookingRequest({
       voice: 'pl', real: REAL, title: 'h3',
       payload: () => ({ form: 'home', answers: Object.fromEntries(flow().map((q) => [q.key, st.answers[q.key]]).filter(([, v]) => v)), ...utmTags() }),
-      count: (label) => { count(label); if (label === 'request-sent') { countLead(); if (LIVE && window.dataLayer) (function () { window.dataLayer.push(arguments); })('event', 'generate_lead', { lead_source: 'home_request' }); } },
+      count: (label) => { count(label); if (label === 'request-sent') { st.sent = true; stage.style.minHeight = ''; countLead(); if (LIVE && window.dataLayer) (function () { window.dataLayer.push(arguments); })('event', 'generate_lead', { lead_source: 'home_request' }); } },
       onBack: () => { st.request = false; paint(); focusIn('.hb-title'); },
     });
   }
@@ -727,7 +728,7 @@ document.addEventListener('click', (e) => {
 
   function paint() {
     paintTopic();
-    if (st.booked) { setPhase('cal'); return stage.replaceChildren(done()); }
+    if (st.booked) { stage.style.minHeight = ''; return stage.replaceChildren(done()); } // the card closes up to the confirmation (Roei, 6.12)
     if (st.q < flow().length) { setPhase('q'); return stage.replaceChildren(question(st.q)); }
     if (st.slots === null) {
       stage.replaceChildren(h('p', { class: 'hb-loading', text: 'פותח את היומן שלי…' }));
