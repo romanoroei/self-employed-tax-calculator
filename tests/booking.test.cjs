@@ -139,16 +139,18 @@ test('POST checks the slot, keeps it busy, sends the three e-mails, invites Roei
     assert.equal(j.start, slot);
     assert.equal(j.mailed, true);
     const sent = g.calls.filter((c) => c.url === 'https://api.resend.com/emails');
-    assert.equal(sent.length, 4);
+    assert.equal(sent.length, 5, 'three to the client, the invite and Roei\'s own reminder');
     const toClient = sent.filter((c) => c.body.to[0] === 'dana@example.com');
     assert.equal(toClient.length, 3);
     assert(toClient[0].body.attachments[0].content_type.startsWith('text/calendar') && !toClient[0].body.scheduled_at);
     assert(toClient.slice(1).every((c) => c.body.scheduled_at), 'the reminders are scheduled sends');
-    const toRoei = sent.find((c) => c.body.to[0] === 'roeir@ar-fo.co.il');
+    const toRoei = sent.find((c) => c.body.to[0] === 'roeir@ar-fo.co.il' && c.body.attachments);
+    const remind = sent.find((c) => c.body.to[0] === 'roeir@ar-fo.co.il' && c.body.scheduled_at);
+    assert(remind && Date.parse(remind.body.scheduled_at) === Date.parse(slot) - 3600000 && remind.body.html.includes('050-7654321'), 'Roei gets a reminder an hour before');
     assert(toRoei && toRoei.body.reply_to === 'dana@example.com');
-    const inv = Buffer.from(toRoei.body.attachments[0].content, 'base64').toString('utf8');
+    const inv = Buffer.from(toRoei.body.attachments[0].content, 'base64').toString('utf8').replace(/\r\n /g, '');
     assert(inv.includes('METHOD:REQUEST') && inv.includes('ATTENDEE') && inv.includes('דנה כהן'));
-    assert(new Set(sent.map((c) => c.headers['Idempotency-Key'])).size === 4, 'each send has its own idempotency key');
+    assert(new Set(sent.map((c) => c.headers['Idempotency-Key'])).size === 5, 'each send has its own idempotency key');
     // the same phone again: no second booking
     r = await m.onRequestPost({ request: req(body), env: ENV }, services());
     assert((await r.json()).duplicate);
@@ -201,7 +203,11 @@ test('the compass books into the same calendar: its topics and summary, ref=comp
     const r = await m.onRequestPost({ request: req({ ...base, slot }), env: ENV }, g);
     assert.equal(r.status, 200);
     const sent = g.calls.filter((c) => c.url === 'https://api.resend.com/emails');
-    assert.equal(sent.length, 4);
+    assert.equal(sent.length, 5);
+    const owner = sent.filter((c) => c.body.to[0] === 'roeir@ar-fo.co.il');
+    assert(owner.length === 2 && owner.every((c) => c.body.html.includes('עדיפות: פנסיה')), 'the invite and the reminder carry the compass summary');
+    const invIcs = Buffer.from(owner.find((c) => c.body.attachments).body.attachments[0].content, 'base64').toString('utf8').replace(/\r\n /g, '');
+    assert(invIcs.includes('עדיפות: פנסיה'), 'the calendar event carries the summary');
     const sheets = posted.find((p) => p.url.includes('script.google.com'));
     assert(sheets && new URLSearchParams(sheets.body).get('מקור') === 'המצפן הפיננסי – שיחה נקבעה');
   } finally { globalThis.fetch = realFetch; }

@@ -273,3 +273,19 @@
 }
 .cp-book > *, .cp-booked > * { margin: 0; }
 .cp-booked .cp-dry { color: var(--navy-deep) !important; font-weight: 700; }
+.cp-day-more { background: transparent; box-shadow: inset 0 0 0 1.5px var(--gold); color: var(--gold); }
+.cp-day-more span { line-height: 1; }
+.cp-day-more b { color: var(--gold); }
+/* the days wrap instead of scrolling, so "more days" is always in sight (Roei, 5.12) */
+.cp-days { flex-wrap: wrap; overflow: visible; padding-bottom: 0; }
+@media (max-width: 759px) {
+  .cp-days { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .cp-day { min-width: 0; }
+}
+@media (max-width: 759px) {
+  .cp-days { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+  .cp-day { padding: 8px 2px; }
+  .cp-day span { font-size: 17px; }
+  .cp-day b { font-size: 13px; }
+  .cp-day-more { grid-column: 1 / -1; display: flex; justify-content: center; gap: 6px; padding: 10px; }
+}

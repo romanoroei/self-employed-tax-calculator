@@ -374,6 +374,20 @@ export function clientMails(b, now = Date.now()) {
 
 const stamp = (t) => new Date(t).toISOString().replace(/[-:]/g, '').slice(0, 15) + 'Z';
 const icsText = (s) => String(s).replace(/\\/g, '\\\\').replace(/;/g, '\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n');
+// RFC 5545 folding: lines of at most 75 bytes, continued with a space (long Hebrew summaries in the invite)
+export function fold(line) {
+  const enc = new TextEncoder();
+  const out = [];
+  let cur = '';
+  let bytes = 0;
+  for (const ch of line) {
+    const n = enc.encode(ch).length;
+    if (bytes + n > (out.length ? 74 : 75)) { out.push(cur); cur = ''; bytes = 0; }
+    cur += ch; bytes += n;
+  }
+  out.push(cur);
+  return out.join('\r\n ');
+}
 const uid = (b) => `meet-${Date.parse(b.start)}-${b.contact.phone.replace(/\D/g, '')}@romanoinvest.co.il`;
 
 // the client's calendar file (added to her calendar as is)
@@ -388,13 +402,13 @@ export function ics(b, now = Date.now()) {
 // Roei's meeting request: Outlook shows it with "Accept", and accepting puts the call in his calendar
 export function invite(b, from, owner, now = Date.now()) {
   const s = Date.parse(b.start);
-  const desc = [`טלפון: ${b.contact.phone}`, `אימייל: ${b.contact.email}`, ...b.answers.map((x) => `${x.q}: ${x.a}`), b.note ? `מה כדאי לדעת: ${b.note}` : '', kind(b).from].filter(Boolean).join('\n');
+  const desc = [`טלפון: ${b.contact.phone}`, `אימייל: ${b.contact.email}`, ...b.answers.map((x) => `${x.q}: ${x.a}`), b.note ? `מה כדאי לדעת: ${b.note}` : '', kind(b).from, b.summary ? '\n' + b.summary : ''].filter(Boolean).join('\n');
   return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//romanoinvest.co.il//meet//HE', 'METHOD:REQUEST', 'BEGIN:VEVENT',
     `UID:${uid(b)}`, `DTSTAMP:${stamp(now)}`, `DTSTART:${stamp(s)}`, `DTEND:${stamp(s + HOURS.slot * 60000)}`,
     `SUMMARY:${icsText(`${kind(b).title} – ${b.contact.name} ${b.contact.phone}`)}`, `DESCRIPTION:${icsText(desc)}`,
     `ORGANIZER;CN=${icsText(kind(b).organizer)}:mailto:${from}`, `ATTENDEE;ROLE=REQ-PARTICIPANT;PARTSTAT=NEEDS-ACTION;RSVP=FALSE:mailto:${owner}`,
     'STATUS:CONFIRMED', 'TRANSP:OPAQUE', 'SEQUENCE:0',
-    'BEGIN:VALARM', 'TRIGGER:-PT10M', 'ACTION:DISPLAY', `DESCRIPTION:${icsText(kind(b).short)}`, 'END:VALARM', 'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
+    'BEGIN:VALARM', 'TRIGGER:-PT15M', 'ACTION:DISPLAY', `DESCRIPTION:${icsText(kind(b).short)}`, 'END:VALARM', 'END:VEVENT', 'END:VCALENDAR'].map(fold).join('\r\n');
 }
 // the same call as a link that opens a new Outlook event, filled in (when the invite is not opened)
 export function outlookLink(b) {
@@ -418,7 +432,27 @@ function inviteMail(b) {
       `<b>${esc(b.contact.name)}</b> · <span dir="ltr">${esc(b.contact.phone)}</span> · ${esc(b.contact.email)}`,
       rows,
       b.note ? `<b>מה כדאי לדעת:</b> ${esc(b.note)}` : '',
+      b.summary ? `<b>סיכום המצפן (דיווח עצמי):</b><br>${esc(b.summary).replace(/\n/g, '<br>')}` : '',
       `ההזמנה מצורפת: "קבל" מכניס את השיחה ליומן. אם היא לא נפתחת: <a href="${esc(outlookLink(b))}" style="color:#8C7834;font-weight:bold;">הוספה ליומן Outlook</a>.`,
+    ].filter(Boolean)),
+  };
+}
+
+// Roei's own reminder an hour before (Roei, 5.12): who, the phone, what they asked, and the compass summary
+export function ownerReminder(b, now = Date.now()) {
+  const at = Date.parse(b.start) - 3600000;
+  if (at <= now + 900000) return null;
+  const w = whenParts(b.start);
+  const rows = b.answers.map((x) => `<b>${esc(x.q)}:</b> ${esc(x.a)}`).join('<br>');
+  return {
+    at,
+    subject: `בעוד שעה: ${kind(b).short} עם ${b.contact.name}, ${w.time}`,
+    html: mailHtml('בעוד שעה יש לך שיחה', [
+      box(w),
+      `<b>${esc(b.contact.name)}</b> · <a href="tel:${esc(b.contact.phone.replace(/[^\d+]/g, ''))}" dir="ltr" style="color:#8C7834;font-weight:bold;">${esc(b.contact.phone)}</a> · ${esc(b.contact.email)}`,
+      rows,
+      b.note ? `<b>מה כדאי לדעת:</b> ${esc(b.note)}` : '',
+      b.summary ? `<b>סיכום המצפן (דיווח עצמי):</b><br>${esc(b.summary).replace(/\n/g, '<br>')}` : '',
     ].filter(Boolean)),
   };
 }
@@ -445,6 +479,9 @@ function sendClient(env, b, m, i, fetcher) {
     key: uid(b) + '-' + i, to: b.contact.email, replyTo: env.MEET_OWNER || OWNER, subject: m.subject, html: m.html, at: m.at,
     attachments: m.ics ? [{ filename: 'call-roei-romano.ics', content: b64(ics(b)), content_type: 'text/calendar; charset=UTF-8; method=PUBLISH' }] : null,
   }, fetcher);
+}
+function sendOwnerReminder(env, b, m, fetcher) {
+  return resend(env, { key: uid(b) + '-owner-reminder', to: env.MEET_OWNER || OWNER, replyTo: b.contact.email, subject: m.subject, html: m.html, at: m.at }, fetcher);
 }
 function sendInvite(env, b, fetcher) {
   const from = env.MEET_FROM || FROM;
@@ -519,11 +556,13 @@ export async function onRequestPost({ request, env }, fetcher = fetch) {
 
   const when = hebrewWhen(b.start);
   const mails = clientMails(b);
+  const reminder = ownerReminder(b);
   const results = await Promise.allSettled([
     ...mails.map((m, i) => sendClient(env, b, m, i, fetcher)),
     sendInvite(env, b, fetcher),
     deliver(env, buildMail(b, when), kind(b).page),
     sendSheets(env, b, when),
+    ...(reminder ? [sendOwnerReminder(env, b, reminder, fetcher)] : []),
   ]);
   const confirmed = results[0].status === 'fulfilled';
   if (!confirmed) console.error('booking: confirmation not sent', results[0].reason && results[0].reason.message);

@@ -262,7 +262,6 @@
       h('p', { class: 'cp-note', text: R.noDocuments }));
 
     // section ו: the invitation, only after the visitor already has the result
-    const waText = E.whatsappText(res);
     const formTile = buildForm(res);
     // the call is booked straight into Roei's calendar (the /meet booking, functions/api/booking.js);
     // the old contact form stays as the fallback when the calendar does not load
@@ -270,12 +269,7 @@
       h('h3', { id: 'cp-invite', text: R.inviteTitle }),
       h('p', { text: R.callsLead }),
       h('ul', { class: 'cp-calls' }, res.calls.map((t) => h('li', { text: t }))),
-      buildBooking(res, formTile),
-      h('div', { class: 'cp-actions' },
-        h('a', { class: 'button button-line', href: E.whatsappUrl(res, cfg), target: '_blank', rel: 'noopener', 'data-count': 'compass:whatsapp' }, icon(WA_ICON), R.whatsappButton),
-        res.showNumbersLink ? h('p', { class: 'cp-numbers' }, h('a', { class: 'link', href: cfg.calculatorUrl, 'data-count': 'compass:calculator', text: `${R.numbersButton} ←` }), h('small', { text: R.numbersNote })) : null),
-      h('details', { class: 'cp-wa-text' }, h('summary', { text: 'מה ייכתב בהודעת הוואטסאפ?' }), h('blockquote', { text: waText }),
-        h('p', { text: 'ההודעה כוללת רק את הנושאים, בלי פרטים אישיים. אפשר לערוך אותה בוואטסאפ לפני השליחה.' })));
+      buildBooking(res, formTile)); // Roei, 5.12: no WhatsApp or calculator links under the booking
 
     const mine = h('details', { class: 'cp-mine' }, h('summary', { text: 'התשובות שלכם (אפשר לשנות כל אחת)' }), h('ul', {}, E.answersList(state).map(answerItem)));
     const tools = h('p', { class: 'cp-tools' },
@@ -335,6 +329,9 @@
     const goals = [res.primaryNeed.area, ...res.secondaryNeeds.map((n) => n.area)].map((a) => ({ A: 'פנסיה', B: 'ביטוחים', C: 'הטבות מס', D: 'חובת הפקדה', E: 'פתרון לכסף פנוי', F: 'תמונה מלאה של הכול' }[a]));
     let day = null;
     let slot = null;
+    let moreDays = false;
+    const DAYS_FIRST = 5;
+    const DAYS_MORE = 3;
     const focusIn = (sel) => { const el = box.querySelector(sel); if (el) { el.setAttribute('tabindex', '-1'); el.focus({ preventScroll: true }); } };
 
     function paint() {
@@ -353,13 +350,19 @@
     function picker() {
       const days = new Map();
       slots.forEach((s) => { const k = fmt(s, { year: 'numeric', month: '2-digit', day: '2-digit' }); if (!days.has(k)) days.set(k, []); days.get(k).push(s); });
-      if (!day || !days.has(day)) day = days.keys().next().value;
+      // five days at first, and three more on request (Roei, 5.12)
+      const all = [...days].slice(0, DAYS_FIRST + DAYS_MORE);
+      if (!day || !all.some(([k]) => k === day)) day = all[0][0];
+      if (all.findIndex(([k]) => k === day) >= DAYS_FIRST) moreDays = true;
       const times = h('div', { class: 'cp-times', role: 'group', 'aria-label': 'שעות פנויות' });
       const paintTimes = () => times.replaceChildren(...days.get(day).map((s) => h('button', { type: 'button', class: 'cp-time', 'aria-label': whenText(s), text: timeOf(s),
         onclick: () => { slot = s; count('compass:slot'); paint(); focusIn('.cp-chosen b'); } })));
-      const row = h('div', { class: 'cp-days', role: 'group', 'aria-label': 'ימים' }, [...days].map(([k, list]) => h('button', { type: 'button', class: 'cp-day', 'aria-pressed': String(k === day),
-        onclick: (e) => { day = k; [...row.children].forEach((b) => b.setAttribute('aria-pressed', String(b === e.currentTarget))); count('compass:day'); paintTimes(); } },
-      h('b', { text: fmt(list[0], { weekday: 'short' }) }), h('span', { text: fmt(list[0], { day: 'numeric', month: 'numeric' }) }))));
+      const shown = moreDays ? all : all.slice(0, DAYS_FIRST);
+      const row = h('div', { class: 'cp-days', role: 'group', 'aria-label': 'ימים' }, shown.map(([k, list]) => h('button', { type: 'button', class: 'cp-day', 'aria-pressed': String(k === day),
+        onclick: (e) => { day = k; row.querySelectorAll('.cp-day:not(.cp-day-more)').forEach((b) => b.setAttribute('aria-pressed', String(b === e.currentTarget))); count('compass:day'); paintTimes(); } },
+      h('b', { text: fmt(list[0], { weekday: 'short' }) }), h('span', { text: fmt(list[0], { day: 'numeric', month: 'numeric' }) }))),
+      !moreDays && all.length > DAYS_FIRST ? h('button', { type: 'button', class: 'cp-day cp-day-more', onclick: () => { moreDays = true; paint(); focusIn('.cp-day:nth-child(' + (DAYS_FIRST + 1) + ')'); } },
+        h('span', { text: '+' }), h('b', { text: `עוד ${Math.min(DAYS_MORE, all.length - DAYS_FIRST)} ימים` })) : null);
       paintTimes();
       box.append(h('p', { class: 'cp-book-title', text: 'בחרו יום ושעה לשיחה של חצי שעה:' }), row, times,
         h('p', { class: 'cp-book-note', text: 'השעות הפנויות ביומן של רועי, לפי שעון ישראל. רועי מתקשר אליכם בשעה שבחרתם.' }));
