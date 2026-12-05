@@ -248,3 +248,20 @@ html { scroll-padding-top: calc(var(--m-top) + 20px); }
 .mt-foot-contact { font-size: 17px; }
 .mt-foot-contact a { white-space: nowrap; }
 @media (max-width: 639px) { .mt-submit { justify-self: stretch; } }
+/* phones: the details step fits one screen (Roei, 5.12) */
+@media (max-width: 639px) {
+  .mt-flow:has(.mt-form) { padding: 16px; }
+  .mt-form { gap: 10px; margin-top: 10px; }
+  .mt-chosen { padding: 8px 12px; gap: 2px 10px; }
+  .mt-chosen span, .mt-chosen button { font-size: 14px; }
+  .mt-chosen b { font-size: 16px; }
+  .mt-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 10px; }
+  .mt-fields .is-wide { grid-column: 1 / -1; }
+  .mt-field { gap: 3px; font-size: 13px; min-width: 0; }
+  .mt-field input, .mt-field textarea { font-size: 16px; padding: 8px 10px; width: 100%; min-width: 0; }
+  .mt-field textarea { min-height: 44px; height: 44px; }
+  .mt-check { font-size: 14px; line-height: 1.4; gap: 10px; padding-inline: 12px; }
+  .mt-check input { width: 18px; height: 18px; margin-top: 1px; }
+  .mt-check.is-quiet { padding: 9px 12px; font-size: 15px; }
+  .mt-submit { min-height: 50px; padding-block: 12px; }
+}

@@ -388,7 +388,7 @@
       return h('label', { class: 'mt-field' + (wide ? ' is-wide' : '') }, h('span', { text: label }), input, h('em', { hidden: true }));
     }
     var form = h('form', { class: 'mt-form', novalidate: true },
-      h('div', { class: 'mt-chosen' }, h('span', { text: 'השיחה שלך:' }), h('b', { text: whenText(state.slot) }),
+      h('div', { class: 'mt-chosen' }, h('span', { text: 'השיחה שלנו:' }), h('b', { text: whenText(state.slot) }),
         h('button', { type: 'button', text: 'להחליף שעה', onclick: function () { state.slot = null; save(); slots = null; renderFlow(); } })),
       h('div', { class: 'mt-fields' },
         field('name', 'שם מלא', 'text', 'name'),
