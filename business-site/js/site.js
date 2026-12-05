@@ -653,7 +653,7 @@ document.addEventListener('click', (e) => {
       h('input', { name, type, placeholder: label, autocomplete: auto, required: !opt, maxlength: name === 'note' ? '400' : type === 'tel' ? '20' : '100', dir: type === 'tel' || type === 'email' ? 'ltr' : null, inputmode: type === 'tel' ? 'tel' : null }));
     const submit = h('button', { type: 'submit', class: 'button' }, 'לקביעת השיחה');
     const f = h('form', { class: 'hb-form', novalidate: true },
-      h('p', { class: 'hb-chosen' }, h('span', { text: 'השיחה שלכם: ' }), h('b', { text: whenText(st.slot) }),
+      h('p', { class: 'hb-chosen' }, h('span', { text: 'השיחה שלנו: ' }), h('b', { text: whenText(st.slot) }),
         h('button', { type: 'button', class: 'hb-link', onclick: () => { st.slot = null; st.slots = null; paint(); focusIn('.hb-title'); } }, 'להחליף שעה')),
       field('name', 'שם מלא', 'text', 'name'),
       h('div', { class: 'hb-pair' }, field('phone', 'טלפון לשיחה', 'tel', 'tel'), field('email', 'אימייל לאישור ולתזכורות', 'email', 'email')),
