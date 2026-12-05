@@ -159,3 +159,6 @@
   .fc-form-tile .coupon-form .button { width: auto; justify-self: start; padding-inline: 32px; }
   .fc .fc-steps { padding: 20px 28px; }
 }
+
+/* the site questionnaire keeps the do-it-yourself steps hidden until the call is booked (Roei, 5.12) */
+.fc-steps[hidden] { display: none; }

@@ -206,6 +206,11 @@ function start() {
     // the site questionnaire ends on the call and what can be done alone, nothing more (Roei)
     // the campaign result puts the call right after the findings, before the do-it-yourself steps (Roei, 2026-12-01)
     // the site questionnaire books the call straight into Roei's calendar (Roei, 5.12); the form stays as the fallback
+    // the site questionnaire shows the do-it-yourself steps only once the call is booked in the calendar (Roei, 5.12)
+    if (SITE && steps) {
+      steps.querySelector('h3').textContent = 'עד השיחה, אפשר כבר להתחיל:';
+      steps.hidden = session.get(SENT) !== state.sessionId;
+    }
     box.replaceChildren(...(SITE ? [...buildBooking(res), steps] : [head, primary, others, buildForm(res), steps, disclaimer, mine, tools]).filter(Boolean));
     if (!still()) { box.classList.remove('is-entering'); void box.offsetWidth; box.classList.add('is-entering'); }
     scrollToTop(box);
@@ -471,6 +476,8 @@ function start() {
             if (live && window.dataLayer) (function () { window.dataLayer.push(arguments); })('event', 'generate_lead', { lead_source: 'check_booking' });
             session.set(SENT, state.sessionId);
             session.del(KEY);
+            const stepsBox = screens.result.querySelector('.fc-steps');
+            if (stepsBox) stepsBox.hidden = false; // the steps appear only after the booking (Roei, 5.12)
             paint();
             focusIn('.hb-title');
             return;
