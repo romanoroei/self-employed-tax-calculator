@@ -338,7 +338,7 @@
       box.replaceChildren();
       if (booked) return done();
       if (slots === null) {
-        box.append(h('p', { class: 'cp-book-loading', text: 'פותח את היומן של רועי…' }));
+        box.append(h('p', { class: 'cp-book-loading', text: 'פותח את היומן שלי…' }));
         loadSlots().then(() => { count(Array.isArray(slots) ? (slots.length ? 'compass:slots-ok' : 'compass:slots-empty') : `compass:slots-${slots}`); paint(); });
         return;
       }
@@ -365,7 +365,15 @@
         h('span', { text: '+' }), h('b', { text: `עוד ${Math.min(DAYS_MORE, all.length - DAYS_FIRST)} ימים` })) : null);
       paintTimes();
       box.append(h('p', { class: 'cp-book-title', text: 'בחרו יום ושעה לשיחה של חצי שעה:' }), row, times,
-        h('p', { class: 'cp-book-note', text: 'השעות הפנויות ביומן של רועי, לפי שעון ישראל. רועי מתקשר אליכם בשעה שבחרתם.' }));
+        h('p', { class: 'cp-book-note', text: 'השעות הפנויות ביומן שלי, לפי שעון ישראל. אני מתקשר אליכם בשעה שבחרתם.' }),
+        // no day or time fits: a message to Roei, and he sets the time personally (Roei, 5.12)
+        h('div', { class: 'cp-nofit' }, h('p', { text: 'לא מצאתם יום ושעה שמתאימים לכם?' }),
+          h('a', { class: 'button button-line', href: noFitUrl(), target: '_blank', rel: 'noopener', 'data-count': 'compass:whatsapp' }, icon(WA_ICON), 'כתבו לי ונתאם שעה אישית')));
+    }
+
+    function noFitUrl() {
+      const text = ['היי רועי, מילאתי את המצפן ולא מצאתי ביומן שעה שמתאימה לי. אפשר לתאם שיחה?', goals.length ? `הנושאים שעלו: ${goals.join(', ')}` : ''].filter(Boolean).join('\n');
+      return `${cfg.whatsappBase}${cfg.whatsappNumber}?text=${encodeURIComponent(text)}`;
     }
 
     function form() {
@@ -381,7 +389,7 @@
           field('name', 'שם מלא', 'text', 'name'),
           field('phone', 'טלפון לשיחה', 'tel', 'tel'),
           field('email', 'אימייל לאישור ולתזכורות', 'email', 'email')),
-        h('details', { class: 'cp-sent' }, h('summary', { text: 'מה יישלח לרועי יחד עם הפרטים?' }), h('p', { text: 'סיכום של התשובות שלכם במצפן, כדי שרועי יגיע לשיחה מוכן. הוא מסומן כדיווח עצמי.' }), h('pre', { text: E.summary(state, {}) })),
+        h('details', { class: 'cp-sent' }, h('summary', { text: 'מה יישלח אליי יחד עם הפרטים?' }), h('p', { text: 'סיכום של התשובות שלכם במצפן, כדי שאגיע לשיחה מוכן. הוא מסומן כדיווח עצמי.' }), h('pre', { text: E.summary(state, {}) })),
         h('label', { class: 'coupon-consent' }, h('input', { type: 'checkbox', name: 'consent' }),
           h('span', {}, 'אני מאשר/ת שרועי רומנו יתקשר אליי בשעה שבחרתי, ושיחד עם הפרטים יישלח אליו סיכום התשובות שלי במצפן. קראתי את ', h('a', { class: 'link', href: '/privacy', target: '_blank', text: 'מדיניות הפרטיות' }), ' ואת ', h('a', { class: 'link', href: '/disclosure', target: '_blank', text: 'הגילוי הנאות' }), '.')),
         h('label', { class: 'cp-hp', 'aria-hidden': 'true' }, 'אתר', h('input', { name: 'website', tabindex: '-1', autocomplete: 'off' })),
@@ -392,7 +400,7 @@
         const el = f.elements;
         const name = el.name.value.trim(); const phone = el.phone.value.trim(); const email = el.email.value.trim();
         const digits = phone.replace(/\D/g, '');
-        const bad = (name.match(/\p{L}/gu) || []).length < 2 ? ['name', 'כתבו שם מלא, כדי שרועי יידע למי הוא מתקשר.']
+        const bad = (name.match(/\p{L}/gu) || []).length < 2 ? ['name', 'כתבו שם מלא, כדי שאדע למי אני מתקשר.']
           : !/^\+?[0-9\s\-()]{9,20}$/.test(phone) || digits.length < 9 || digits.length > 15 ? ['phone', 'מספר הטלפון לא תקין.']
             : !/^[^\s@<>"']+@[^\s@<>"']+\.[a-z]{2,}$/i.test(email) ? ['email', 'לכתובת הזו יישלחו האישור והתזכורות. בדקו שהיא נכונה.']
               : !el.consent.checked ? ['consent', 'סמנו את האישור כדי לקבוע את השיחה.'] : null;
@@ -443,7 +451,7 @@
       box.append(h('div', { class: 'cp-booked' },
         h('h4', { text: 'השיחה נקבעה.' }),
         h('p', { class: 'cp-booked-when', text: whenText(booked.start) }),
-        h('p', { text: `רועי מתקשר אליכם ל-${booked.phone} מהמספר ${PHONE}. האישור והתזכורות יגיעו ל-${booked.email}.` }),
+        h('p', { text: `אני מתקשר אליכם ל-${booked.phone} מהמספר ${PHONE}. האישור והתזכורות יגיעו ל-${booked.email}.` }),
         booked.preview ? h('p', { class: 'cp-dry', text: 'תצוגה מקדימה: שום דבר לא נשלח ולא נקבע ביומן.' }) : null,
         h('div', { class: 'cp-actions' },
           h('a', { class: 'button', href: gcal, target: '_blank', rel: 'noopener', text: 'הוספה ליומן Google' }),
@@ -453,7 +461,7 @@
     // the calendar did not load or is full: the contact form as before, and the phone
     function fallback(kind) {
       box.append(h('div', { class: 'cp-book-alt' },
-        h('p', { text: kind === 'empty' ? 'השבועיים הקרובים ביומן של רועי מלאים. השאירו פרטים ורועי יחזור אליכם לקבוע שעה.' : 'היומן לא נטען כרגע. השאירו פרטים ורועי יחזור אליכם לקבוע שעה, או התקשרו.' }),
+        h('p', { text: kind === 'empty' ? 'השבועיים הקרובים ביומן שלי מלאים. השאירו פרטים ואחזור אליכם לקבוע שעה.' : 'היומן לא נטען כרגע. השאירו פרטים ואחזור אליכם לקבוע שעה, או התקשרו.' }),
         h('div', { class: 'cp-actions' },
           h('button', { type: 'button', class: 'button', 'aria-expanded': 'false', 'aria-controls': 'cp-form', onclick: (e) => openForm(e.currentTarget, formTile) }, 'להשארת פרטים'),
           h('a', { class: 'button button-line', href: 'tel:0528089808', text: PHONE }))));
@@ -474,7 +482,7 @@
     const hidden = (name, value) => h('input', { type: 'hidden', name, value });
     const form = h('form', { class: 'coupon-form cp-form', id: 'cp-lead', action: cfg.formspreeUrl, method: 'POST', novalidate: false },
       h('h3', { text: 'לתיאום שיחת התאמה' }),
-      h('p', { class: 'cp-form-lead', text: 'השאירו פרטים ורועי יחזור אליכם לקבוע שעה לשיחה.' }),
+      h('p', { class: 'cp-form-lead', text: 'השאירו פרטים ואחזור אליכם לקבוע שעה לשיחה.' }),
       hidden('_subject', 'פנייה חדשה מהמצפן הפיננסי'),
       hidden('מקור', 'המצפן הפיננסי'),
       hidden('_replyto', ''),

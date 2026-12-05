@@ -289,3 +289,8 @@
   .cp-day b { font-size: 13px; }
   .cp-day-more { grid-column: 1 / -1; display: flex; justify-content: center; gap: 6px; padding: 10px; }
 }
+.cp-nofit { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; padding-top: 14px; border-top: 1px solid rgba(241, 241, 238, .16); }
+.cp-nofit p { color: var(--on-dark) !important; font-weight: 700; }
+.cp-nofit .button { gap: 10px; min-height: 46px; }
+.cp-nofit svg { width: 20px; height: 20px; fill: currentColor; flex: none; }
+@media (max-width: 759px) { .cp-nofit .button { width: 100%; } }
