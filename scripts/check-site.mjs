@@ -41,6 +41,7 @@ for(const file of published){
   assert(/<html[^>]*lang="he"[^>]*dir="rtl"/.test(text),'Hebrew RTL missing: '+rel);
   if(rel==='check.html')assert(/<meta name="robots" content="noindex, nofollow">/.test(text)&&!/http-equiv="refresh"/.test(text),'The site questionnaire stays out of search results');
   else if(rel.startsWith('questionnaire/'))assert(/<meta name="robots" content="noindex, nofollow">/.test(text)&&!/http-equiv="refresh"/.test(text),'The client questionnaire stays out of search results: '+rel);
+  else if(rel==='meet.html')assert(/<meta name="robots" content="noindex, nofollow">/.test(text)&&!/http-equiv="refresh"/.test(text),'The community page must stay out of search results');
   else if(rel==='financial-check.html')assert(/<meta name="robots" content="noindex, nofollow">/.test(text)&&!/http-equiv="refresh"/.test(text),'The campaign page must stay out of search results');
   else assert(!/noindex|http-equiv="refresh"/.test(text),'Production page must not be hidden or redirected: '+rel);
   assert(!/0011716(?!\d)/.test(text),'Outdated license number: '+rel);
@@ -76,9 +77,10 @@ for(const p of reviewPages)assert(sitemap.includes('<loc>https://romanoinvest.co
 assert(!sitemap.includes('<loc>https://romanoinvest.co.il/market-reviews</loc>'),'The reviews hub stays out of the sitemap');
 // /financial-check (the campaign page): not in the sitemap, linked from no page; Google Analytics only through the shared cookie notice.
 // /check (the site questionnaire, same engine): linked from the home page, and from the end button of the long-question guides (Roei, 22.11.2026), one route per link
-assert(!sitemap.includes('financial-check')&&!sitemap.includes('/check<')&&!sitemap.includes('/questionnaire'),'The questionnaires stay out of the sitemap');
+assert(!sitemap.includes('/meet<')&&!sitemap.includes('financial-check')&&!sitemap.includes('/check<')&&!sitemap.includes('/questionnaire'),'The questionnaires stay out of the sitemap');
 for(const file of published.filter(p=>p.endsWith('.html'))){const text=await readFile(file,'utf8');const rel=path.relative(root,file);
   assert(!/href="[^"]*financial-check/.test(text)||rel==='financial-check.html','No page links to the campaign page: '+rel);
+  assert(!/href="\/meet["?#]/.test(text)||rel==='meet.html','No page links to the community page: '+rel);
   const links=[...text.matchAll(/href="(\/check[?"][^"]*)"/g)].map(m=>m[1]);
   if(rel==='index.html')assert(links.length===7&&links.every(l=>/^\/check\?need=(?:invest|pension|retire|selfemp|unsure)&amp;utm_source=home_(?:hero|paths)$/.test(l)),'The home page links to the routes of the site questionnaire (the hero question and the path cards)');
   else if(/^(?:cash-in-bank-account|study-fund-withdraw|pension-monthly-amount)\.html$/.test(rel))assert(links.length===1&&/^\/check\?need=(?:invest|pension|retire)&amp;utm_source=guide_[a-z_]+$/.test(links[0]),'A long-question guide ends with one link to its questionnaire route: '+rel);
@@ -88,6 +90,10 @@ for(const t of [fc,...fjs])assert(!/googletagmanager|gtag\(|google-analytics/i.t
 assert(fc.includes('href="/privacy"')&&fc.includes('href="/accessibility"')&&fc.includes('רישיון סוכן פנסיוני 00117164'),'The campaign page needs the license and the policy links');
 assert((fc.match(/href="\/" target="_blank"/g)||[]).length>=3,'The campaign page links to the business site at the top and the bottom, in a new tab');
 assert(!/formspree|script\.google/.test(fjs.join('')),'The campaign form posts only to its own function');}
+{const mt=await readFile(path.join(root,'meet.html'),'utf8');const mjs=await readFile(path.join(root,'js','meet.js'),'utf8');
+for(const t of [mt,mjs])assert(!/googletagmanager|gtag\/js|google-analytics/i.test(t),'Google Analytics on the community page loads only through js/consent.js');
+assert(mt.includes('js/consent.js')&&mt.includes('href="/privacy"')&&mt.includes('href="/disclosure"')&&mt.includes('רישיון סוכן פנסיוני 00117164'),'The community page needs consent, the license, the disclosure and the policy links');
+assert(!/formspree|script\.google|innerHTML/.test(mjs)&&mjs.includes("'/api/booking'"),'The community page books only through its own function and never writes HTML');}
 // the reviews name the Finance Ministry as the source of the fund figures, never GemelHub (Roei)
 for(const p of ['market-reviews.html',...reviewPages.map(p=>'market-reviews/'+p)])assert(!/gemelhub|גמלהאב|גמל האב/i.test(await readFile(path.join(root,p),'utf8')),'A market review must not mention GemelHub: '+p);
 // every published review has five short links, each a 302 to its own measured address, and none hides a real page
@@ -148,9 +154,9 @@ const about=await readFile(path.join(root,'about.html'),'utf8');assert(about.inc
 // Site search: every page with the top bar loads it, and the index covers the guides, tools and reviews (Roei, 27.11.2026).
 {const idx=JSON.parse(await readFile(path.join(root,'search-index.json'),'utf8'));const urls=idx.pages.map(p=>p.u);
 for(const u of ['/','/management-fees','/self-employed','/severance','/self-employed-tax-calculator/','/compass','/market-data',...reviewPages.map(p=>'/market-reviews/'+p.replace(/\.html$/,''))])assert(urls.includes(u),'Search index misses '+u);
-assert(!urls.some(u=>/privacy|terms|financial-check|\/check$|questionnaire/.test(u)),'Search index must leave out legal pages and the questionnaires');
+assert(!urls.some(u=>/privacy|terms|financial-check|\/meet$|\/check$|questionnaire/.test(u)),'Search index must leave out legal pages and the questionnaires');
 for(const p of idx.pages)assert(p.t&&p.k&&Array.isArray(p.s),'Search index entry incomplete: '+p.u);
 for(const file of published.filter(p=>p.endsWith('.html'))){const t=await readFile(file,'utf8');const rel=path.relative(root,file).replaceAll('\\','/');
-  if(!t.includes('class="topbar"')||/^(?:check|financial-check|questionnaire\/.*)\.html$/.test(rel))continue;
+  if(!t.includes('class="topbar"')||/^(?:check|financial-check|meet|questionnaire\/.*)\.html$/.test(rel))continue;
   assert(/js\/search\.js/.test(t)&&/css\/search\.css/.test(t),'Page with the top bar needs the site search: '+rel);}}
 console.log(`Site packaging checked: ${pageCount} HTML pages; local links, assets, scripts, lead fields, canonicals and crawl configuration passed.`);

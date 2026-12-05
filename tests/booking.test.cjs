@@ -1,0 +1,171 @@
+// functions/api/booking.js and shared/ics-busy.mjs: the free times from Roei's published Outlook calendar and the booking of a call on /meet.
+// Runs in the build (scripts/build-cloudflare.mjs); a failure stops publication.
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const path = require('node:path');
+const { pathToFileURL } = require('node:url');
+
+const root = path.resolve(__dirname, '..');
+const load = () => import(pathToFileURL(path.join(root, 'functions/api/booking.js')).href);
+
+const ENV = { CALENDAR_ICS_URL: 'https://outlook.office365.com/owa/calendar/x/y/calendar.ics', RESEND_API_KEY: 're_test' };
+// Outlook's published feed and Resend, faked: busy is [[startISO, endISO]] in UTC; every call is kept
+function services(busy = []) {
+  const calls = [];
+  const vevents = busy.map(([s, e], i) => ['BEGIN:VEVENT', `UID:b${i}`, `DTSTART:${s.replace(/[-:]/g, '').slice(0, 15)}Z`, `DTEND:${e.replace(/[-:]/g, '').slice(0, 15)}Z`, 'X-MICROSOFT-CDO-BUSYSTATUS:BUSY', 'END:VEVENT'].join('\r\n'));
+  const f = async (url, init) => {
+    url = String(url);
+    const body = init && typeof init.body === 'string' ? JSON.parse(init.body) : null;
+    calls.push({ url, body, headers: (init && init.headers) || {} });
+    if (url.endsWith('.ics')) return new Response(['BEGIN:VCALENDAR', ...vevents, 'END:VCALENDAR'].join('\r\n'));
+    if (url === 'https://api.resend.com/emails') return new Response('{"id":"m1"}');
+    return new Response('{}');
+  };
+  f.calls = calls;
+  return f;
+}
+const req = (body, origin = 'https://romanoinvest.co.il') => new Request('https://romanoinvest.co.il/api/booking', { method: 'POST', headers: { Origin: origin, 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+const nextSunday10 = () => { // a Sunday 10:00 Israel time, a week or two ahead
+  const d = new Date(Date.now() + 7 * 86400000);
+  d.setUTCDate(d.getUTCDate() + ((7 - d.getUTCDay()) % 7));
+  return d;
+};
+
+test('Israel wall-clock times convert with daylight saving', async () => {
+  const m = await load();
+  assert.equal(new Date(m.israelTime(2026, 12, 6, 9 * 60)).toISOString(), '2026-12-06T07:00:00.000Z'); // winter, +2
+  assert.equal(new Date(m.israelTime(2026, 7, 5, 9 * 60)).toISOString(), '2026-07-05T06:00:00.000Z'); // summer, +3
+});
+
+test('slots: Sunday to Thursday, every full hour 9:00-17:00 except 13:00-15:00, notice, and a gap around busy times', async () => {
+  const m = await load();
+  const now = Date.parse('2026-12-01T06:00:00Z'); // Tuesday 08:00 in Israel
+  const slots = m.openSlots([{ start: Date.parse('2026-12-01T09:00:00Z'), end: Date.parse('2026-12-01T10:00:00Z') }], now);
+  assert.equal(slots[0], '2026-12-01T13:00:00.000Z'); // 11:00 is the notice; 11:00 and 12:00 blocked by the meeting and its gap; 13-15 closed
+  assert(!slots.some((s) => [5, 6].includes(new Date(Date.parse(s) + 2 * 3600000).getUTCDay())), 'no Friday or Saturday');
+  assert(slots.every((s) => { const hh = new Date(Date.parse(s) + 2 * 3600000).getUTCHours(); return hh >= 9 && hh <= 17; }));
+  assert(slots.includes('2026-12-01T15:00:00.000Z') && !slots.includes('2026-12-01T15:30:00.000Z'), 'the last call starts at 17:00');
+  assert(slots.every((s) => Date.parse(s) % 3600000 === 0), 'on the full hour');
+  assert(!slots.some((s) => { const hh = new Date(Date.parse(s) + 2 * 3600000).getUTCHours(); return hh === 13 || hh === 14; }), 'no calls 13:00-15:00');
+});
+
+test('a booking needs a valid slot, contact with e-mail, consent, the quiet half hour and the first answer', async () => {
+  const m = await load();
+  const now = Date.parse('2026-12-01T06:00:00Z');
+  const ok = { slot: '2026-12-03T08:00:00.000Z', contact: { name: 'דנה כהן', phone: '050-1234567', email: 'dana@example.com' }, answers: { need: 'cash', work: 'self', when: 'xx' }, consent: true, quiet: true, ref: 'partner01<script>' };
+  const b = m.buildBooking(ok, now);
+  assert.equal(b.start, '2026-12-03T08:00:00.000Z');
+  assert.deepEqual(b.answers.map((x) => x.key), ['need', 'work'], 'an unknown answer is dropped');
+  assert.equal(b.source.ref, 'partner01script');
+  assert.equal(m.buildBooking({ ...ok, quiet: false }, now).error, 'quiet');
+  assert.equal(m.buildBooking({ ...ok, consent: false }, now).error, 'consent');
+  assert.equal(m.buildBooking({ ...ok, contact: { ...ok.contact, email: '' } }, now).error, 'contact');
+  assert.equal(m.buildBooking({ ...ok, slot: '2026-12-03T08:10:00Z' }, now).error, 'slot');
+  assert.equal(m.buildBooking({ ...ok, slot: '2026-11-03T08:00:00Z' }, now).error, 'slot');
+  assert.equal(m.buildBooking({ ...ok, answers: { work: 'self' } }, now).error, 'answers');
+});
+
+test('the client gets a confirmation, the quiet-time message the evening before and a reminder two hours before', async () => {
+  const m = await load();
+  const now = Date.parse('2026-12-01T06:00:00Z');
+  const b = { start: '2026-12-03T08:00:00.000Z', contact: { name: 'דנה <b>כהן', phone: '050-1234567', email: 'd@e.co' } };
+  const mails = m.clientMails(b, now);
+  assert.equal(mails.length, 3);
+  assert(mails[0].ics && !mails[0].at && mails[0].subject.includes('10:00'));
+  assert.equal(new Date(mails[1].at).toISOString(), '2026-12-02T16:00:00.000Z'); // 18:00 the day before
+  assert(mails[1].html.includes('לא מהאוטו'));
+  assert.equal(new Date(mails[2].at).toISOString(), '2026-12-03T06:00:00.000Z');
+  assert(!mails.some((x) => x.html.includes('<b>כהן')), 'the name is escaped');
+  // booked for this afternoon: no evening-before message
+  assert.equal(m.clientMails({ ...b, start: '2026-12-01T13:00:00.000Z' }, now).length, 2);
+});
+
+test('busy times from an Outlook feed: time zones, weekly series, exceptions, moved and free events, all-day', async () => {
+  const { busyFromIcs } = await import(pathToFileURL(path.join(root, 'shared/ics-busy.mjs')).href);
+  const feed = ['BEGIN:VCALENDAR', 'BEGIN:VTIMEZONE', 'TZID:Israel Standard Time', 'BEGIN:STANDARD', 'DTSTART:16010101T020000', 'END:STANDARD', 'END:VTIMEZONE',
+    'BEGIN:VEVENT', 'UID:one', 'DTSTART;TZID=Israel Standard Time:20261201T100000', 'DTEND;TZID=Israel Standard Time:20261201T110000', 'BEGIN:VALARM', 'TRIGGER:-PT15M', 'END:VALARM', 'END:VEVENT',
+    'BEGIN:VEVENT', 'UID:week', 'DTSTART;TZID=Israel Standard Time:20260301T090000', 'DTEND;TZID=Israel Standard Time:20260301T093000',
+    'RRULE:FREQ=WEEKLY;INTERVAL=1;BYDAY=SU,TU;WKST=SU', 'EXDATE;TZID=Israel Standard Time:20261208T090000', 'END:VEVENT',
+    'BEGIN:VEVENT', 'UID:week', 'RECURRENCE-ID;TZID=Israel Standard Time:20261206T090000', 'DTSTART;TZID=Israel Standard Time:20261206T140000', 'DTEND;TZID=Israel Standard Time:20261206T143000', 'END:VEVENT',
+    'BEGIN:VEVENT', 'UID:month', 'DTSTART;VALUE=DATE:20260115', 'DTEND;VALUE=DATE:20260116', 'RRULE:FREQ=MONTHLY;BYDAY=-1TH', 'END:VEVENT',
+    'BEGIN:VEVENT', 'UID:free', 'DTSTART:20261202T080000Z', 'DURATION:PT1H', 'X-MICROSOFT-CDO-BUSYSTATUS:FREE', 'END:VEVENT',
+    'BEGIN:VEVENT', 'UID:gone', 'DTSTART:20261203T080000Z', 'DTEND:20261203T090000Z', 'STATUS:CANCELLED', 'END:VEVENT',
+    'BEGIN:VEVENT', 'UID:long', 'DTSTART;TZID=Asia/Jerusalem:20261210T13', 'END:VEVENT',
+    'END:VCALENDAR'].join('\r\n');
+  const iso = (x) => [new Date(x.start).toISOString(), new Date(x.end).toISOString()];
+  const busy = busyFromIcs(feed, Date.parse('2026-11-30T00:00Z'), Date.parse('2026-12-31T00:00Z')).map(iso);
+  assert.deepEqual(busy.slice(0, 3), [
+    ['2026-12-01T07:00:00.000Z', '2026-12-01T07:30:00.000Z'], // Tuesday of the series, 9:00 Israel (winter, +2)
+    ['2026-12-01T08:00:00.000Z', '2026-12-01T09:00:00.000Z'], // the single meeting, 10:00-11:00
+    ['2026-12-06T12:00:00.000Z', '2026-12-06T12:30:00.000Z'], // Sunday's occurrence moved to 14:00
+  ]);
+  assert(!busy.some(([s]) => s === '2026-12-06T07:00:00.000Z'), 'the moved occurrence is not also at 9:00');
+  assert(!busy.some(([s]) => s === '2026-12-08T07:00:00.000Z'), 'EXDATE removes an occurrence');
+  assert(busy.some(([s]) => s === '2026-12-13T07:00:00.000Z'), 'the series goes on');
+  assert(!busy.some(([s]) => s.startsWith('2026-12-02T08') || s.startsWith('2026-12-03T08')), 'free and cancelled do not block');
+  assert(busy.some(([s, e]) => s === '2026-12-30T22:00:00.000Z' && e === '2026-12-31T22:00:00.000Z'), 'last Thursday of the month, the whole day in Israel');
+  // summer time and a series that ended
+  const summer = busyFromIcs('BEGIN:VCALENDAR\r\nBEGIN:VEVENT\r\nDTSTART;TZID="Israel Standard Time":20260701T090000\r\nDTEND;TZID="Israel Standard Time":20260701T100000\r\nRRULE:FREQ=DAILY;COUNT=2\r\nEND:VEVENT\r\nEND:VCALENDAR', Date.parse('2026-06-01T00:00Z'), Date.parse('2026-08-01T00:00Z')).map(iso);
+  assert.deepEqual(summer.map((x) => x[0]), ['2026-07-01T06:00:00.000Z', '2026-07-02T06:00:00.000Z']);
+});
+
+test('GET without the calendar settings says "off"; with them it lists open slots from the feed', async () => {
+  const m = await load();
+  m._resetFeed();
+  let r = await m.onRequestGet({ env: {} });
+  assert.equal(r.status, 503);
+  assert.equal((await r.json()).reason, 'off');
+  r = await m.onRequestGet({ env: ENV }, services());
+  const j = await r.json();
+  assert(j.ok && j.slots.length > 50);
+  m._resetFeed();
+  r = await m.onRequestGet({ env: ENV }, async () => new Response('nope', { status: 404 }));
+  assert.equal(r.status, 502);
+});
+
+test('POST checks the slot, keeps it busy, sends the three e-mails, invites Roei and tells him; a taken slot is refused', async () => {
+  const m = await load();
+  m._resetMemory(); m._resetFeed();
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = async () => new Response('{}'); // Formspree / Sheets
+  try {
+    const sun = nextSunday10();
+    const slot = new Date(m.israelTime(sun.getUTCFullYear(), sun.getUTCMonth() + 1, sun.getUTCDate(), 10 * 60)).toISOString();
+    const body = { slot, contact: { name: 'דנה כהן', phone: '050-7654321', email: 'dana@example.com' }, answers: { need: 'pension' }, consent: true, quiet: true };
+    const g = services();
+    let r = await m.onRequestPost({ request: req(body), env: ENV }, g);
+    assert.equal(r.status, 200);
+    const j = await r.json();
+    assert.equal(j.start, slot);
+    assert.equal(j.mailed, true);
+    const sent = g.calls.filter((c) => c.url === 'https://api.resend.com/emails');
+    assert.equal(sent.length, 4);
+    const toClient = sent.filter((c) => c.body.to[0] === 'dana@example.com');
+    assert.equal(toClient.length, 3);
+    assert(toClient[0].body.attachments[0].content_type.startsWith('text/calendar') && !toClient[0].body.scheduled_at);
+    assert(toClient.slice(1).every((c) => c.body.scheduled_at), 'the reminders are scheduled sends');
+    const toRoei = sent.find((c) => c.body.to[0] === 'roeir@ar-fo.co.il');
+    assert(toRoei && toRoei.body.reply_to === 'dana@example.com');
+    const inv = Buffer.from(toRoei.body.attachments[0].content, 'base64').toString('utf8');
+    assert(inv.includes('METHOD:REQUEST') && inv.includes('ATTENDEE') && inv.includes('דנה כהן'));
+    assert(new Set(sent.map((c) => c.headers['Idempotency-Key'])).size === 4, 'each send has its own idempotency key');
+    // the same phone again: no second booking
+    r = await m.onRequestPost({ request: req(body), env: ENV }, services());
+    assert((await r.json()).duplicate);
+    // another person, the same slot: busy at once, before Outlook shows it
+    r = await m.onRequestPost({ request: req({ ...body, contact: { ...body.contact, phone: '050-2222222' } }), env: ENV }, services());
+    assert.equal(r.status, 409);
+    r = await m.onRequestGet({ env: ENV }, services());
+    assert(!(await r.json()).slots.includes(slot), 'GET no longer offers it');
+    // another person, a slot Outlook shows busy
+    m._resetMemory(); m._resetFeed();
+    const busy = services([[slot, new Date(Date.parse(slot) + 1800000).toISOString()]]);
+    r = await m.onRequestPost({ request: req({ ...body, contact: { ...body.contact, phone: '050-1111111' } }), env: ENV }, busy);
+    assert.equal(r.status, 409);
+    assert.equal((await r.json()).error, 'taken');
+    assert(!busy.calls.some((c) => c.url.includes('resend')));
+    // another site may not post
+    r = await m.onRequestPost({ request: req(body, 'https://evil.example'), env: ENV }, services());
+    assert.equal(r.status, 403);
+  } finally { globalThis.fetch = realFetch; }
+});
