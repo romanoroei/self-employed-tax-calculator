@@ -706,6 +706,9 @@ html:not(.js) .panel + .panel { margin-top: 32px; }
 /* the call booked straight into my calendar (js/site.js): three questions, a day and a time, the details */
 .coupon-form[hidden], .hb[hidden], .hb [hidden] { display: none; }
 .hb { padding: 48px; min-width: 0; }
+.hb-topic { display: flex; flex-wrap: wrap; gap: 0 6px; align-items: baseline; margin: 0 0 18px; padding: 8px 12px; border-inline-start: 4px solid var(--gold); background: rgba(201, 183, 114, .12); font-size: var(--t-5); color: var(--on-dark-soft); }
+.hb-topic b { color: var(--gold); font-size: 16px; }
+.hb-topic.is-empty { visibility: hidden; }
 .hb-stage { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; }
 .hb-probe { position: absolute; inset: 0 0 auto; visibility: hidden; pointer-events: none; }
 .hb-step { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin: 0 0 10px; font-size: var(--t-5); color: var(--on-dark-soft); }

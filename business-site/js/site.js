@@ -537,8 +537,17 @@ document.addEventListener('click', (e) => {
     form.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
   }
 
+  // the topic chosen stays on top through the next questions, the calendar and the details (Roei, 5.12);
+  // its place is kept from the first question, so nothing moves when it appears
+  const topicText = h('b');
+  const topic = h('p', { class: 'hb-topic' }, h('span', { text: 'על מה נדבר: ' }), topicText);
   const stage = h('div', { class: 'hb-stage', 'aria-live': 'polite' });
-  box.append(stage);
+  box.append(topic, stage);
+  function paintTopic() {
+    const opt = NEED.opts.find(([v]) => v === st.answers.need);
+    topicText.textContent = opt ? opt[1] : '';
+    topic.classList.toggle('is-empty', !opt || (st.q === 0 && !st.booked));
+  }
   const focusIn = (sel) => { const el = stage.querySelector(sel); if (el) { el.setAttribute('tabindex', '-1'); el.focus({ preventScroll: true }); } };
 
   function question(i) {
@@ -698,6 +707,7 @@ document.addEventListener('click', (e) => {
   }
 
   function paint() {
+    paintTopic();
     if (st.booked) { setPhase('cal'); return stage.replaceChildren(done()); }
     if (st.q < flow().length) { setPhase('q'); return stage.replaceChildren(question(st.q)); }
     if (st.slots === null) {
