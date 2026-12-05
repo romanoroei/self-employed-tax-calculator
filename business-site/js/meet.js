@@ -166,7 +166,7 @@
       if (s === now) links[i].setAttribute('aria-current', 'step'); else links[i].removeAttribute('aria-current');
     }
     var idx = ['why', 'what', 'need', 'book'].indexOf(now);
-    track.setAttribute('data-now', idx < 0 ? '3 דקות קריאה' : 'שלב ' + (idx + 1) + ' מתוך 4: ' + NAMES[now]);
+    track.setAttribute('data-now', idx < 0 ? 'דקה קריאה' : 'שלב ' + (idx + 1) + ' מתוך 4: ' + NAMES[now]);
     bar.style.width = progress() + '%';
   }
   addEventListener('scroll', paintTrack, { passive: true });
@@ -331,8 +331,8 @@
     paintTimes();
     flow.append(
       h('div', { class: 'mt-step-top' }, h('span', null, h('b', { text: 'השעות הפנויות ביומן שלי' })), h('button', { type: 'button', class: 'mt-back', onclick: back, text: 'חזרה' })),
-      h('div', { class: 'mt-q' }, h('h3', { text: 'בחרי מועד לשיחת היכרות' }), dayRow, times,
-        h('p', { class: 'mt-tz', text: 'שיחת טלפון של חצי שעה, לפי שעון ישראל. אני מתקשר אלייך בשעה שבחרת.' }),
+      h('div', { class: 'mt-q' }, h('h3', { text: 'בחרי מועד לשיחת התאמה' }), dayRow, times,
+        h('p', { class: 'mt-tz', text: 'שיחת טלפון של חצי שעה, במועד שבחרת. השעות לפי שעון ישראל.' }),
         h('button', { type: 'button', class: 'mt-other', onclick: function () { state.request = true; save(); step('request-open'); renderFlow(); focusTitle('h3'); } },
           h('span', { text: 'לא מצאת שעה שמתאימה לך?' }), h('b', { text: 'שלחי לי הודעה ונתאם אישית' }))));
   }
@@ -388,7 +388,7 @@
       return h('label', { class: 'mt-field' + (wide ? ' is-wide' : '') }, h('span', { text: label }), input, h('em', { hidden: true }));
     }
     var form = h('form', { class: 'mt-form', novalidate: true },
-      h('div', { class: 'mt-chosen' }, h('span', { text: 'השיחה שלך:' }), h('b', { text: whenText(state.slot) }),
+      h('div', { class: 'mt-chosen' }, h('span', { text: 'השיחה שלנו:' }), h('b', { text: whenText(state.slot) }),
         h('button', { type: 'button', text: 'להחליף שעה', onclick: function () { state.slot = null; save(); slots = null; renderFlow(); } })),
       h('div', { class: 'mt-fields' },
         field('name', 'שם מלא', 'text', 'name'),
@@ -410,7 +410,7 @@
       var f = form.elements;
       var bad = {};
       var name = f.name.value.trim(), phone = f.phone.value.trim(), email = f.email.value.trim();
-      if ((name.match(/\p{L}/gu) || []).length < 2) bad.name = 'כתבי שם, כדי שאדע למי אני מתקשר.';
+      if ((name.match(/\p{L}/gu) || []).length < 2) bad.name = 'כתבי שם, כדי שאדע עם מי אני מדבר.';
       var digits = phone.replace(/\D/g, '');
       if (!/^\+?[0-9\s\-()]{9,20}$/.test(phone) || digits.length < 9 || digits.length > 15) bad.phone = 'מספר טלפון לא תקין.';
       if (!/^[^\s@<>"']+@[^\s@<>"']+\.[a-z]{2,}$/i.test(email)) bad.email = 'לכתובת הזו יישלחו האישור והתזכורות. בדקי שהיא נכונה.';
@@ -488,7 +488,7 @@
     flow.append(h('div', { class: 'mt-done' },
       h('h3', { text: 'השיחה נקבעה.' }),
       h('p', { class: 'mt-done-when', text: whenText(b.start) }),
-      h('p', { text: 'אני מתקשר אלייך ל-' + b.phone + ' מהמספר ' + PHONE + '. אישור ותזכורות יגיעו ל-' + b.email + '.' }),
+      h('p', { text: 'השיחה תגיע מהמספר ' + PHONE + ' למספר ' + b.phone + '. אישור ותזכורות יגיעו ל-' + b.email + '.' }),
       h('ol', null,
         h('li', { text: 'שרייני את חצי השעה ביומן שלך, עכשיו.' }),
         h('li', { text: 'בזמן השיחה: מקום שקט, לא מהאוטו ולא בין סידורים.' })),
@@ -504,7 +504,8 @@
     var t = document.getElementById(a.getAttribute('href').slice(1));
     if (!t || !root.contains(t)) return;
     e.preventDefault();
-    go(t);
+    // "קובעים שיחה" lands on the questionnaire itself, not on the section title above it (Roei, 5.12)
+    go(t === book ? flow : t);
     if (a.hasAttribute('data-go')) step('go');
   });
 

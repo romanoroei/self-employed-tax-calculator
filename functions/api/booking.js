@@ -96,7 +96,7 @@ export const HOME_QUESTIONS = {
 // the compass: its topics (the same list as the compass contact form in contact.js) and its wording
 export const COMPASS_GOALS = ['פנסיה', 'ביטוחים', 'הטבות מס', 'חובת הפקדה', 'פתרון לכסף פנוי', 'תמונה מלאה של הכול'];
 const KIND = {
-  meet: { page: '/meet', kicker: 'שיחה שנקבעה מדף הקהילה (/meet)', sheets: 'דף הקהילה /meet – שיחה נקבעה', title: 'שיחת היכרות (קהילה)', short: 'שיחת קהילה', organizer: 'דף הקהילה', from: 'נקבע מדף הקהילה romanoinvest.co.il/meet', you: 'אלייך' },
+  meet: { page: '/meet', kicker: 'שיחה שנקבעה מדף הקהילה (/meet)', sheets: 'דף הקהילה /meet – שיחה נקבעה', title: 'שיחת התאמה (קהילה)', short: 'שיחת קהילה', organizer: 'דף הקהילה', from: 'נקבע מדף הקהילה romanoinvest.co.il/meet', you: 'אלייך' },
   home: { page: '/', kicker: 'שיחה שנקבעה מדף הבית', sheets: 'אתר עסקי, דף הבית – שיחה נקבעה', title: 'שיחת התאמה (אתר)', short: 'שיחה מהאתר', organizer: 'האתר', from: 'נקבע מדף הבית romanoinvest.co.il', you: 'אליכם' },
   check: { page: '/check', kicker: 'שיחה שנקבעה מהשאלון באתר (/check)', sheets: 'שאלון האתר /check – שיחה נקבעה', title: 'שיחת התאמה (שאלון)', short: 'שיחה מהשאלון', organizer: 'שאלון האתר', from: 'נקבע מהשאלון romanoinvest.co.il/check', you: 'אליכם', summary: 'ניתוח פנימי (לא הוצג ללקוח)' },
   compass: { page: '/compass', kicker: 'שיחה שנקבעה מהמצפן הפיננסי (/compass)', sheets: 'המצפן הפיננסי – שיחה נקבעה', title: 'שיחת התאמה (מצפן)', short: 'שיחה מהמצפן', organizer: 'המצפן הפיננסי', from: 'נקבע מהמצפן romanoinvest.co.il/compass', you: 'אליכם', summary: 'סיכום המצפן (דיווח עצמי)' },
@@ -444,7 +444,7 @@ export function clientMails(b, now = Date.now()) {
     html: mailHtml('השיחה שלנו נקבעה', [
       `היי ${first},`,
       box(w),
-      `אני מתקשר אלייך למספר <b dir="ltr">${phone}</b>, מהמספר <b dir="ltr">${PHONE}</b>.`,
+      `השיחה תגיע מהמספר <b dir="ltr">${PHONE}</b> למספר שלך, <b dir="ltr">${phone}</b>.`,
       `<b>חצי שעה שקטה.</b> השיחה הזו שווה הרבה יותר כשאת לא נוהגת ולא באמצע סידורים. שרייני לעצמך את חצי השעה, במקום שקט, עם דף ועט.`,
       `מה כדאי להכין: הדוח השנתי האחרון מהפנסיה ומקרן ההשתלמות, אם הוא זמין. אם לא, מספיק לדעת איפה יש לך חסכונות.`,
       `צריכה להזיז? השיבי למייל הזה או כתבי לי בוואטסאפ, ונקבע מועד אחר.`,
@@ -460,7 +460,7 @@ export function clientMails(b, now = Date.now()) {
       subject: `מחר ב-${w.time}: חצי שעה שקטה בשבילך`,
       html: mailHtml('מחר מדברים', [
         `היי ${first},`,
-        `מחר, ${esc(w.weekday)} ${esc(w.date)}, ב-${esc(w.time)} אני מתקשר אלייך.`,
+        `מחר, ${esc(w.weekday)} ${esc(w.date)}, ב-${esc(w.time)} מדברים בטלפון.`,
         `בקשה אחת: פני לעצמך את חצי השעה הזו. לא מהאוטו, לא בין סידורים ולא תוך כדי משהו אחר. שיחה ממוקדת של חצי שעה עושה יותר מכל שיחה חטופה.`,
         `אם משהו השתנה, השיבי למייל הזה ונקבע מועד אחר.`,
       ]),
@@ -473,7 +473,7 @@ export function clientMails(b, now = Date.now()) {
       subject: `היום ב-${w.time}: השיחה עם רועי`,
       html: mailHtml('בעוד שעתיים מדברים', [
         `היי ${first},`,
-        `היום ב-${esc(w.time)} אני מתקשר אלייך מהמספר <b dir="ltr">${PHONE}</b>.`,
+        `היום ב-${esc(w.time)} מדברים בטלפון. השיחה תגיע מהמספר <b dir="ltr">${PHONE}</b>.`,
         `חצי שעה שקטה, ואפשר להתחיל.`,
       ]),
     });
