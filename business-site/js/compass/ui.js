@@ -396,7 +396,7 @@
         hint ? h('small', { class: 'cp-field-hint', text: hint }) : null);
       const submit = h('button', { type: 'submit', class: 'button' }, 'לקביעת השיחה');
       const f = h('form', { class: 'cp-book-form', novalidate: true },
-        h('p', { class: 'cp-chosen' }, h('span', { text: 'השיחה שלכם: ' }), h('b', { text: whenText(slot) }),
+        h('p', { class: 'cp-chosen' }, h('span', { text: 'השיחה שלנו: ' }), h('b', { text: whenText(slot) }),
           h('button', { type: 'button', class: 'cp-link-btn', onclick: () => { slot = null; slots = null; paint(); }, text: 'להחליף שעה' })),
         h('div', { class: 'cp-book-fields' },
           field('name', 'שם מלא', 'text', 'name'),
