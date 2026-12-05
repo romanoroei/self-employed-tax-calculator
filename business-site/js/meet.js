@@ -1,6 +1,7 @@
 // /meet: the community page. Tracks what the visitor has read (the three parts: why me, what you get, which need),
-// opens the questions only after all three are read, then shows the free times from Roei's Outlook calendar
-// (functions/api/booking.js) and books a 30-minute phone call. The answers stay in this tab (sessionStorage) until the
+// then the questions, then shows the free times from Roei's Outlook calendar
+// (functions/api/booking.js). The questions are open from the start (Roei, 5.12: the opening button goes straight
+// to them); reading is still tracked for the counters and the ticks in the top bar and books a 30-minute phone call. The answers stay in this tab (sessionStorage) until the
 // form is sent. Text is always set with textContent, never as HTML.
 // Counting: anonymous totals per step (/api/count, labels meet:*), and Google Analytics events when the visitor
 // allowed cookies (js/consent.js starts GA). Both only on the live site.
@@ -18,7 +19,7 @@
   var TZ = 'Asia/Jerusalem';
   var PHONE = '052-8089808';
   var PARTS = ['why', 'what', 'need'];
-  var NAMES = { why: 'מי אני', what: 'השיחה', need: 'למי זה מתאים', book: 'קובעים שעה' };
+  var NAMES = { why: 'עליי', what: 'השיחה', need: 'בשבילך?', book: 'קובעים שעה' };
   // seconds a part must be on screen (and its end reached) to count as read
   var MIN_SECONDS = { why: 7, what: 5, need: 5 };
   var QUESTIONS = [
@@ -123,8 +124,7 @@
       save();
       step('read-' + p);
       paintTrack();
-      if (allRead()) { step('unlock'); if (state.step === 0 && !state.answers.need) renderFlow(); }
-      else if (flow.querySelector('.mt-lock')) renderFlow();
+      if (allRead()) step('unlock');
     }
   }
   setInterval(function () {
@@ -163,7 +163,6 @@
       var done = s === 'book' ? !!state.booked : !!state.read[s];
       links[i].classList.toggle('is-done', done);
       links[i].classList.toggle('is-current', s === now);
-      links[i].classList.toggle('is-locked', s === 'book' && !allRead());
       if (s === now) links[i].setAttribute('aria-current', 'step'); else links[i].removeAttribute('aria-current');
     }
     var idx = ['why', 'what', 'need', 'book'].indexOf(now);
@@ -189,20 +188,9 @@
   function renderFlow() {
     flow.textContent = '';
     if (state.booked) return renderDone();
-    if (!allRead()) { where = 'lock'; return renderLock(); }
     if (state.step < QUESTIONS.length) return renderQuestion(state.step);
     if (!state.slot) return renderSlots();
     return renderForm();
-  }
-
-  function renderLock() {
-    var left = PARTS.filter(function (p) { return !state.read[p]; });
-    flow.append(h('div', { class: 'mt-lock' },
-      h('p', { text: 'היומן נפתח אחרי שלושת החלקים למעלה. ' + (left.length === 3 ? 'זה לוקח כמה דקות.' : 'נשאר' + (left.length > 1 ? 'ו ' + left.length : ' אחד') + '.') }),
-      h('ul', null, PARTS.map(function (p, i) {
-        return h('li', { class: state.read[p] ? 'is-done' : '' },
-          h('a', { href: '#' + p }, h('i', { 'aria-hidden': 'true' }), h('span', { text: NAMES[p] }), h('small', { text: state.read[p] ? 'נקרא' : 'לקריאה' })));
-      }))));
   }
 
   function topLine(n, total, back) {

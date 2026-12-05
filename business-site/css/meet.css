@@ -38,7 +38,7 @@ html { scroll-padding-top: calc(var(--m-top) + 20px); }
 .mt-track a.is-current i { background: var(--m-white); color: var(--m-bg); box-shadow: none; }
 .mt-track a.is-done { color: var(--m-ink); }
 .mt-track a.is-done i { background: var(--m-gold); box-shadow: none; font-size: 0; }
-.mt-track a.is-done i::before { content: '✓'; font-size: 12px; color: var(--m-on-gold); }
+.mt-track a.is-done i::before { content: ''; width: 9px; height: 5px; border: solid var(--m-on-gold); border-width: 0 0 2px 2px; transform: translateY(1px) rotate(-45deg); }
 .mt-track a.is-locked { opacity: .45; }
 @media (hover: hover) and (pointer: fine) { .mt-track a:hover { color: var(--m-white); } }
 .mt-bar { display: block; height: 3px; background: var(--m-line); }
@@ -95,7 +95,7 @@ html { scroll-padding-top: calc(var(--m-top) + 20px); }
   .mt-part .mt-wrap, .mt-book .mt-wrap { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); column-gap: 64px; align-items: start; }
   .mt-part .mt-wrap > *, .mt-book .mt-wrap > * { grid-column: 2; }
   .mt-part .mt-wrap > h2, .mt-book .mt-wrap > h2 { grid-column: 1; grid-row: 1 / span 8; position: sticky; top: calc(var(--m-top) + 40px); }
-  .mt-part .mt-wrap > .mt-big:first-of-type { margin-top: 4px; }
+  .mt-part .mt-wrap > .mt-big:first-of-type, .mt-part .mt-wrap > .mt-needs:nth-child(2) { margin-top: 4px; }
   .mt-part .mt-wrap > .mt-needs { max-width: none; }
 }
 .mt h2 { font-size: clamp(40px, 4.6vw, 60px); font-weight: 800; line-height: 1.05; letter-spacing: -.01em; color: var(--m-white); }
@@ -104,26 +104,50 @@ html { scroll-padding-top: calc(var(--m-top) + 20px); }
 .mt-text { margin-top: 22px; color: var(--m-slate); }
 .mt-end { position: absolute; bottom: 0; inset-inline: 0; height: 1px; }
 
-.mt-facts { margin-top: 30px; display: grid; gap: 0; }
-.mt-facts li { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; padding-block: 14px; border-bottom: 1px solid var(--m-line); color: var(--m-slate); font-size: 18px; }
-.mt-facts li:first-child { border-top: 1px solid var(--m-line); }
-.mt-facts b { order: 2; color: var(--m-white); font-weight: 700; font-size: 20px; }
-.mt-quote { margin: 44px 0 0; padding-inline-start: 22px; border-inline-start: 3px solid var(--m-gold); }
-.mt-quote blockquote { margin: 0; font-size: clamp(21px, 2vw, 25px); font-weight: 300; line-height: 1.5; color: var(--m-white); max-width: 34ch; }
-.mt-quote figcaption { margin-top: 10px; font-size: 16px; color: var(--m-slate); }
-.mt-quote a { color: var(--m-gold); font-weight: 500; }
+.mt-license { margin-top: 18px; font-size: 15px; color: var(--m-slate); }
+.mt-license b { color: var(--m-white); font-weight: 700; }
 
-/* the call, minute by minute */
-.mt-call { margin-top: 30px; display: grid; gap: 0; }
-.mt-call li { display: grid; grid-template-columns: 5.6rem minmax(0, 1fr); gap: 16px; align-items: baseline; padding-block: 16px; border-bottom: 1px solid var(--m-line); }
-.mt-call li:first-child { border-top: 1px solid var(--m-line); }
-.mt-call time { font-weight: 800; font-size: 18px; color: var(--m-gold); white-space: nowrap; }
-.mt-call p { font-size: 19px; color: var(--m-ink); }
-.mt-text a[href^="tel"] { color: var(--m-white); font-weight: 700; white-space: nowrap; }
+/* the companies: their own colors, on white tiles */
+.mt-partners { margin-top: 40px; }
+.mt-partners p { font-size: 19px; font-weight: 500; color: var(--m-white); max-width: 36ch; }
+.mt-logos { margin-top: 18px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.mt-logos li { display: flex; align-items: center; justify-content: center; height: 64px; padding: 12px 14px; background: #FFFFFF; }
+.mt-logos img { display: block; max-width: 100%; max-height: 100%; width: auto; height: auto; object-fit: contain; }
+@media (max-width: 520px) { .mt-logos { grid-template-columns: repeat(3, minmax(0, 1fr)); } .mt-logos li { height: 54px; padding: 10px; } }
 
-.mt-needs { margin-top: 30px; display: grid; gap: 0 40px; }
+/* reviews from Google: a row of cards that scrolls sideways on phones */
+.mt-part .mt-reviews-wrap { display: block; margin-top: clamp(56px, 7vw, 88px); }
+.mt-part .mt-reviews-wrap > * { max-width: none; }
+.mt-reviews-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px 20px; }
+.mt-reviews-title { font-size: 20px; font-weight: 500; color: var(--m-white); }
+.mt-reviews-title b { font-size: 30px; font-weight: 800; margin-inline-end: 4px; }
+.mt-reviews-head a { color: var(--m-gold); font-weight: 500; font-size: 16px; }
+.mt-stars { color: var(--m-gold); letter-spacing: 2px; }
+.mt-reviews { margin-top: 20px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.mt-review { margin: 0; display: flex; flex-direction: column; gap: 14px; padding: 26px 24px; background: var(--m-panel); box-shadow: inset 0 0 0 1px var(--m-line); }
+.mt-review .mt-stars { font-size: 17px; }
+.mt-review blockquote { margin: 0; flex: 1; font-size: 18px; font-weight: 300; line-height: 1.6; color: var(--m-white); }
+.mt-review figcaption { font-size: 15px; font-weight: 700; color: var(--m-ink); }
+.mt-review figcaption::after { content: ' · ביקורת בגוגל'; font-weight: 400; color: var(--m-slate); }
+.mt-reviews:focus-visible { outline: 3px solid var(--m-gold); outline-offset: 4px; }
+@media (max-width: 959px) {
+  .mt-reviews { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; gap: 10px; margin-inline: calc(-1 * var(--margin)); padding-inline: var(--margin); padding-bottom: 10px; scrollbar-width: none; }
+  .mt-reviews::-webkit-scrollbar { display: none; }
+  .mt-review { flex: 0 0 min(82%, 340px); scroll-snap-align: start; }
+}
+
+/* the call: three short tiles instead of more text */
+.mt-tiles { margin-top: 30px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.mt-tiles li { display: grid; gap: 4px; align-content: start; padding: 22px 20px; background: var(--m-panel); box-shadow: inset 0 0 0 1px var(--m-line); }
+.mt-tiles b { font-size: 22px; font-weight: 800; color: var(--m-gold); }
+.mt-tiles span { font-size: 16px; color: var(--m-slate); line-height: 1.45; }
+@media (max-width: 559px) { .mt-tiles { grid-template-columns: minmax(0, 1fr); } .mt-tiles li { grid-template-columns: 8.5rem minmax(0, 1fr); align-items: baseline; padding: 16px 18px; } }
+
+.mt-needs { margin-top: 26px; display: grid; gap: 0 40px; }
 @media (min-width: 760px) { .mt-part .mt-wrap > .mt-needs { max-width: 52rem; grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .mt-needs li { display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: 10px; padding-block: 14px; border-bottom: 1px solid var(--m-line); font-size: 18px; font-weight: 500; line-height: 1.45; color: var(--m-ink); }
+.mt-need-cta { margin-top: 36px; }
+@media (max-width: 759px) { .mt-need-cta { width: 100%; } }
 .mt-needs li::before { content: ''; width: 14px; height: 2px; margin-top: .75em; background: var(--m-gold); }
 
 /* ---------- booking: the one raised card ---------- */
@@ -137,16 +161,6 @@ html { scroll-padding-top: calc(var(--m-top) + 20px); }
 .mt-card { margin-top: 30px; padding: clamp(20px, 3.4vw, 40px); background: var(--m-panel); box-shadow: inset 0 0 0 1px var(--m-line); }
 .mt-flow { min-height: 180px; min-width: 0; }
 .mt-flow:focus { outline: none; }
-
-.mt-lock { display: grid; gap: 12px; }
-.mt-lock p { font-size: 20px; font-weight: 700; color: var(--m-white); }
-.mt-lock ul { display: grid; gap: 8px; }
-.mt-lock li a { display: flex; align-items: center; gap: 12px; min-height: 54px; padding: 0 16px; background: var(--m-panel-2); text-decoration: none; font-weight: 500; }
-.mt-lock li i { flex: none; width: 20px; height: 20px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px var(--m-slate); display: grid; place-items: center; }
-.mt-lock li.is-done a { background: transparent; box-shadow: inset 0 0 0 1px var(--m-line); color: var(--m-slate); }
-.mt-lock li.is-done i { background: var(--m-gold); box-shadow: none; }
-.mt-lock li.is-done i::after { content: ''; width: 8px; height: 4px; border: solid var(--m-on-gold); border-width: 0 0 2px 2px; transform: translateY(-1px) rotate(-45deg); }
-.mt-lock li small { margin-inline-start: auto; font-size: 15px; color: var(--m-gold); font-weight: 500; }
 
 .mt-step-top { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; font-size: 15px; color: var(--m-slate); }
 .mt-step-top b { color: var(--m-white); font-weight: 700; }
