@@ -189,6 +189,7 @@
 
   function renderFlow() {
     flow.textContent = '';
+    flow.style.minHeight = '';
     if (state.booked) return renderDone();
     if (state.step < QUESTIONS.length) return renderQuestion(state.step);
     if (state.requested) return renderRequested();
@@ -208,7 +209,37 @@
     where = 'q-' + q.key;
     if (i === 0) step('q-start');
     var back = i > 0 ? function () { state.step = i - 1; save(); renderFlow(); focusTitle('h3'); } : null;
-    flow.append(topLine(i + 1, QUESTIONS.length, back),
+    flow.append.apply(flow, questionNodes(i, back));
+    holdHeight();
+  }
+
+  // every question card gets the height of the tallest one, so the page doesn't jump between questions (Roei, 5.12)
+  var qHeight = { width: 0, px: 0 };
+  function tallestQuestion() {
+    var w = flow.offsetWidth;
+    if (!w) return 0;
+    if (qHeight.width === w) return qHeight.px;
+    var probe = h('div', { class: flow.className, 'aria-hidden': 'true' });
+    probe.style.cssText = 'position:absolute;visibility:hidden;pointer-events:none;inset-inline-start:0;top:0;min-height:0;margin:0;width:' + w + 'px';
+    flow.parentNode.append(probe);
+    var max = 0;
+    QUESTIONS.forEach(function (q, i) {
+      probe.textContent = '';
+      probe.append.apply(probe, questionNodes(i, i > 0 ? function () {} : null));
+      max = Math.max(max, probe.offsetHeight);
+    });
+    probe.remove();
+    qHeight = { width: w, px: max };
+    return max;
+  }
+  function holdHeight() {
+    flow.style.minHeight = state.step < QUESTIONS.length && !state.booked ? tallestQuestion() + 'px' : '';
+  }
+  addEventListener('resize', function () { if (state.step < QUESTIONS.length) holdHeight(); });
+
+  function questionNodes(i, back) {
+    var q = QUESTIONS[i];
+    return [topLine(i + 1, QUESTIONS.length, back),
       h('div', { class: 'mt-q' },
         h('h3', { text: q.title }),
         q.hint ? h('p', { class: 'mt-q-hint', text: q.hint }) : null,
@@ -227,7 +258,7 @@
                 setTimeout(function () { renderFlow(); focusTitle('h3'); go(book.querySelector('.mt-flow')); }, still() ? 0 : 180);
               },
             });
-          }))));
+          })))];
   }
 
   // free times: the live calendar, or a made-up week on previews so the flow can be seen
