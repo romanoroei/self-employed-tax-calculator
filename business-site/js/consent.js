@@ -157,7 +157,7 @@
   banner.setAttribute('role', 'region');
   banner.setAttribute('aria-label', 'הודעה על עוגיות');
   banner.innerHTML = `
-    <p><strong class="cookie-title">כיף שאתם כאן!</strong> אשמח לאישורכם להשתמש בעוגיות של גוגל אנליטיקס, כדי להמשיך לשפר את האתר. <a href="/privacy#cookies">למדיניות הפרטיות</a></p>
+    <p><strong class="cookie-title">מאשרים עוגיות?</strong> זה עוזר לי לשפר את האתר בשבילכם. רק גוגל אנליטיקס, לספירת ביקורים. <a href="/privacy#cookies">מדיניות הפרטיות</a></p>
     <div class="cookie-actions">
       <button type="button" data-consent="all">אישור</button>
       <button type="button" data-consent="essential">הכרחיות בלבד</button>
@@ -167,14 +167,20 @@
   };
   const noticeObserver = typeof ResizeObserver === 'function' ? new ResizeObserver(updateNoticeOffset) : null;
   const showBanner = () => {
+    if (banner.isConnected) return;
     document.body.append(banner);
     document.body.classList.add('has-cookie-notice');
     if (noticeObserver) noticeObserver.observe(banner);
     updateNoticeOffset();
+    // slide up from the bottom edge: movement is what makes the eye notice it (Roei, 5.12.2026)
+    requestAnimationFrame(() => requestAnimationFrame(() => banner.classList.add('is-in')));
   };
+  let cancelArrival = () => {};
   banner.addEventListener('click', (e) => {
     const b = e.target.closest('[data-consent]');
     if (!b) return;
+    cancelArrival();
+    banner.classList.remove('is-in');
     store.set(CONSENT, b.dataset.consent);
     if (b.dataset.consent === 'all') startAnalytics(); else stopAnalytics();
     banner.remove();
@@ -184,7 +190,20 @@
   // the earlier notice promised no tracking cookies, so everyone is asked again under the new wording (rr-consent-v2)
   const choice = store.get(CONSENT);
   if (choice === 'all') startAnalytics(); else window['ga-disable-' + GA] = true;
-  if (!choice) showBanner();
+  // first visit: a notice that is there before the page is even read gets skipped, so it arrives
+  // after a few seconds or on the first scroll, whichever comes first (Roei, 5.12.2026)
+  if (!choice) {
+    let timer = 0;
+    const arrive = () => {
+      clearTimeout(timer);
+      window.removeEventListener('scroll', onScroll);
+      showBanner();
+    };
+    const onScroll = () => { if (window.scrollY > 120) arrive(); };
+    timer = setTimeout(arrive, 3500);
+    window.addEventListener('scroll', onScroll, { passive: true });
+    cancelArrival = () => { clearTimeout(timer); window.removeEventListener('scroll', onScroll); };
+  }
   // any element with data-cookie-settings reopens the notice
   document.addEventListener('click', (e) => {
     if (!e.target.closest('[data-cookie-settings]')) return;
