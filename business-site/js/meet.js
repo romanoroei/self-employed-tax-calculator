@@ -25,8 +25,8 @@
   var QUESTIONS = [
     { key: 'need', title: 'מה הכי חשוב לך לבדוק בשיחה?', opts: [['cash', 'כסף שיושב בעו"ש ובפיקדונות'], ['pension', 'פנסיה, דמי ניהול וכיסויים'], ['study', 'קרן השתלמות והטבות מס'], ['change', 'לפני שינוי: עבודה, עצמאות, חופשת לידה'], ['all', 'תמונה מלאה של הכול']] },
     { key: 'work', title: 'מה המצב התעסוקתי שלך היום?', opts: [['employee', 'שכירה'], ['self', 'עצמאית'], ['both', 'שכירה וגם עצמאית'], ['break', 'לא עובדת כרגע']], two: true },
-    { key: 'when', title: 'מתי את רוצה לטפל בזה?', opts: [['now', 'בחודש הקרוב'], ['soon', 'בשלושת החודשים הקרובים'], ['look', 'בודקת כיוון']] },
-    { key: 'sum', title: 'סדר גודל של כל החסכונות יחד?', hint: 'פנסיה, השתלמות וכסף פנוי. עוזר לי להתכונן לשיחה שלך.', opts: [['s1', 'עד 100 אלף'], ['s2', '100–300 אלף'], ['s3', '300 אלף – מיליון'], ['s4', 'מעל מיליון'], ['s0', 'מעדיפה לא לציין']], two: true },
+    { key: 'when', title: 'מתי את רוצה לטפל בזה?', opts: [['now', 'כמה שיותר מוקדם'], ['soon', 'בשלושת החודשים הקרובים'], ['look', 'בודקת כיוון']] },
+    { key: 'sum', title: 'סדר גודל של כל החסכונות יחד?', hint: 'פנסיה, השתלמות וכסף פנוי. עוזר לי להתכונן לשיחה שלך.', opts: [['s2', 'בין 100 ל-300 אלף'], ['s3', '300 אלף – מיליון'], ['s4', 'מעל מיליון']] },
   ];
 
   // ---------- helpers ----------
@@ -175,6 +175,8 @@
   // ---------- the booking flow ----------
   var slots = null; // null = not loaded, [] = none, 'off' | 'error'
   var day = null;
+  var moreDays = false;
+  var DAYS_FIRST = 5, DAYS_MORE = 3; // five days at first, three more on request (Roei, 5.12)
 
   function go(el) {
     var y = el.getBoundingClientRect().top + scrollY - barH() - 16;
@@ -189,6 +191,8 @@
     flow.textContent = '';
     if (state.booked) return renderDone();
     if (state.step < QUESTIONS.length) return renderQuestion(state.step);
+    if (state.requested) return renderRequested();
+    if (state.request && !state.slot) return renderRequest();
     if (!state.slot) return renderSlots();
     return renderForm();
   }
@@ -267,7 +271,10 @@
     var days = {};
     var order = [];
     slots.forEach(function (s) { var k = dayKey(s); if (!days[k]) { days[k] = []; order.push(k); } days[k].push(s); });
-    if (!day || !days[day]) day = order[0];
+    order = order.slice(0, DAYS_FIRST + DAYS_MORE);
+    if (!day || !days[day] || order.indexOf(day) === -1) day = order[0];
+    if (order.indexOf(day) >= DAYS_FIRST) moreDays = true;
+    var shown = moreDays ? order : order.slice(0, DAYS_FIRST);
     var times = h('div', { class: 'mt-times', role: 'group', 'aria-label': 'שעות פנויות' });
     function paintTimes() {
       times.textContent = '';
@@ -276,7 +283,7 @@
           onclick: function () { state.slot = s; save(); step('slot'); paintTrack(); renderFlow(); focusTitle('.mt-chosen b'); } }));
       });
     }
-    var dayRow = h('div', { class: 'mt-days', role: 'group', 'aria-label': 'ימים' }, order.map(function (k) {
+    var dayRow = h('div', { class: 'mt-days', role: 'group', 'aria-label': 'ימים' }, shown.map(function (k) {
       var first = days[k][0];
       return h('button', { type: 'button', class: 'mt-day', 'aria-pressed': k === day ? 'true' : 'false',
         onclick: function (e) {
@@ -287,12 +294,16 @@
           paintTimes();
         } },
       h('b', { text: fmt(first, { weekday: 'short' }) }), h('span', { text: fmt(first, { day: 'numeric', month: 'numeric' }) }), h('small', { text: days[k].length + ' שעות' }));
-    }));
+    }), !moreDays && order.length > DAYS_FIRST ? h('button', { type: 'button', class: 'mt-day mt-day-more',
+      onclick: function () { moreDays = true; step('days-more'); renderFlow(); var b = flow.querySelectorAll('.mt-day')[DAYS_FIRST]; if (b) b.focus(); } },
+      h('span', { text: '+' }), h('b', { text: 'עוד ' + (order.length - DAYS_FIRST) + ' ימים' })) : null);
     paintTimes();
     flow.append(
       h('div', { class: 'mt-step-top' }, h('span', null, h('b', { text: 'השעות הפנויות ביומן שלי' })), h('button', { type: 'button', class: 'mt-back', onclick: back, text: 'חזרה' })),
       h('div', { class: 'mt-q' }, h('h3', { text: 'בחרי יום ושעה לשיחה של חצי שעה.' }), dayRow, times,
-        h('p', { class: 'mt-tz', text: 'השעות לפי שעון ישראל. אני מתקשר אלייך בשעה שבחרת.' })));
+        h('p', { class: 'mt-tz', text: 'השעות לפי שעון ישראל. אני מתקשר אלייך בשעה שבחרת.' }),
+        h('button', { type: 'button', class: 'mt-other', onclick: function () { state.request = true; save(); step('request-open'); renderFlow(); focusTitle('h3'); } },
+          h('span', { text: 'לא מצאת שעה שמתאימה לך?' }), h('b', { text: 'שלחי לי הודעה ונתאם אישית' }))));
   }
 
   function waText() {
@@ -311,6 +322,84 @@
       h('div', { class: 'mt-alt-row' },
         h('a', { class: 'mt-btn mt-btn-wa', href: waText(), target: '_blank', rel: 'noopener', 'data-mt-contact': 'whatsapp', text: 'לקביעה בוואטסאפ' }),
         h('a', { class: 'mt-btn mt-btn-line', href: 'tel:0528089808', 'data-mt-contact': 'phone', text: PHONE }))));
+  }
+
+  // no time fits: a short message to Roei to set a time personally (functions/api/contact.js, form 'meet')
+  function answersText() {
+    return QUESTIONS.map(function (q) {
+      var o = q.opts.filter(function (x) { return x[0] === state.answers[q.key]; })[0];
+      return o ? q.title.replace(/\?$/, '') + ': ' + o[1] : null;
+    }).filter(Boolean).join('\n');
+  }
+  function renderRequest() {
+    where = 'request';
+    var err = h('p', { class: 'mt-err', role: 'alert', hidden: true });
+    function field(name, label, type, auto, wide) {
+      var input = type === 'textarea' ? h('textarea', { name: name, maxlength: '300', placeholder: 'לדוגמה: ימי שישי בבוקר, או אחרי 18:00' }) : h('input', { name: name, type: type, autocomplete: auto, required: type !== 'email', dir: type === 'text' ? null : 'ltr', maxlength: '100' });
+      return h('label', { class: 'mt-field' + (wide ? ' is-wide' : '') }, h('span', { text: label }), input, h('em', { hidden: true }));
+    }
+    var form = h('form', { class: 'mt-form', novalidate: true },
+      h('div', { class: 'mt-fields' },
+        field('time', 'מתי נוח לך?', 'textarea', null, true),
+        field('name', 'שם מלא', 'text', 'name'),
+        field('phone', 'טלפון', 'tel', 'tel'),
+        field('email', 'אימייל (לא חובה)', 'email', 'email', true)),
+      h('label', { class: 'mt-check' }, h('input', { type: 'checkbox', name: 'consent' }),
+        h('span', null, 'אני מסכימה שרועי ייצור איתי קשר לתיאום השיחה, לפי ', h('a', { class: 'link', href: '/privacy', target: '_blank', rel: 'noopener', text: 'מדיניות הפרטיות' }), '.')),
+      h('label', { class: 'mt-hp', 'aria-hidden': 'true' }, 'אתר', h('input', { name: 'website', tabindex: '-1', autocomplete: 'off' })),
+      err,
+      h('button', { type: 'submit', class: 'mt-btn mt-submit', text: 'שליחה לרועי' }));
+    flow.append(
+      h('div', { class: 'mt-step-top' }, h('span', null, h('b', { text: 'תיאום אישי' })),
+        h('button', { type: 'button', class: 'mt-back', text: 'חזרה ליומן', onclick: function () { state.request = false; save(); renderFlow(); focusTitle('h3'); } })),
+      h('div', { class: 'mt-q' }, h('h3', { text: 'כתבי לי מתי נוח לך, ואחזור אלייך לתאם.' })),
+      form);
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var f = form.elements;
+      var bad = {};
+      var name = f.name.value.trim(), phone = f.phone.value.trim(), email = f.email.value.trim();
+      if ((name.match(/\p{L}/gu) || []).length < 2) bad.name = 'כתבי שם, כדי שאדע למי לחזור.';
+      var digits = phone.replace(/\D/g, '');
+      if (!/^\+?[0-9\s\-()]{9,20}$/.test(phone) || digits.length < 9 || digits.length > 15) bad.phone = 'מספר טלפון לא תקין.';
+      if (email && !/^[^\s@<>"']+@[^\s@<>"']+\.[a-z]{2,}$/i.test(email)) bad.email = 'כתובת האימייל לא תקינה.';
+      ['name', 'phone', 'email'].forEach(function (k) {
+        var lab = f[k].closest('.mt-field');
+        lab.classList.toggle('is-bad', !!bad[k]);
+        var em = lab.querySelector('em');
+        em.hidden = !bad[k];
+        em.textContent = bad[k] || '';
+        if (bad[k]) f[k].setAttribute('aria-invalid', 'true'); else f[k].removeAttribute('aria-invalid');
+      });
+      f.consent.closest('.mt-check').classList.toggle('is-bad', !f.consent.checked);
+      err.hidden = true;
+      if (Object.keys(bad).length) { f[Object.keys(bad)[0]].focus(); return; }
+      if (!f.consent.checked) { err.textContent = 'סמני את האישור ליצירת קשר.'; err.hidden = false; return; }
+      var btn = form.querySelector('.mt-submit');
+      btn.disabled = true;
+      btn.textContent = 'שולחת…';
+      var payload = { form: 'meet', contact: { name: name, phone: phone, email: email }, time: f.time.value.trim(), summary: answersText(), source: Object.keys(state.source).map(function (k) { return k + '=' + state.source[k]; }).join(' '), consent: true, website: f.website.value };
+      var send = REAL
+        ? fetch('/api/contact', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) })
+          .then(function (r) { return r.json().catch(function () { return { ok: false }; }); })
+        : new Promise(function (res) { setTimeout(function () { res({ ok: true, preview: true }); }, 700); });
+      function failed(msg) { step('request-fail'); btn.disabled = false; btn.textContent = 'שליחה לרועי'; err.textContent = msg; err.hidden = false; }
+      send.then(function (j) {
+        if (!j || !j.ok) return failed('ההודעה לא נשלחה. נסי שוב, או התקשרי: ' + PHONE + '.');
+        state.requested = { name: name, phone: phone };
+        save();
+        step('request-sent-' + ref);
+        ga('generate_lead', { lead_source: 'meet_request' });
+        renderFlow();
+        focusTitle('h3');
+      }).catch(function () { failed('אין חיבור כרגע. נסי שוב בעוד רגע.'); });
+    });
+  }
+  function renderRequested() {
+    where = 'requested';
+    flow.append(h('div', { class: 'mt-done' },
+      h('h3', { text: 'ההודעה אצלי.' }),
+      h('p', { text: 'אחזור אלייך ל-' + state.requested.phone + ' כדי לקבוע שעה שנוחה לך.' })));
   }
 
   function renderForm() {

@@ -158,3 +158,16 @@ test('when every delivery fails the message waits in KV and goes out on a later 
     assert.equal((await post(fn, home({ contact: { name: 'דנה כהן', phone: '050-0000009', email: '' } }), {}, { 'CF-Connecting-IP': '203.0.113.30' })).status, 429);
   } finally { globalThis.fetch = realFetch; }
 });
+
+test('the /meet personal-time request keeps her wish, her answers and where she came from', async () => {
+  const fn = await load();
+  const built = fn.buildFields('meet', { contact: { name: 'דנה כהן', phone: '050-1234567', email: '' }, consent: true, time: 'ימי שישי\nבבוקר', summary: 'מתי את רוצה לטפל בזה: כמה שיותר מוקדם', source: 'ref=partner01' });
+  assert.equal(built.error, undefined);
+  assert.equal(built.fields['מקור'], 'דף הקהילה /meet');
+  assert.equal(built.fields['זמן מועדף'], 'ימי שישי בבוקר');
+  assert.match(built.fields['תשובות לשאלון'], /כמה שיותר מוקדם/);
+  assert.equal(built.fields['מקור הגעה'], 'ref=partner01');
+  const mail = fn.buildMail('meet', built.fields, new Date('2026-12-05T16:00:00Z'));
+  assert.match(JSON.stringify(mail), /בקשה לתיאום אישי מדף הקהילה/);
+  assert.equal(fn.buildFields('meet', { contact: { name: 'דנה', phone: '12' }, consent: true }).error, 'contact');
+});
