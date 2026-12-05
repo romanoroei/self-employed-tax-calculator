@@ -166,7 +166,7 @@
       if (s === now) links[i].setAttribute('aria-current', 'step'); else links[i].removeAttribute('aria-current');
     }
     var idx = ['why', 'what', 'need', 'book'].indexOf(now);
-    track.setAttribute('data-now', idx < 0 ? '3 דקות קריאה' : 'שלב ' + (idx + 1) + ' מתוך 4: ' + NAMES[now]);
+    track.setAttribute('data-now', idx < 0 ? 'דקה קריאה' : 'שלב ' + (idx + 1) + ' מתוך 4: ' + NAMES[now]);
     bar.style.width = progress() + '%';
   }
   addEventListener('scroll', paintTrack, { passive: true });
@@ -331,7 +331,7 @@
     paintTimes();
     flow.append(
       h('div', { class: 'mt-step-top' }, h('span', null, h('b', { text: 'השעות הפנויות ביומן שלי' })), h('button', { type: 'button', class: 'mt-back', onclick: back, text: 'חזרה' })),
-      h('div', { class: 'mt-q' }, h('h3', { text: 'בחרי מועד לשיחת היכרות' }), dayRow, times,
+      h('div', { class: 'mt-q' }, h('h3', { text: 'בחרי מועד לשיחת התאמה' }), dayRow, times,
         h('p', { class: 'mt-tz', text: 'שיחת טלפון של חצי שעה, לפי שעון ישראל. אני מתקשר אלייך בשעה שבחרת.' }),
         h('button', { type: 'button', class: 'mt-other', onclick: function () { state.request = true; save(); step('request-open'); renderFlow(); focusTitle('h3'); } },
           h('span', { text: 'לא מצאת שעה שמתאימה לך?' }), h('b', { text: 'שלחי לי הודעה ונתאם אישית' }))));

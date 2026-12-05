@@ -96,7 +96,7 @@ export const HOME_QUESTIONS = {
 // the compass: its topics (the same list as the compass contact form in contact.js) and its wording
 export const COMPASS_GOALS = ['פנסיה', 'ביטוחים', 'הטבות מס', 'חובת הפקדה', 'פתרון לכסף פנוי', 'תמונה מלאה של הכול'];
 const KIND = {
-  meet: { page: '/meet', kicker: 'שיחה שנקבעה מדף הקהילה (/meet)', sheets: 'דף הקהילה /meet – שיחה נקבעה', title: 'שיחת היכרות (קהילה)', short: 'שיחת קהילה', organizer: 'דף הקהילה', from: 'נקבע מדף הקהילה romanoinvest.co.il/meet', you: 'אלייך' },
+  meet: { page: '/meet', kicker: 'שיחה שנקבעה מדף הקהילה (/meet)', sheets: 'דף הקהילה /meet – שיחה נקבעה', title: 'שיחת התאמה (קהילה)', short: 'שיחת קהילה', organizer: 'דף הקהילה', from: 'נקבע מדף הקהילה romanoinvest.co.il/meet', you: 'אלייך' },
   home: { page: '/', kicker: 'שיחה שנקבעה מדף הבית', sheets: 'אתר עסקי, דף הבית – שיחה נקבעה', title: 'שיחת התאמה (אתר)', short: 'שיחה מהאתר', organizer: 'האתר', from: 'נקבע מדף הבית romanoinvest.co.il', you: 'אליכם' },
   check: { page: '/check', kicker: 'שיחה שנקבעה מהשאלון באתר (/check)', sheets: 'שאלון האתר /check – שיחה נקבעה', title: 'שיחת התאמה (שאלון)', short: 'שיחה מהשאלון', organizer: 'שאלון האתר', from: 'נקבע מהשאלון romanoinvest.co.il/check', you: 'אליכם', summary: 'ניתוח פנימי (לא הוצג ללקוח)' },
   compass: { page: '/compass', kicker: 'שיחה שנקבעה מהמצפן הפיננסי (/compass)', sheets: 'המצפן הפיננסי – שיחה נקבעה', title: 'שיחת התאמה (מצפן)', short: 'שיחה מהמצפן', organizer: 'המצפן הפיננסי', from: 'נקבע מהמצפן romanoinvest.co.il/compass', you: 'אליכם', summary: 'סיכום המצפן (דיווח עצמי)' },

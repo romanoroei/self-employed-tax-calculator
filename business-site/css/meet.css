@@ -66,12 +66,16 @@ html { scroll-padding-top: calc(var(--m-top) + 20px); }
 .mt-trust strong { color: var(--m-white); font-size: 17px; font-weight: 700; margin-inline-end: 4px; }
 @media (max-width: 759px) {
   .mt-hero { min-height: 0; }
-  .mt-hero-photo { position: relative; inset: auto; width: 100%; height: 64vh; min-height: 380px; margin-bottom: -18vh; }
+  /* the headline starts just under the chin: the photo is as wide as the screen, so the chin sits at about 66% of the width (Roei, 5.12) */
+  .mt-hero-photo { position: relative; inset: auto; width: 100%; height: 64vh; min-height: 380px; margin-bottom: min(-18vh, calc(68vw - max(64vh, 380px))); }
   .mt-hero-photo img { object-position: center 12%; }
-  .mt-hero-photo::after { background: linear-gradient(to top, var(--m-bg) 0%, rgba(8, 24, 38, .35) 40%, rgba(8, 24, 38, 0) 70%); }
+  .mt-hero-photo::after { background: linear-gradient(to top, var(--m-bg) 0%, rgba(8, 24, 38, .82) 30%, rgba(8, 24, 38, .45) 48%, rgba(8, 24, 38, 0) 66%); }
   .mt-hero-in { padding-top: 0; }
   .mt-hero .mt-btn { width: 100%; }
   .mt-trust { margin-top: 40px; gap: 8px 22px; }
+  /* on phones the number comes after the words: "בשוק ההון מאז 2009" (Roei, 5.12) */
+  .mt-trust p { display: flex; flex-direction: row-reverse; justify-content: flex-end; align-items: baseline; gap: 6px; }
+  .mt-trust strong { margin-inline-end: 0; }
 }
 
 /* buttons: square, like the main site's tiles */
