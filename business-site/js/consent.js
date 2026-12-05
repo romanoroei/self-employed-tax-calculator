@@ -176,30 +176,23 @@
     requestAnimationFrame(() => requestAnimationFrame(() => banner.classList.add('is-in')));
     nudge();
   };
-  // No choice 5 seconds after it lands: one shake. Still none 8 seconds later: it folds into a slim strip at the
-  // bottom that stays until a choice; the next page view brings the full card again (Roei, 6.12.2026).
-  // To drop the strip, set FOLD_AFTER_SHAKE to false.
-  const SHAKE_AFTER = 5000, FOLD_AFTER = 8000, FOLD_AFTER_SHAKE = true;
+  // No choice 5 seconds after it lands: one shake, and another 8 seconds later. Then it simply stays
+  // where it is until a choice (Roei, 6.12.2026).
+  const SHAKES = [5000, 8000];
   let nudgeTimers = [];
   const stopNudge = () => { nudgeTimers.forEach(clearTimeout); nudgeTimers = []; };
-  const unfold = () => { banner.classList.remove('is-strip'); document.body.classList.remove('has-cookie-strip'); };
+  const shake = () => {
+    banner.classList.remove('is-shaking');
+    void banner.offsetWidth;
+    banner.classList.add('is-shaking');
+  };
   function nudge() {
     stopNudge();
-    unfold();
-    nudgeTimers.push(setTimeout(() => {
-      if (!banner.isConnected) return;
-      banner.classList.remove('is-shaking');
-      void banner.offsetWidth;
-      banner.classList.add('is-shaking');
-      if (!FOLD_AFTER_SHAKE) return;
-      nudgeTimers.push(setTimeout(() => {
-        if (!banner.isConnected || banner.contains(document.activeElement)) return;
-        banner.classList.remove('is-shaking');
-        banner.classList.add('is-strip');
-        document.body.classList.add('has-cookie-strip');
-        updateNoticeOffset();
-      }, FOLD_AFTER));
-    }, SHAKE_AFTER));
+    let at = 0;
+    SHAKES.forEach((wait) => {
+      at += wait;
+      nudgeTimers.push(setTimeout(() => { if (banner.isConnected) shake(); }, at));
+    });
   }
   banner.addEventListener('animationend', () => banner.classList.remove('is-shaking'));
   let cancelArrival = () => {};
@@ -208,7 +201,6 @@
     if (!b) return;
     cancelArrival();
     stopNudge();
-    unfold();
     banner.classList.remove('is-in', 'is-shaking');
     store.set(CONSENT, b.dataset.consent);
     if (b.dataset.consent === 'all') startAnalytics(); else stopAnalytics();
@@ -237,7 +229,7 @@
   document.addEventListener('click', (e) => {
     if (!e.target.closest('[data-cookie-settings]')) return;
     e.preventDefault();
-    if (!banner.isConnected) showBanner(); else { stopNudge(); unfold(); updateNoticeOffset(); }
+    if (!banner.isConnected) showBanner();
     banner.querySelector('button').focus();
   });
 })();
