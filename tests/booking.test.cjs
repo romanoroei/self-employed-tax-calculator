@@ -212,3 +212,42 @@ test('the compass books into the same calendar: its topics and summary, ref=comp
     assert(sheets && new URLSearchParams(sheets.body).get('מקור') === 'המצפן הפיננסי – שיחה נקבעה');
   } finally { globalThis.fetch = realFetch; }
 });
+
+test('the home page books into the same calendar: its three questions, ref=home, plural wording, the newsletter consent', async () => {
+  const m = await load();
+  m._resetMemory(); m._resetFeed();
+  const realFetch = globalThis.fetch;
+  const posted = [];
+  globalThis.fetch = async (url, init) => { posted.push({ url: String(url), body: init && init.body }); return new Response('{}'); };
+  try {
+    const now = Date.parse('2026-12-01T06:00:00Z');
+    const base = { form: 'home', slot: '2026-12-03T08:00:00.000Z', contact: { name: 'דנה כהן', phone: '050-4444444', email: 'dana@example.com' }, answers: { need: 'cash', status: 'self', when: 'bogus' }, note: 'יש לי קופת גמל ישנה', consent: true, marketing: true, ref: 'partner01', utm_source: 'google' };
+    const b = m.buildBooking(base, now);
+    assert.equal(b.form, 'home');
+    assert.deepEqual(b.source, { ref: 'home', utm_source: 'google' }, 'the source is always the home page');
+    assert.deepEqual(b.answers.map((x) => x.a), ['כסף פנוי להשקעה', 'עצמאי/ת'], 'only known answers');
+    assert.equal(b.marketing, true);
+    assert.equal(m.buildBooking({ ...base, consent: false }, now).error, 'consent');
+    assert.equal(m.buildBooking({ ...base, answers: { status: 'self' } }, now).error, 'answers', 'the topic is needed');
+    assert.equal(m.buildBooking({ ...base, contact: { ...base.contact, email: '' } }, now).error, 'contact');
+    const mails = m.clientMails(b, now);
+    assert.equal(mails.length, 3);
+    assert(mails.every((x) => x.html.includes('אליכם') && !x.html.includes('אלייך') && !x.html.includes('המצפן')), 'plural wording, not the compass');
+    const lead = m.buildMail(b, m.hebrewWhen(b.start));
+    assert(lead.html.includes('דף הבית') && lead.html.includes('ref=home') && lead.html.includes('הסכמה לדיוור') && lead.html.includes('קופת גמל ישנה'));
+    const inv = m.invite(b, 'meet@romanoinvest.co.il', 'roeir@ar-fo.co.il');
+    assert(inv.includes('אתר') && !inv.includes('קהילה') && !inv.includes('מצפן'));
+
+    const sun = nextSunday10();
+    const slot = new Date(m.israelTime(sun.getUTCFullYear(), sun.getUTCMonth() + 1, sun.getUTCDate(), 10 * 60)).toISOString();
+    const g = services();
+    const r = await m.onRequestPost({ request: req({ ...base, slot }), env: ENV }, g);
+    assert.equal(r.status, 200);
+    const sent = g.calls.filter((c) => c.url === 'https://api.resend.com/emails');
+    assert.equal(sent.length, 5, 'three to the client, the invite and the reminder an hour before to Roei');
+    const owner = sent.filter((c) => c.body.to[0] === 'roeir@ar-fo.co.il');
+    assert(owner.length === 2 && owner.every((c) => c.body.html.includes('כסף פנוי להשקעה')));
+    const sheets = posted.find((p) => p.url.includes('script.google.com'));
+    assert(sheets && new URLSearchParams(sheets.body).get('מקור') === 'אתר עסקי, דף הבית – שיחה נקבעה');
+  } finally { globalThis.fetch = realFetch; }
+});
