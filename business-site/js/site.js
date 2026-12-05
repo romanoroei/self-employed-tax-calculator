@@ -624,7 +624,7 @@ document.addEventListener('click', (e) => {
     return h('div', { class: 'hb-cal' },
       h('p', { class: 'hb-step' }, h('span', { text: 'בוחרים יום ושעה' }),
         h('button', { type: 'button', class: 'hb-link', onclick: () => { st.q = flow().length - 1; paint(); focusIn('.hb-title'); } }, 'חזרה')),
-      h('h3', { class: 'hb-title', text: 'מתי נוח לכם שאתקשר?' }),
+      h('h3', { class: 'hb-title', text: 'בחרו מועד לשיחת התאמה' }),
       row, times,
       h('p', { class: 'hb-note', text: 'השעות הפנויות ביומן שלי, לפי שעון ישראל.' }),
       h('p', { class: 'hb-nofit' }, 'לא מצאתם שעה? ',
