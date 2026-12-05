@@ -330,6 +330,7 @@
     let day = null;
     let slot = null;
     let moreDays = false;
+    let requesting = false;
     const DAYS_FIRST = 5;
     const DAYS_MORE = 3;
     const focusIn = (sel) => { const el = box.querySelector(sel); if (el) { el.setAttribute('tabindex', '-1'); el.focus({ preventScroll: true }); } };
@@ -343,6 +344,7 @@
         return;
       }
       if (!Array.isArray(slots) || !slots.length) return fallback(Array.isArray(slots) ? 'empty' : 'error');
+      if (requesting) return request();
       if (!slot) return picker();
       return form();
     }
@@ -366,14 +368,25 @@
       paintTimes();
       box.append(h('p', { class: 'cp-book-title', text: 'בחרו יום ושעה לשיחה של חצי שעה:' }), row, times,
         h('p', { class: 'cp-book-note', text: 'השעות הפנויות ביומן שלי, לפי שעון ישראל. אני מתקשר אליכם בשעה שבחרתם.' }),
-        // no day or time fits: a message to Roei, and he sets the time personally (Roei, 5.12)
-        h('div', { class: 'cp-nofit' }, h('p', { text: 'לא מצאתם יום ושעה שמתאימים לכם?' }),
-          h('a', { class: 'button button-line', href: noFitUrl(), target: '_blank', rel: 'noopener', 'data-count': 'compass:whatsapp' }, icon(WA_ICON), 'כתבו לי ונתאם שעה אישית')));
+        // no day or time fits: the same short form as the other booking pages, inside the card (Roei, 5.12)
+        window.bookingRequest ? h('p', { class: 'hb-nofit' }, 'לא מצאתם שעה? ',
+          h('button', { type: 'button', class: 'hb-link', onclick: () => {
+            count('compass:nofit');
+            box.style.minHeight = box.offsetHeight + 'px'; // the card does not shrink
+            requesting = true; paint(); focusIn('.br-title');
+          } }, 'כתבו לי ונתאם אישית')) : null);
     }
 
-    function noFitUrl() {
-      const text = ['היי רועי, מילאתי את המצפן ולא מצאתי ביומן שעה שמתאימה לי. אפשר לתאם שיחה?', goals.length ? `הנושאים שעלו: ${goals.join(', ')}` : ''].filter(Boolean).join('\n');
-      return `${cfg.whatsappBase}${cfg.whatsappNumber}?text=${encodeURIComponent(text)}`;
+    // "no time fits": Roei gets the compass topics and summary, and a line to call back (js/booking-request.js)
+    function request() {
+      const src = {};
+      ['utm_source', 'utm_medium', 'utm_campaign'].forEach((k) => { const v = (params.get(k) || '').replace(/[^A-Za-z0-9_.\-]/g, '').slice(0, 60); if (v) src[k] = v; });
+      box.append(window.bookingRequest({
+        voice: 'pl', real: realBooking, title: 'h4',
+        payload: () => ({ form: 'compass', goals, summary: E.summary(state, { source: utm.join(' / ') }), sessionId: state.sessionId, ...src }),
+        count: (label) => { count('compass:' + label); if (label === 'request-sent' && live && window.dataLayer) (function () { window.dataLayer.push(arguments); })('event', 'generate_lead', { lead_source: 'compass_request' }); },
+        onBack: () => { requesting = false; paint(); focusIn('.cp-book-title'); },
+      }));
     }
 
     function form() {
@@ -395,6 +408,7 @@
         h('label', { class: 'cp-hp', 'aria-hidden': 'true' }, 'אתר', h('input', { name: 'website', tabindex: '-1', autocomplete: 'off' })),
         err, submit);
       box.append(f);
+      if (window.rememberContact) window.rememberContact(f);
       f.addEventListener('submit', (e) => {
         e.preventDefault();
         const el = f.elements;
@@ -418,6 +432,7 @@
         send.then((j) => {
           if (j && j.ok) {
             booked = { start: j.start || slot, phone, email, preview: !!j.preview };
+            if (window.keepContact) window.keepContact({ name, phone, email });
             count('compass:booked');
             if (live && window.dataLayer) (function () { window.dataLayer.push(arguments); })('event', 'generate_lead', { lead_source: 'compass' });
             paint();

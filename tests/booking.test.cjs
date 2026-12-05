@@ -294,3 +294,45 @@ test('the site questionnaire (/check) books into the same calendar: its answers 
     assert(sheets && new URLSearchParams(sheets.body).get('מקור') === 'שאלון האתר /check – שיחה נקבעה');
   } finally { globalThis.fetch = realFetch; }
 });
+
+test('"no time fits" on all four pages: a request without a slot, Roei gets everything they answered and a clear line to call back', async () => {
+  const m = await load();
+  m._resetMemory();
+  const realFetch = globalThis.fetch;
+  const posted = [];
+  globalThis.fetch = async (url, init) => { posted.push({ url: String(url), body: init && init.body }); return new Response('{}'); };
+  try {
+    const contact = { name: 'דנה כהן', phone: '050-6666666', email: '' };
+    const home = { form: 'home', request: true, callback: 'evening', contact, answers: { need: 'pension', focus: 'fees', status: 'self', when: 'now' }, note: 'רק בימי שישי', consent: true };
+    const b = m.buildBooking(home);
+    assert.equal(b.request, true);
+    assert.equal(b.start, null, 'no slot is needed');
+    assert.equal(b.callback, 'בערב (אחרי 18:00)');
+    assert.equal(m.buildBooking({ ...home, callback: 'bogus' }).error, 'callback');
+    assert.equal(m.buildBooking({ ...home, consent: false }).error, 'consent');
+    assert.equal(m.buildBooking({ ...home, contact: { ...contact, phone: '12' } }).error, 'contact');
+    const mail = m.buildRequestMail(b);
+    assert(mail.subject.includes('לחזור לתיאום') && mail.subject.includes('דנה כהן'));
+    assert(mail.html.includes('הלקוח לא הצליח למצוא ביומן שלך מועד שמתאים לו. צריך לחזור אליו לתיאום שיחה אישי.'));
+    assert(mail.html.includes('דמי ניהול ותשואות') && mail.html.includes('בערב') && mail.html.includes('רק בימי שישי') && mail.html.includes('ref=home'));
+    // /meet speaks of a woman; the compass sends its summary
+    const meet = m.buildBooking({ request: true, callback: 'morning', contact, answers: { need: 'cash', work: 'self' }, consent: true, ref: 'partner01' });
+    assert(m.buildRequestMail(meet).html.includes('הלקוחה לא הצליחה למצוא'), 'feminine on /meet, no quiet box needed');
+    const compass = m.buildBooking({ form: 'compass', request: true, callback: 'any', contact, goals: ['פנסיה'], summary: 'סיכום המצפן לבדיקה', sessionId: 'abc', consent: true });
+    assert(m.buildRequestMail(compass).html.includes('סיכום המצפן לבדיקה'));
+
+    const g = services();
+    const r = await m.onRequestPost({ request: req(home), env: {} }, g);
+    assert.equal(r.status, 200, 'works without the calendar settings');
+    assert.equal((await r.json()).requested, true);
+    const fs = posted.find((p) => p.url.includes('formspree'));
+    assert(fs && JSON.parse(fs.body)['פירוט מלא'].includes('לחזור אליו לתיאום'), 'the lead e-mail goes out');
+    const sheets = posted.find((p) => p.url.includes('script.google.com'));
+    const row = new URLSearchParams(sheets.body);
+    assert.equal(row.get('מקור'), 'אתר עסקי, דף הבית – לא מצא שעה ביומן, לחזור לתיאום');
+    assert(row.get('מועד שיחה').includes('בערב'));
+    assert(!g.calls.some((c) => c.url.endsWith('.ics')), 'the calendar is not touched');
+    const again = await m.onRequestPost({ request: req(home), env: {} }, g);
+    assert.equal((await again.json()).duplicate, true, 'a double click sends once');
+  } finally { globalThis.fetch = realFetch; }
+});

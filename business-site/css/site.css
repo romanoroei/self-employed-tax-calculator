@@ -757,6 +757,41 @@ html:not(.js) .panel + .panel { margin-top: 32px; }
 .hb-dry { font-size: var(--t-5); }
 .hb-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
 .hb-back-cal { justify-self: start; margin-bottom: 4px; }
+/* "no time fits": the same short form inside every booking card (js/booking-request.js; home, /check, /compass, /meet) */
+.br { display: grid; align-content: start; gap: 14px; color: var(--on-dark); text-align: start; }
+.br-top { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; font-size: var(--t-5, 15px); color: var(--on-dark-soft); }
+.br-back { appearance: none; border: 0; padding: 4px 0; background: none; font: inherit; font-weight: 700; color: var(--gold); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.br-title { margin: 0; font-size: var(--t-3, 22px); font-weight: 800; line-height: 1.25; color: var(--on-dark); }
+.br-title:focus { outline: none; }
+.br-form { display: grid; gap: 12px; }
+.br-label { margin: 0; font-size: var(--t-5, 15px); font-weight: 700; color: var(--on-dark); }
+.br-chips { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+.br-chips.is-bad { outline: 2px solid #F2B8B8; outline-offset: 3px; }
+.br-chip { appearance: none; border: 0; border-radius: 0; min-height: 48px; padding: 0 6px; background: transparent; color: var(--on-dark); font: inherit; font-size: 16px; font-weight: 700; cursor: pointer; box-shadow: inset 0 0 0 1.5px rgba(241, 241, 238, .35); }
+.br-chip[aria-pressed="true"] { background: var(--gold); color: var(--navy-deep); box-shadow: none; }
+@media (hover: hover) and (pointer: fine) { .br-chip:hover:not([aria-pressed="true"]) { box-shadow: inset 0 0 0 2px var(--gold); } }
+.br-chip:focus-visible, .br-back:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+.br-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.br-field { display: grid; gap: 4px; font-size: var(--t-5, 15px); color: var(--on-dark-soft); }
+.br-field input { font: inherit; font-size: 17px; color: var(--on-dark); background: rgba(241, 241, 238, .08); border: 0; border-radius: 0; min-height: 50px; padding: 0 14px; width: 100%; box-shadow: inset 0 0 0 1.5px rgba(241, 241, 238, .25); }
+.br-field input[dir="ltr"] { text-align: right; }
+.br-field input:focus { outline: none; box-shadow: inset 0 0 0 2px var(--gold); }
+.br-field input[aria-invalid="true"] { box-shadow: inset 0 0 0 2px #F2B8B8; }
+.br-consent { display: flex; gap: 10px; align-items: flex-start; font-size: var(--t-5, 15px); line-height: 1.5; color: var(--on-dark-soft); cursor: pointer; }
+.br-consent input { flex: none; width: 20px; height: 20px; margin: 2px 0 0; accent-color: var(--gold); }
+.br-consent a { color: var(--on-dark); }
+.br-hp { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.br-err { margin: 0; font-size: var(--t-5, 15px); font-weight: 700; color: #F2B8B8; }
+.br-err[hidden] { display: none; }
+.br-form > button[type="submit"] { width: 100%; }
+.br-done { display: grid; align-content: start; gap: 10px; }
+.br-done p { margin: 0; color: var(--on-dark-soft); }
+.br-dry { font-size: var(--t-5, 15px); }
+@media (max-width: 640px) {
+  .br-chips { display: flex; flex-wrap: wrap; }
+  .br-chip { flex: 1 1 auto; padding: 0 16px; }
+  .br-pair { grid-template-columns: minmax(0, 1fr); }
+}
 @media (max-width: 640px) {
   .hb { padding: 28px 22px; }
   .hb-days { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); overflow: visible; padding-bottom: 0; }

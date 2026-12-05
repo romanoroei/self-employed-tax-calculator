@@ -355,82 +355,28 @@
         h('a', { class: 'mt-btn mt-btn-line', href: 'tel:0528089808', 'data-mt-contact': 'phone', text: PHONE }))));
   }
 
-  // no time fits: a short message to Roei to set a time personally (functions/api/contact.js, form 'meet')
-  function answersText() {
-    return QUESTIONS.map(function (q) {
-      var o = q.opts.filter(function (x) { return x[0] === state.answers[q.key]; })[0];
-      return o ? q.title.replace(/\?$/, '') + ': ' + o[1] : null;
-    }).filter(Boolean).join('\n');
-  }
+  // no time fits: the same short form as the other booking pages (js/booking-request.js, functions/api/booking.js with
+  // request:true); Roei gets her answers and a line to call her back to set a time (Roei, 5.12)
   function renderRequest() {
     where = 'request';
-    var err = h('p', { class: 'mt-err', role: 'alert', hidden: true });
-    function field(name, label, type, auto, wide) {
-      var input = type === 'textarea' ? h('textarea', { name: name, maxlength: '300', placeholder: 'לדוגמה: ימי שישי בבוקר, או אחרי 18:00' }) : h('input', { name: name, type: type, autocomplete: auto, required: type !== 'email', dir: type === 'text' ? null : 'ltr', maxlength: '100' });
-      return h('label', { class: 'mt-field' + (wide ? ' is-wide' : '') }, h('span', { text: label }), input, h('em', { hidden: true }));
-    }
-    var form = h('form', { class: 'mt-form', novalidate: true },
-      h('div', { class: 'mt-fields' },
-        field('time', 'מתי נוח לך?', 'textarea', null, true),
-        field('name', 'שם מלא', 'text', 'name'),
-        field('phone', 'טלפון', 'tel', 'tel'),
-        field('email', 'אימייל (לא חובה)', 'email', 'email', true)),
-      h('label', { class: 'mt-check' }, h('input', { type: 'checkbox', name: 'consent' }),
-        h('span', null, 'אני מסכימה שרועי ייצור איתי קשר לתיאום השיחה, לפי ', h('a', { class: 'link', href: '/privacy', target: '_blank', rel: 'noopener', text: 'מדיניות הפרטיות' }), '.')),
-      h('label', { class: 'mt-hp', 'aria-hidden': 'true' }, 'אתר', h('input', { name: 'website', tabindex: '-1', autocomplete: 'off' })),
-      err,
-      h('button', { type: 'submit', class: 'mt-btn mt-submit', text: 'שליחה לרועי' }));
-    flow.append(
-      h('div', { class: 'mt-step-top' }, h('span', null, h('b', { text: 'תיאום אישי' })),
-        h('button', { type: 'button', class: 'mt-back', text: 'חזרה ליומן', onclick: function () { state.request = false; save(); renderFlow(); focusTitle('h3'); } })),
-      h('div', { class: 'mt-q' }, h('h3', { text: 'כתבי לי מתי נוח לך, ואחזור אלייך לתאם.' })),
-      form);
-    form.addEventListener('submit', function (e) {
-      e.preventDefault();
-      var f = form.elements;
-      var bad = {};
-      var name = f.name.value.trim(), phone = f.phone.value.trim(), email = f.email.value.trim();
-      if ((name.match(/\p{L}/gu) || []).length < 2) bad.name = 'כתבי שם, כדי שאדע למי לחזור.';
-      var digits = phone.replace(/\D/g, '');
-      if (!/^\+?[0-9\s\-()]{9,20}$/.test(phone) || digits.length < 9 || digits.length > 15) bad.phone = 'מספר טלפון לא תקין.';
-      if (email && !/^[^\s@<>"']+@[^\s@<>"']+\.[a-z]{2,}$/i.test(email)) bad.email = 'כתובת האימייל לא תקינה.';
-      ['name', 'phone', 'email'].forEach(function (k) {
-        var lab = f[k].closest('.mt-field');
-        lab.classList.toggle('is-bad', !!bad[k]);
-        var em = lab.querySelector('em');
-        em.hidden = !bad[k];
-        em.textContent = bad[k] || '';
-        if (bad[k]) f[k].setAttribute('aria-invalid', 'true'); else f[k].removeAttribute('aria-invalid');
-      });
-      f.consent.closest('.mt-check').classList.toggle('is-bad', !f.consent.checked);
-      err.hidden = true;
-      if (Object.keys(bad).length) { f[Object.keys(bad)[0]].focus(); return; }
-      if (!f.consent.checked) { err.textContent = 'סמני את האישור ליצירת קשר.'; err.hidden = false; return; }
-      var btn = form.querySelector('.mt-submit');
-      btn.disabled = true;
-      btn.textContent = 'שולחת…';
-      var payload = { form: 'meet', contact: { name: name, phone: phone, email: email }, time: f.time.value.trim(), summary: answersText(), source: Object.keys(state.source).map(function (k) { return k + '=' + state.source[k]; }).join(' '), consent: true, website: f.website.value };
-      var send = REAL
-        ? fetch('/api/contact', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) })
-          .then(function (r) { return r.json().catch(function () { return { ok: false }; }); })
-        : new Promise(function (res) { setTimeout(function () { res({ ok: true, preview: true }); }, 700); });
-      function failed(msg) { step('request-fail'); btn.disabled = false; btn.textContent = 'שליחה לרועי'; err.textContent = msg; err.hidden = false; }
-      send.then(function (j) {
-        if (!j || !j.ok) return failed('ההודעה לא נשלחה. נסי שוב, או התקשרי: ' + PHONE + '.');
-        state.requested = { name: name, phone: phone };
-        save();
+    if (!window.bookingRequest) { state.request = false; return renderAlt('error'); }
+    flow.append(window.bookingRequest({
+      voice: 'f', real: REAL, title: 'h3', button: 'mt-btn mt-submit',
+      payload: function () { return Object.assign({ form: 'meet', answers: state.answers }, state.source); },
+      count: function (label) {
+        if (label !== 'request-sent') return step(label);
         step('request-sent-' + ref);
         ga('generate_lead', { lead_source: 'meet_request' });
-        renderFlow();
-        focusTitle('h3');
-      }).catch(function () { failed('אין חיבור כרגע. נסי שוב בעוד רגע.'); });
-    });
+      },
+      onSent: function () { where = 'requested'; state.requested = { phone: '' }; save(); },
+      onBack: function () { state.request = false; save(); renderFlow(); focusTitle('h3'); },
+    }));
   }
   function renderRequested() {
     where = 'requested';
     flow.append(h('div', { class: 'mt-done' },
-      h('h3', { text: 'ההודעה אצלי.' }),
-      h('p', { text: 'אחזור אלייך ל-' + state.requested.phone + ' כדי לקבוע שעה שנוחה לך.' })));
+      h('h3', { text: 'הבקשה אצלי.' }),
+      h('p', { text: 'אחזור אלייך כדי לקבוע שעה לשיחה. התשובות שלך כבר אצלי.' })));
   }
 
   function renderForm() {
@@ -438,7 +384,7 @@
     step('form');
     var err = h('p', { class: 'mt-err', role: 'alert', hidden: true });
     function field(name, label, type, auto, wide, ph) {
-      var input = type === 'textarea' ? h('textarea', { name: name, maxlength: '400', placeholder: ph || null }) : h('input', { name: name, type: type, autocomplete: auto, required: true, dir: type === 'text' ? null : 'ltr', maxlength: '100' });
+      var input = type === 'textarea' ? h('textarea', { name: name, maxlength: '400', placeholder: ph || null }) : h('input', { name: name, type: type, autocomplete: auto, required: true, dir: type === 'text' ? null : 'ltr', maxlength: '100', inputmode: type === 'tel' ? 'tel' : type === 'email' ? 'email' : null });
       return h('label', { class: 'mt-field' + (wide ? ' is-wide' : '') }, h('span', { text: label }), input, h('em', { hidden: true }));
     }
     var form = h('form', { class: 'mt-form', novalidate: true },
@@ -457,6 +403,7 @@
       err,
       h('button', { type: 'submit', class: 'mt-btn mt-submit', text: 'לקביעת השיחה' }));
     flow.append(h('div', { class: 'mt-step-top' }, h('span', null, h('b', { text: 'פרטים לשיחה' })), h('span', { text: 'נשלחים רק אליי' })), form);
+    if (window.rememberContact) window.rememberContact(form);
 
     form.addEventListener('submit', function (e) {
       e.preventDefault();
@@ -498,6 +445,7 @@
       send.then(function (j) {
         if (j && j.ok) {
           state.booked = { start: j.start || state.slot, email: email, phone: phone, name: name };
+          if (window.keepContact) window.keepContact({ name: name, phone: phone, email: email });
           save();
           step('booked-' + ref);
           ga('generate_lead', { lead_source: 'meet' });
