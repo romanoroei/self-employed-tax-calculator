@@ -339,7 +339,7 @@ function start() {
     const fmt = (iso, o) => new Intl.DateTimeFormat('he-IL', { timeZone: TZ, ...o }).format(new Date(iso));
     const timeOf = (iso) => fmt(iso, { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
     const whenText = (iso) => `${fmt(iso, { weekday: 'long' })} ${fmt(iso, { day: 'numeric', month: 'numeric' })} בשעה ${timeOf(iso)}`;
-    const st = { slots: null, day: null, more: false, slot: null, booked: null };
+    const st = { slots: null, day: null, more: false, slot: null, booked: null, request: false };
 
     const formTile = buildForm(res);
     formTile.hidden = true;
@@ -406,7 +406,19 @@ function start() {
         row, times,
         h('p', { class: 'hb-note', text: 'השעות הפנויות ביומן שלי, לפי שעון ישראל. שיחת טלפון של חצי שעה.' }),
         h('p', { class: 'hb-nofit' }, 'לא מצאתם שעה? ',
-          h('button', { type: 'button', class: 'hb-link', onclick: () => { count('fc:nofit'); openForm(true); } }, 'כתבו לי ונתאם אישית')));
+          h('button', { type: 'button', class: 'hb-link', onclick: () => { count('fc:nofit'); if (!window.bookingRequest) { openForm(true); return; } st.request = true; paint(); focusIn('.br-title'); } }, 'כתבו לי ונתאם אישית')));
+    }
+
+    // "no time fits": the short form of js/booking-request.js inside the card; Roei gets the questionnaire's answers (Roei, 5.12)
+    function request() {
+      const utm = {};
+      ['utm_source', 'utm_medium', 'utm_campaign'].forEach((k) => { if (source[k]) utm[k] = source[k]; });
+      return window.bookingRequest({
+        voice: 'pl', real: REAL, title: 'h4',
+        payload: () => ({ form: 'check', sessionId: state.sessionId, answers: state.history.map((x) => ({ q: x.q, o: x.o })), ...utm }),
+        count: (label) => { count('fc:' + label); if (label === 'request-sent' && live && window.dataLayer) (function () { window.dataLayer.push(arguments); })('event', 'generate_lead', { lead_source: 'check_request' }); },
+        onBack: () => { st.request = false; paint(); focusIn('.hb-title'); },
+      });
     }
 
     function details() {
@@ -428,6 +440,7 @@ function start() {
         h('label', { class: 'coupon-consent' }, h('input', { type: 'checkbox', name: 'marketing' }), h('span', { text: CONSENT.marketing })),
         h('div', { class: 'fc-hp', 'aria-hidden': 'true' }, h('label', {}, 'אתר', h('input', { name: 'website', tabindex: '-1', autocomplete: 'off' }))),
         err, submit);
+      if (window.rememberContact) window.rememberContact(f);
       f.addEventListener('submit', (e) => {
         e.preventDefault();
         if (submit.disabled) return;
@@ -453,6 +466,7 @@ function start() {
         send.then((j) => {
           if (j && j.ok) {
             st.booked = { start: j.start || st.slot, phone, email, preview: !!j.preview };
+            if (window.keepContact) window.keepContact({ name, phone, email });
             count(`fc:booked-${ref}`);
             if (live && window.dataLayer) (function () { window.dataLayer.push(arguments); })('event', 'generate_lead', { lead_source: 'check_booking' });
             session.set(SENT, state.sessionId);
@@ -508,7 +522,8 @@ function start() {
       st.slot = keep.slot || st.slots[0];
       const b = measure(details);
       Object.assign(st, keep);
-      calHeight = Math.max(a, b);
+      const c = window.bookingRequest ? measure(request) : 0;
+      calHeight = Math.max(a, b, c);
       stage.style.minHeight = calHeight + 'px';
     }
 
@@ -527,7 +542,7 @@ function start() {
         back.hidden = true;
         return;
       }
-      stage.replaceChildren(st.slot ? details() : picker());
+      stage.replaceChildren(st.request && window.bookingRequest ? request() : st.slot ? details() : picker());
     }
     paint();
     let resizeTimer = 0;

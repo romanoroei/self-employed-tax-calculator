@@ -18,6 +18,10 @@
 // questionnaire, which are replayed here with the questionnaire's own engine (business-site/js/fcheck/engine.mjs), so
 // the e-mail, the invite and the reminder carry the questions and answers as the visitor saw them, plus the internal
 // analysis (track, grade, points to clarify). The source is always ref=check, with the UTM tags of the link it came from.
+// "No time fits" (Roei, 5.12, the same on all four pages): POST with request:true and no slot. The visitor leaves a name,
+// a phone and when it suits them to be called back; Roei gets the designed lead e-mail with everything they already
+// answered and a clear line that no time in his calendar suited them and he should call back to set one personally,
+// plus a row to Sheets. Nothing is booked and the client gets no e-mail.
 // Nothing personal is logged or kept here; KV holds the booked start times and hashes for the rate and duplicate checks.
 
 import { renderLead, deliver } from '../../shared/lead-mail.mjs';
@@ -97,6 +101,8 @@ const KIND = {
   check: { page: '/check', kicker: 'שיחה שנקבעה מהשאלון באתר (/check)', sheets: 'שאלון האתר /check – שיחה נקבעה', title: 'שיחת התאמה (שאלון)', short: 'שיחה מהשאלון', organizer: 'שאלון האתר', from: 'נקבע מהשאלון romanoinvest.co.il/check', you: 'אליכם', summary: 'ניתוח פנימי (לא הוצג ללקוח)' },
   compass: { page: '/compass', kicker: 'שיחה שנקבעה מהמצפן הפיננסי (/compass)', sheets: 'המצפן הפיננסי – שיחה נקבעה', title: 'שיחת התאמה (מצפן)', short: 'שיחה מהמצפן', organizer: 'המצפן הפיננסי', from: 'נקבע מהמצפן romanoinvest.co.il/compass', you: 'אליכם', summary: 'סיכום המצפן (דיווח עצמי)' },
 };
+// when it suits the visitor to be called back, for "no time fits"
+export const CALLBACK = { morning: 'בבוקר (9:00 עד 12:00)', noon: 'בצהריים (12:00 עד 15:00)', afternoon: 'אחר הצהריים (15:00 עד 18:00)', evening: 'בערב (אחרי 18:00)', any: 'לא משנה, כל שעה' };
 const kind = (b) => KIND[['compass', 'home', 'check'].includes(b.form) ? b.form : 'meet'];
 const plural = (b) => ['compass', 'home', 'check'].includes(b.form);
 const summaryTitle = (b) => kind(b).summary || 'סיכום';
@@ -137,18 +143,28 @@ export function cleanSlot(v, now = Date.now()) {
   return new Date(t).toISOString();
 }
 
+// a booking, or with request:true a "no time fits" request (no slot, no e-mail needed, when to call back)
 export function buildBooking(body, now = Date.now()) {
+  const request = body && body.request === true;
+  const b = buildCore(body, now, request);
+  if (b.error || !request) return b;
+  const callback = line(body.callback, 20);
+  if (!Object.hasOwn(CALLBACK, callback)) return { error: 'callback' };
+  return { ...b, start: null, request: true, callback: CALLBACK[callback] };
+}
+
+function buildCore(body, now, request) {
   const check = checkFields(body.contact);
   const errors = check.ok ? [] : Object.keys(check.errors);
-  if (!check.clean.email) errors.push('email'); // the confirmation and the reminders go by e-mail
+  if (!request && !check.clean.email) errors.push('email'); // the confirmation and the reminders go by e-mail
   if (errors.length) return { error: 'contact', fields: [...new Set(errors)] };
   if (body.consent !== true) return { error: 'consent' };
   const compass = body.form === 'compass';
   const home = body.form === 'home';
   const checkForm = body.form === 'check';
-  if (!compass && !home && !checkForm && body.quiet !== true) return { error: 'quiet' };
-  const start = cleanSlot(body.slot, now);
-  if (!start) return { error: 'slot' };
+  if (!request && !compass && !home && !checkForm && body.quiet !== true) return { error: 'quiet' };
+  const start = request ? null : cleanSlot(body.slot, now);
+  if (!request && !start) return { error: 'slot' };
   if (checkForm) {
     // the questionnaire's answers, replayed with its own engine: only a finished questionnaire books
     const state = fromAnswers(line(body.sessionId, 40), body.answers, { flow: 'site' });
@@ -219,6 +235,29 @@ export function buildMail(b, when) {
   });
 }
 
+// "no time fits": Roei's e-mail says it first, then when to call back and everything the visitor already answered
+const WHO = { meet: { who: 'הלקוחה', did: 'לא הצליחה למצוא', her: 'לה', to: 'אליה', filled: 'מה שמילאה' }, other: { who: 'הלקוח', did: 'לא הצליח למצוא', her: 'לו', to: 'אליו', filled: 'מה שמילא' } };
+const who = (b) => WHO[plural(b) ? 'other' : 'meet'];
+export const REQUEST_LINE = (b) => { const w = who(b); return `${w.who} ${w.did} ביומן שלך מועד שמתאים ${w.her}. צריך לחזור ${w.to} לתיאום שיחה אישי.`; };
+export function buildRequestMail(b) {
+  const w = who(b);
+  const todo = [{ q: '', a: REQUEST_LINE(b) }, { q: 'מתי נוח שתחזור', a: b.callback }];
+  if (b.note) todo.push({ q: 'הערה', a: b.note });
+  const rows = b.answers.map((x) => ({ q: x.q, a: x.a }));
+  const src = Object.entries(b.source).map(([k, v]) => `${k}=${v}`).join(' · ');
+  rows.push({ q: 'מקור הגעה', a: src || 'ישיר' });
+  if (b.sessionId) rows.push({ q: 'מזהה שאלון', a: b.sessionId });
+  const sections = [{ title: 'לחזור לתיאום אישי', rows: todo }, { title: `${w.filled} באתר`, rows }];
+  if (b.summary) sections.push({ title: summaryTitle(b), rows: [{ q: '', a: b.summary }] });
+  return renderLead({
+    subject: `לחזור לתיאום שיחה – ${b.contact.name} (לא נמצא מועד ביומן)`,
+    kicker: kind(b).kicker.replace('שיחה שנקבעה', 'לא נמצא מועד ביומן, בקשה לתיאום אישי'),
+    name: b.contact.name, phone: b.contact.phone, email: b.contact.email,
+    sections,
+  });
+}
+export const requestSource = (b) => kind(b).sheets.replace('שיחה נקבעה', 'לא מצא שעה ביומן, לחזור לתיאום');
+
 export function hebrewWhen(iso) {
   const d = new Date(iso);
   const f = new Intl.DateTimeFormat('he-IL', { timeZone: 'Asia/Jerusalem', weekday: 'long', day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false });
@@ -231,7 +270,7 @@ async function sendSheets(env, b, when) {
     body.set('שם מלא', b.contact.name);
     body.set('טלפון', b.contact.phone);
     body.set('אימייל', b.contact.email);
-    body.set('מקור', kind(b).sheets);
+    body.set('מקור', b.request ? requestSource(b) : kind(b).sheets);
     body.set('מטרה', b.topic || b.answers.map((x) => x.a).join(', '));
     body.set('מועד שיחה', when);
     body.set('מקור הגעה', Object.entries(b.source).map(([k, v]) => `${k}=${v}`).join(' '));
@@ -587,13 +626,14 @@ export async function onRequestPost({ request, env }, fetcher = fetch) {
   const allowed = env.MEET_ALLOWED_ORIGINS ? env.MEET_ALLOWED_ORIGINS.split(',').map((s) => s.trim()) : ORIGINS;
   if (!allowed.includes(request.headers.get('Origin') || '')) return json(403, { ok: false, error: 'origin' });
   if (!(request.headers.get('Content-Type') || '').includes('application/json')) return json(415, { ok: false, error: 'type' });
-  if (!configured(env)) return json(503, { ok: false, error: 'off' });
   const raw = await request.text();
   if (raw.length > MAX_BODY) return json(413, { ok: false, error: 'size' });
   let body;
   try { body = JSON.parse(raw); } catch (e) { return json(400, { ok: false, error: 'json' }); }
   if (!body || typeof body !== 'object') return json(400, { ok: false, error: 'json' });
   if (body.website) return json(200, { ok: true });
+  if (body.request === true) return onRequest(request, env, body, fetcher); // needs no calendar
+  if (!configured(env)) return json(503, { ok: false, error: 'off' });
 
   const db = store(env);
   const ip = request.headers.get('CF-Connecting-IP') || 'unknown';
@@ -638,4 +678,32 @@ export async function onRequestPost({ request, env }, fetcher = fetch) {
   if (!confirmed) console.error('booking: confirmation not sent', results[0].reason && results[0].reason.message);
   if (results[mails.length].status !== 'fulfilled') console.error('booking: invite to Roei not sent');
   return json(200, { ok: true, start: b.start, mailed: confirmed });
+}
+
+// "no time fits": the request goes to Roei (the lead e-mail; through Resend when that fails) and to Sheets
+async function onRequest(request, env, body, fetcher) {
+  const db = store(env);
+  const ip = request.headers.get('CF-Connecting-IP') || 'unknown';
+  const rateKey = 'mt:rl:' + await sha(ip + '|' + new Date().toISOString().slice(0, 13));
+  const tries = parseInt((await db.get(rateKey)) || '0', 10);
+  if (tries >= RATE_MAX) return json(429, { ok: false, error: 'rate' });
+  await db.put(rateKey, String(tries + 1), HOUR);
+
+  const b = buildBooking(body);
+  if (b.error) return json(400, { ok: false, error: b.error, ...(b.fields ? { fields: b.fields } : {}) });
+  const dupKey = 'mt:rq:' + await sha(b.form + '|' + b.contact.phone.replace(/\D/g, ''));
+  if (await db.get(dupKey)) return json(200, { ok: true, duplicate: true });
+
+  const msg = buildRequestMail(b);
+  const [via] = await Promise.all([deliver(env, msg, kind(b).page), sendSheets(env, b, `לתאם אישית, נוח: ${b.callback}`)]);
+  let sent = !!via;
+  if (!sent && env.RESEND_API_KEY) {
+    try {
+      await resend(env, { key: 'rq-' + dupKey.slice(6), to: env.MEET_OWNER || OWNER, replyTo: b.contact.email || undefined, subject: msg.subject, html: msg.html }, fetcher);
+      sent = true;
+    } catch (e) { console.error('booking: request not sent'); }
+  }
+  if (!sent) return json(502, { ok: false, error: 'delivery' });
+  await db.put(dupKey, '1', HOUR);
+  return json(200, { ok: true, requested: true });
 }
