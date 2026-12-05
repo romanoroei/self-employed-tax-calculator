@@ -504,7 +504,8 @@
     var t = document.getElementById(a.getAttribute('href').slice(1));
     if (!t || !root.contains(t)) return;
     e.preventDefault();
-    go(t);
+    // "קובעים שיחה" lands on the questionnaire itself, not on the section title above it (Roei, 5.12)
+    go(t === book ? flow : t);
     if (a.hasAttribute('data-go')) step('go');
   });
 
