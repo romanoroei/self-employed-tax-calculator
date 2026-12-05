@@ -421,7 +421,7 @@ function start() {
       return window.bookingRequest({
         voice: 'pl', real: REAL, title: 'h4',
         payload: () => ({ form: 'check', sessionId: state.sessionId, answers: state.history.map((x) => ({ q: x.q, o: x.o })), ...utm }),
-        count: (label) => { count('fc:' + label); if (label === 'request-sent') { const sb = screens.result.querySelector('.fc-steps'); if (sb) sb.hidden = false; } if (label === 'request-sent' && live && window.dataLayer) (function () { window.dataLayer.push(arguments); })('event', 'generate_lead', { lead_source: 'check_request' }); },
+        count: (label) => { count('fc:' + label); if (label === 'request-sent') { st.sent = true; stage.style.minHeight = ''; const sb = screens.result.querySelector('.fc-steps'); if (sb) sb.hidden = false; } if (label === 'request-sent' && live && window.dataLayer) (function () { window.dataLayer.push(arguments); })('event', 'generate_lead', { lead_source: 'check_request' }); },
         onBack: () => { st.request = false; paint(); focusIn('.hb-title'); },
       });
     }
@@ -521,7 +521,7 @@ function start() {
       return v;
     }
     function fixHeight() {
-      if (!tile.isConnected || !Array.isArray(st.slots) || !st.slots.length) return;
+      if (!tile.isConnected || !Array.isArray(st.slots) || !st.slots.length || st.booked || st.sent) return;
       stage.style.minHeight = '';
       const keep = { slot: st.slot, more: st.more, day: st.day };
       st.more = true;
@@ -535,7 +535,7 @@ function start() {
     }
 
     function paint() {
-      if (st.booked) return stage.replaceChildren(done());
+      if (st.booked) { stage.style.minHeight = ''; return stage.replaceChildren(done()); } // the card closes up to the confirmation (Roei, 6.12)
       if (st.slots === null) {
         stage.replaceChildren(h('p', { class: 'hb-loading', text: 'פותח את היומן שלי…' }));
         loadSlots().then(() => { count(Array.isArray(st.slots) ? (st.slots.length ? 'fc:slots-ok' : 'fc:slots-empty') : 'fc:slots-' + st.slots); paint(); fixHeight(); });
