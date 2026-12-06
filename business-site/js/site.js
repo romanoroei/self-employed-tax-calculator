@@ -755,7 +755,9 @@ document.addEventListener('click', (e) => {
 
   if (CLIENT) {
     const say = document.querySelector('[data-say-booking]');
-    if (say) say.textContent = 'בוחרים שעה פנויה ביומן שלי ומשאירים פרטים. חצי שעה בטלפון, האישור והתזכורת מגיעים במייל.';
+    if (say) say.textContent = 'בוחרים שעה פנויה ביומן שלי והאישור והתזכורת מגיעים במייל.';
+    const call = document.querySelector('[data-say-call]');
+    if (call) call.hidden = true; // an existing client already has the number (Roei, 6.12)
     const title = document.getElementById('contact-title');
     if (title) title.textContent = 'קובעים שיחה';
     document.title = 'קובעים שיחה עם רועי רומנו';
