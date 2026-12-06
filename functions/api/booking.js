@@ -108,12 +108,15 @@ const KIND = {
   check: { page: '/check', kicker: 'שיחה שנקבעה מהשאלון באתר (/check)', sheets: 'שאלון האתר /check – שיחה נקבעה', title: 'שיחת התאמה (שאלון)', short: 'שיחה מהשאלון', organizer: 'שאלון האתר', from: 'נקבע מהשאלון romanoinvest.co.il/check', you: 'אליכם', summary: 'ניתוח פנימי (לא הוצג ללקוח)' },
   // the link Roei sends a client on WhatsApp (/book, 6.12): the home booking with ref=wa, told apart in the e-mails and Sheets
   wa: { page: '/book', kicker: 'שיחה שנקבעה מהקישור בוואטסאפ (/book)', sheets: 'קישור וואטסאפ /book – שיחה נקבעה', title: 'שיחת התאמה (וואטסאפ)', short: 'שיחה מקישור וואטסאפ', organizer: 'קישור הוואטסאפ', from: 'נקבע מהקישור romanoinvest.co.il/book', you: 'אליכם' },
+  // the link Roei sends an existing client (/book?client=1, 6.12): no questions, only the calendar and the contact details
+  client: { page: '/book', kicker: 'שיחה שקבע לקוח קיים (קישור ללקוחות)', sheets: 'לקוח קיים, קישור /book – שיחה נקבעה', title: 'שיחה עם לקוח קיים', short: 'שיחה עם לקוח קיים', organizer: 'קישור ללקוחות', from: 'נקבע מהקישור ללקוחות קיימים romanoinvest.co.il/book?client=1', you: 'אליכם' },
   compass: { page: '/compass', kicker: 'שיחה שנקבעה מהמצפן הפיננסי (/compass)', sheets: 'המצפן הפיננסי – שיחה נקבעה', title: 'שיחת התאמה (מצפן)', short: 'שיחה מהמצפן', organizer: 'המצפן הפיננסי', from: 'נקבע מהמצפן romanoinvest.co.il/compass', you: 'אליכם', summary: 'סיכום המצפן (דיווח עצמי)' },
 };
 // when it suits the visitor to be called back, for "no time fits"
 export const CALLBACK = { morning: 'בבוקר (9:00 עד 12:00)', noon: 'בצהריים (12:00 עד 15:00)', afternoon: 'אחר הצהריים (15:00 עד 18:00)', evening: 'בערב (אחרי 18:00)', any: 'לא משנה, כל שעה' };
 const viaWa = (b) => b.form === 'home' && !!b.source && b.source.ref === 'wa';
-const kind = (b) => KIND[viaWa(b) ? 'wa' : ['compass', 'home', 'check'].includes(b.form) ? b.form : 'meet'];
+const forClient = (b) => b.form === 'home' && !!b.source && b.source.ref === 'client';
+const kind = (b) => KIND[forClient(b) ? 'client' : viaWa(b) ? 'wa' : ['compass', 'home', 'check'].includes(b.form) ? b.form : 'meet'];
 const plural = (b) => ['compass', 'home', 'check'].includes(b.form);
 const summaryTitle = (b) => kind(b).summary || 'סיכום';
 
@@ -219,10 +222,13 @@ function buildCore(body, now, request) {
     const v = line(given[key], 20);
     if (Object.hasOwn(def.a, v)) answers.push({ key, value: v, q: def.q, a: def.a[v] });
   }
-  if (!answers.some((x) => x.key === 'need')) return { error: 'answers' };
+  // an existing client (ref=client) answers no questions; everyone else picks a topic
+  const existing = home && body.ref === 'client';
+  if (existing) answers.length = 0;
+  else if (!answers.some((x) => x.key === 'need')) return { error: 'answers' };
   const note = line(body.note, 400);
-  // the home booking is always ref=home, or ref=wa from the WhatsApp link page /book
-  const source = home ? { ref: body.ref === 'wa' ? 'wa' : 'home' } : {};
+  // the home booking is always ref=home, or ref=wa / ref=client from the links Roei sends (/book, /book?client=1)
+  const source = home ? { ref: existing ? 'client' : body.ref === 'wa' ? 'wa' : 'home' } : {};
   for (const k of [...(home ? [] : ['ref']), 'utm_source', 'utm_medium', 'utm_campaign']) {
     const v = line(body[k], 60).replace(/[^A-Za-z0-9_.\-]/g, '');
     if (v) source[k] = v;
@@ -420,9 +426,9 @@ function compassMails(b, w, first, phone, moved) {
         box(w),
         moved ? `המועד הקודם בוטל. זה המועד החדש, והוא כבר ביומן שלי.` : null,
         `אני מתקשר אליכם למספר <b dir="ltr">${phone}</b>, מהמספר <b dir="ltr">${PHONE}</b>.`,
-        b.form === 'home' || b.form === 'check' ? `התשובות שלכם כבר אצלי, כך שנתחיל ישר מהנושא שבחרתם.` : `סיכום התשובות שלכם במצפן כבר אצלי, כך שנתחיל ישר מהנושאים שעלו.`,
+        forClient(b) ? null : b.form === 'home' || b.form === 'check' ? `התשובות שלכם כבר אצלי, כך שנתחיל ישר מהנושא שבחרתם.` : `סיכום התשובות שלכם במצפן כבר אצלי, כך שנתחיל ישר מהנושאים שעלו.`,
         `<b>חצי שעה שקטה.</b> השיחה שווה הרבה יותר כשלא נוהגים ולא באמצע סידורים. שריינו לעצמכם את חצי השעה, במקום שקט.`,
-        `מה כדאי להכין: הדוח השנתי האחרון מהפנסיה ומקרן ההשתלמות, אם הוא זמין. אם לא, מספיק לדעת איפה יש לכם חסכונות.`,
+        forClient(b) ? null : `מה כדאי להכין: הדוח השנתי האחרון מהפנסיה ומקרן ההשתלמות, אם הוא זמין. אם לא, מספיק לדעת איפה יש לכם חסכונות.`,
         manageLinks(b, 'צריכים להזיז או לבטל?') || `צריכים להזיז? השיבו למייל הזה או כתבו לי בוואטסאפ, ונקבע מועד אחר.`,
       ].filter(Boolean)),
     },
@@ -578,6 +584,7 @@ export function cancelInvite(b, from, owner, now = Date.now()) {
 const REBOOK = { meet: '/meet', home: '/#contact', check: '/check', compass: '/compass' };
 export function rebookUrl(b) {
   const f = b.form || 'meet';
+  if (forClient(b)) return (b.site || SITE) + '/book?client=1';
   if (viaWa(b)) return (b.site || SITE) + '/book';
   if (f === 'meet' && b.source && b.source.ref) return `${b.site || SITE}/meet?ref=${encodeURIComponent(b.source.ref)}`;
   return (b.site || SITE) + REBOOK[f];

@@ -468,6 +468,7 @@ document.addEventListener('click', (e) => {
   const WHEN = { key: 'when', title: 'מתי רוצים לטפל בזה?', opts: [['now', 'כמה שיותר מוקדם'], ['soon', 'בחודשים הקרובים'], ['look', 'בודקים כיוון']] };
   const ALL_QS = [NEED, ...Object.values(DETAIL), STATUS, WHEN];
   const flow = () => {
+    if (CLIENT) return [];
     const n = st.answers.need;
     if (!n) return [NEED, DETAIL.cash, STATUS, WHEN]; // four steps until the topic is known
     return [NEED, DETAIL[n], ...(n === 'employer' || n === 'retire' ? [] : [STATUS]), WHEN];
@@ -492,8 +493,10 @@ document.addEventListener('click', (e) => {
   const timeOf = (iso) => fmt(iso, { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
   const whenText = (iso) => `${fmt(iso, { weekday: 'long' })} ${fmt(iso, { day: 'numeric', month: 'numeric' })} בשעה ${timeOf(iso)}`;
   // the same card on /book, the link Roei sends a client on WhatsApp (6.12): its own counters (wa:*) and ref=wa
-  const VIA = box.dataset.homeBooking === 'wa' ? 'wa' : 'home';
-  const REF = VIA === 'wa' ? { ref: 'wa' } : {};
+  // ?client=1 on /book (6.12): an existing client goes straight to the calendar, no questions (ref=client, client:*)
+  const VIA = box.dataset.homeBooking === 'wa' ? (params.get('client') === '1' ? 'client' : 'wa') : 'home';
+  const CLIENT = VIA === 'client';
+  const REF = VIA === 'home' ? {} : { ref: VIA };
   const count = (label) => countClick(VIA + ':' + label);
 
   const st = { q: 0, answers: {}, slots: null, day: null, more: false, slot: null, booked: null, started: false, request: false };
@@ -551,6 +554,7 @@ document.addEventListener('click', (e) => {
     const opt = NEED.opts.find(([v]) => v === st.answers.need);
     topicText.textContent = opt ? opt[1] : '';
     topic.classList.toggle('is-empty', !opt || (st.q === 0 && !st.booked));
+    topic.hidden = CLIENT;
   }
   const focusIn = (sel) => { const el = stage.querySelector(sel); if (el) { el.setAttribute('tabindex', '-1'); el.focus({ preventScroll: true }); } };
 
@@ -627,8 +631,8 @@ document.addEventListener('click', (e) => {
     paintTimes();
     return h('div', { class: 'hb-cal' },
       h('p', { class: 'hb-step' }, h('span', { text: 'בוחרים יום ושעה' }),
-        h('button', { type: 'button', class: 'hb-link', onclick: () => { st.q = flow().length - 1; paint(); focusIn('.hb-title'); } }, 'חזרה')),
-      h('h3', { class: 'hb-title', text: 'בחרו מועד לשיחת התאמה' }),
+        CLIENT ? null : h('button', { type: 'button', class: 'hb-link', onclick: () => { st.q = flow().length - 1; paint(); focusIn('.hb-title'); } }, 'חזרה')),
+      h('h3', { class: 'hb-title', text: CLIENT ? 'בחרו מועד לשיחה' : 'בחרו מועד לשיחת התאמה' }),
       row, times,
       h('p', { class: 'hb-note', text: 'השעות הפנויות ביומן שלי, לפי שעון ישראל.' }),
       h('p', { class: 'hb-nofit' }, 'לא מצאתם שעה? ',
@@ -749,7 +753,14 @@ document.addEventListener('click', (e) => {
     stage.replaceChildren(st.request && window.bookingRequest ? request() : st.slot ? details() : picker());
   }
 
-  if (VIA === 'wa') count('view');
+  if (CLIENT) {
+    const say = document.querySelector('[data-say-booking]');
+    if (say) say.textContent = 'בוחרים שעה פנויה ביומן שלי ומשאירים פרטים. חצי שעה בטלפון, האישור והתזכורת מגיעים במייל.';
+    const title = document.getElementById('contact-title');
+    if (title) title.textContent = 'קובעים שיחה';
+    document.title = 'קובעים שיחה עם רועי רומנו';
+  }
+  if (VIA !== 'home') count('view');
   show(true);
   paint();
   fixHeight();
