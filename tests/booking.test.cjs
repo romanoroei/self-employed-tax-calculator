@@ -230,6 +230,25 @@ test('the WhatsApp link page /book books as the home page with ref=wa, told apar
   assert.equal(m.requestSource(r), 'קישור וואטסאפ /book – לא מצא שעה ביומן, לחזור לתיאום');
 });
 
+test('an existing client (/book?client=1, ref=client) books with no questions, told apart in the e-mails and the rebook link', async () => {
+  const m = await load();
+  const now = Date.parse('2026-12-01T06:00:00Z');
+  const base = { form: 'home', ref: 'client', slot: '2026-12-03T08:00:00.000Z', contact: { name: 'דנה כהן', phone: '050-4444444', email: 'dana@example.com' }, answers: { need: 'cash' }, consent: true };
+  const b = m.buildBooking(base, now);
+  assert.equal(b.form, 'home');
+  assert.deepEqual(b.source, { ref: 'client' });
+  assert.deepEqual(b.answers, [], 'no questions for an existing client');
+  assert.equal(m.buildBooking({ ...base, ref: 'wa', answers: {} }, now).error, 'answers', 'everyone else still picks a topic');
+  const lead = m.buildMail(b, m.hebrewWhen(b.start));
+  assert(lead.html.includes('לקוח קיים') && lead.html.includes('ref=client'));
+  assert(m.invite(b, 'meet@romanoinvest.co.il', 'roeir@ar-fo.co.il').includes('לקוח קיים'));
+  const confirm = m.clientMails(b, now)[0].html;
+  assert(!confirm.includes('התשובות שלכם') && !confirm.includes('מה כדאי להכין'), 'no talk of answers or preparation');
+  assert(m.rebookUrl(b).endsWith('/book?client=1'));
+  const r = m.buildBooking({ ...base, request: true, callback: 'any', slot: undefined, answers: {} }, now);
+  assert.equal(m.requestSource(r), 'לקוח קיים, קישור /book – לא מצא שעה ביומן, לחזור לתיאום');
+});
+
 test('the home page books into the same calendar: its three questions, ref=home, plural wording, the newsletter consent', async () => {
   const m = await load();
   m._resetMemory(); m._resetFeed();
