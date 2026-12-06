@@ -798,6 +798,21 @@ html:not(.js) .panel + .panel { margin-top: 32px; }
   .hb-actions .button { width: 100%; }
 }
 @media (max-width: 380px) { .hb-opts-2 { grid-template-columns: minmax(0, 1fr); } }
+/* /booking: the client moves or cancels a booked call (js/booking-manage.js), the same card as the home booking */
+.bm { padding-block: clamp(28px, 6vw, 72px); }
+.bm-box { max-width: 680px; margin-inline: auto; background: var(--navy); color: var(--on-dark); }
+.bm-card { display: grid; align-content: start; }
+.bm-card .hb-title { font-size: var(--t-2); }
+.bm-card > p:not([class]) { margin: 0 0 6px; color: var(--on-dark-soft); }
+.bm-card .hb-chosen { margin-bottom: 8px; }
+.bm-card .hb-days { margin-top: 10px; }
+.bm-was s { color: var(--on-dark-soft); }
+.bm-card .hb-err { margin-top: 8px; }
+.bm-card .hb-actions { margin-top: 14px; }
+.bm-card .hb-note .link { color: var(--on-dark); }
+.bm-gold { font-weight: 700; color: var(--gold); }
+.bm-rebook { margin: 18px 0 0; color: var(--on-dark); font-weight: 700; }
+.bm-rebook + .hb-actions { margin-top: 8px; }
 
 .form-status.success { color: var(--gold); }
 .form-status.error { color: #F2B8B8; }

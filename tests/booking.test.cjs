@@ -336,3 +336,101 @@ test('"no time fits" on all four pages: a request without a slot, Roei gets ever
     assert.equal((await again.json()).duplicate, true, 'a double click sends once');
   } finally { globalThis.fetch = realFetch; }
 });
+
+test('the client moves or cancels through the personal link: the slot frees, the reminders are cancelled, Outlook updates', async () => {
+  const m = await load();
+  m._resetMemory(); m._resetFeed();
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = async () => new Response('{}');
+  try {
+    const sun = nextSunday10();
+    const at = (hh, plusDays = 0) => new Date(m.israelTime(sun.getUTCFullYear(), sun.getUTCMonth() + 1, sun.getUTCDate() + plusDays, hh * 60)).toISOString();
+    const slot = at(10);
+    const body = { form: 'home', slot, contact: { name: 'דנה כהן', phone: '050-8888888', email: 'dana@example.com' }, answers: { need: 'cash', amount: '300to600' }, consent: true };
+    const g = services();
+    let n = 0;
+    const ids = async (url, init) => { const r = await g(url, init); return String(url) === 'https://api.resend.com/emails' ? new Response(JSON.stringify({ id: 'm' + (++n) })) : r; };
+    ids.calls = g.calls;
+    let r = await m.onRequestPost({ request: req(body), env: ENV }, ids);
+    assert.equal(r.status, 200);
+    const confirm = g.calls.find((c) => c.body && c.body.to && c.body.to[0] === 'dana@example.com' && !c.body.scheduled_at);
+    const link = confirm.body.html.match(/href="(https:\/\/romanoinvest\.co\.il\/booking\?t=([A-Za-z0-9_-]+))&amp;do=move"/);
+    assert(link, 'the confirmation carries the personal link to move');
+    assert(confirm.body.html.includes('do=cancel') && confirm.body.html.includes('לבטל את השיחה'));
+    const reminders = g.calls.filter((c) => c.body && c.body.scheduled_at);
+    assert(reminders.every((c) => c.body.to[0] === 'roeir@ar-fo.co.il' || c.body.html.includes('/booking?t=')), 'the reminders carry it too');
+    const token = link[2];
+
+    // what the page sees
+    r = await m.onRequestGet({ request: new Request('https://romanoinvest.co.il/api/booking?t=' + token), env: ENV }, services());
+    let info = await r.json();
+    assert(info.ok && info.start === slot && info.form === 'home' && info.plural && info.first === 'דנה' && info.open && !info.phone && !info.email);
+    r = await m.onRequestGet({ request: new Request('https://romanoinvest.co.il/api/booking?t=AAAAAAAAAAAAAAAAAAAAAAAA'), env: ENV }, services());
+    assert.equal(r.status, 404);
+
+    // move to 11:00 the next day
+    const next = at(11, 1);
+    const mv = services();
+    r = await m.onRequestPost({ request: req({ manage: token, action: 'move', slot: next }), env: ENV }, mv);
+    assert.equal(r.status, 200);
+    assert.equal((await r.json()).start, next);
+    const cancelled = mv.calls.filter((c) => /\/emails\/m\d+\/cancel$/.test(c.url)).map((c) => c.url.match(/m\d+/)[0]);
+    assert.equal(cancelled.length, 3, 'the two client reminders and Roei\'s reminder of the old time are cancelled');
+    const sent = mv.calls.filter((c) => c.url === 'https://api.resend.com/emails');
+    const newConfirm = sent.find((c) => c.body.to[0] === 'dana@example.com' && !c.body.scheduled_at);
+    assert(newConfirm.body.subject.includes('הוזזה') && newConfirm.body.html.includes('המועד הקודם בוטל'));
+    const inv = sent.find((c) => c.body.to[0] === 'roeir@ar-fo.co.il' && c.body.attachments);
+    const invIcs = Buffer.from(inv.body.attachments[0].content, 'base64').toString('utf8').replace(/\r\n /g, '');
+    assert(invIcs.includes('METHOD:REQUEST') && invIcs.includes('SEQUENCE:1') && invIcs.includes('UID:meet-' + Date.parse(slot)), 'the same event, a higher sequence');
+    assert(inv.body.subject.startsWith('הוזזה') && inv.body.html.includes('המועד הקודם'));
+    assert(new Set(sent.map((c) => c.headers['Idempotency-Key'])).size === sent.length && !sent.some((c) => g.calls.some((o) => o.headers['Idempotency-Key'] === c.headers['Idempotency-Key'])), 'new idempotency keys');
+    r = await m.onRequestGet({ env: ENV }, services());
+    const open = (await r.json()).slots;
+    assert(open.includes(slot) && !open.includes(next), 'the old time is free again, the new one taken');
+
+    // a taken or a bad slot
+    r = await m.onRequestPost({ request: req({ manage: token, action: 'move', slot: next }), env: ENV }, services());
+    assert.equal((await r.json()).error, 'slot', 'the same time');
+    m._resetFeed();
+    r = await m.onRequestPost({ request: req({ manage: token, action: 'move', slot: at(12, 1) }), env: ENV }, services([[at(12, 1), at(13, 1)]]));
+    assert.equal((await r.json()).error, 'taken');
+    m._resetFeed();
+
+    // cancel
+    const cx = services();
+    r = await m.onRequestPost({ request: req({ manage: token, action: 'cancel' }), env: ENV }, cx);
+    assert.equal((await r.json()).status, 'cancelled');
+    assert.equal(cx.calls.filter((c) => c.url.endsWith('/cancel')).length, 3, 'the reminders of the new time are cancelled');
+    const toRoei = cx.calls.find((c) => c.body && c.body.to && c.body.to[0] === 'roeir@ar-fo.co.il');
+    const cancelIcs = Buffer.from(toRoei.body.attachments[0].content, 'base64').toString('utf8').replace(/\r\n /g, '');
+    assert(cancelIcs.includes('METHOD:CANCEL') && cancelIcs.includes('STATUS:CANCELLED') && cancelIcs.includes('SEQUENCE:2') && cancelIcs.includes('UID:meet-' + Date.parse(slot)));
+    assert(toRoei.body.subject.startsWith('בוטלה'));
+    const toClient = cx.calls.find((c) => c.body && c.body.to && c.body.to[0] === 'dana@example.com');
+    assert(toClient.body.subject.includes('בוטלה') && toClient.body.html.includes('https://romanoinvest.co.il/#contact') && toClient.body.attachments[0].content_type.includes('method=CANCEL'));
+    r = await m.onRequestGet({ env: ENV }, services());
+    assert((await r.json()).slots.includes(next), 'the slot is free again');
+    r = await m.onRequestGet({ request: new Request('https://romanoinvest.co.il/api/booking?t=' + token), env: ENV }, services());
+    info = await r.json();
+    assert(info.status === 'cancelled' && !info.open);
+    r = await m.onRequestPost({ request: req({ manage: token, action: 'cancel' }), env: ENV }, services());
+    assert.equal((await r.json()).error, 'cancelled', 'once');
+    // the same phone may book again
+    r = await m.onRequestPost({ request: req({ ...body, slot: at(15) }), env: ENV }, services());
+    const again = await r.json();
+    assert(again.ok && !again.duplicate);
+    // another site may not use a link
+    r = await m.onRequestPost({ request: req({ manage: token, action: 'cancel' }, 'https://evil.example'), env: ENV }, services());
+    assert.equal(r.status, 403);
+  } finally { globalThis.fetch = realFetch; }
+});
+
+test('/meet: the links and the cancellation speak to a woman and send her back to her page', async () => {
+  const m = await load();
+  const now = Date.parse('2026-12-01T06:00:00Z');
+  const b = { start: '2026-12-03T08:00:00.000Z', token: 'abcdefghijklmnopqrstuvwx', source: { ref: 'partner01' }, contact: { name: 'דנה כהן', phone: '050-1234567', email: 'd@e.co' }, answers: [] };
+  const mails = m.clientMails(b, now);
+  assert(mails[0].html.includes('צריכה להזיז או לבטל?') && mails.every((x) => x.html.includes('booking?t=abcdefghijklmnopqrstuvwx')));
+  const c = m.clientCancelMail(b);
+  assert(c.html.includes('רוצה לקבוע') && c.html.includes('https://romanoinvest.co.il/meet?ref=partner01'));
+  assert(!m.clientMails({ ...b, token: undefined }, now)[0].html.includes('booking?t='), 'a call booked before the links keeps the old line');
+});
