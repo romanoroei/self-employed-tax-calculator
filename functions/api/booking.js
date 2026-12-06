@@ -22,7 +22,14 @@
 // a phone and when it suits them to be called back; Roei gets the designed lead e-mail with everything they already
 // answered and a clear line that no time in his calendar suited them and he should call back to set one personally,
 // plus a row to Sheets. Nothing is booked and the client gets no e-mail.
-// Nothing personal is logged or kept here; KV holds the booked start times and hashes for the rate and duplicate checks.
+// The client moves or cancels on their own (Roei, 6.12, all four pages): the confirmation and the reminders carry a
+// personal link, /booking?t=<random token> (business-site/booking.html). GET ?t= says what the page shows; POST
+// {manage, action:'move', slot} frees the old slot, books the new one, cancels the scheduled reminders and sends them
+// again for the new time, and sends Roei the updated invite (same UID, a higher SEQUENCE, so Outlook moves the event);
+// {manage, action:'cancel'} frees the slot, cancels the reminders (theirs and Roei's), sends the client a cancellation
+// (with a calendar CANCEL) and Roei a METHOD:CANCEL for Outlook. Both counted (booking:move-<form>, booking:cancel-<form>).
+// Nothing personal is logged. KV holds the booked start times, hashes for the rate and duplicate checks, and each call
+// (what the e-mails and the invite need, under the hash of its token) until two days after its time.
 
 import { renderLead, deliver } from '../../shared/lead-mail.mjs';
 import { checkFields } from './contact.js';
@@ -130,6 +137,10 @@ function store(env) {
     async put(key, value, ttl) {
       if (kv) { try { await kv.put(key, value, { expirationTtl: Math.max(60, ttl) }); } catch (e) { /* the checks are best effort */ } return; }
       memory.set(key, { value, until: Date.now() + ttl * 1000 });
+    },
+    async del(key) {
+      if (kv) { try { await kv.delete(key); } catch (e) { /* expires anyway */ } return; }
+      memory.delete(key);
     },
   };
 }
@@ -389,20 +400,27 @@ function mailHtml(title, paras) {
 }
 const box = (w) => `<span style="display:block;padding:14px 16px;background:#F1F1EE;border-right:4px solid #C9B772;font-size:18px;font-weight:bold;">${esc(w.weekday)} ${esc(w.date)} · ${esc(w.time)}<br><span style="font-size:14px;font-weight:normal;">שיחת טלפון, 30 דקות</span></span>`;
 
+// the client's own link to move or cancel the call (Roei, 6.12): /booking?t=<token>, the token is kept only as a hash
+const SITE = 'https://romanoinvest.co.il';
+export const manageUrl = (b, act) => `${b.site || SITE}/booking?t=${encodeURIComponent(b.token)}${act ? '&do=' + act : ''}`;
+const btn = (href, label, solid) => `<a href="${esc(href)}" style="display:inline-block;margin:6px 0 0 8px;padding:11px 20px;font-size:15px;font-weight:bold;text-decoration:none;${solid ? 'background:#0C2134;color:#F1F1EE;border:2px solid #0C2134;' : 'background:#ffffff;color:#0C2134;border:2px solid #0C2134;'}">${label}</a>`;
+export const manageLinks = (b, lead) => (b.token ? `${lead}<br>${btn(manageUrl(b, 'move'), 'לשנות מועד', true)}${btn(manageUrl(b, 'cancel'), 'לבטל את השיחה')}` : null);
+
 // the compass speaks to its visitors in the plural; the same three e-mails, in its wording
-function compassMails(b, w, first, phone) {
+function compassMails(b, w, first, phone, moved) {
   return {
     confirm: {
       subject: `השיחה עם רועי רומנו נקבעה: ${w.weekday} ${w.date} ב-${w.time}`,
-      html: mailHtml('השיחה שלנו נקבעה', [
+      html: mailHtml(moved ? 'השיחה שלנו הוזזה' : 'השיחה שלנו נקבעה', [
         `שלום ${first},`,
         box(w),
+        moved ? `המועד הקודם בוטל. זה המועד החדש, והוא כבר ביומן שלי.` : null,
         `אני מתקשר אליכם למספר <b dir="ltr">${phone}</b>, מהמספר <b dir="ltr">${PHONE}</b>.`,
         b.form === 'home' || b.form === 'check' ? `התשובות שלכם כבר אצלי, כך שנתחיל ישר מהנושא שבחרתם.` : `סיכום התשובות שלכם במצפן כבר אצלי, כך שנתחיל ישר מהנושאים שעלו.`,
         `<b>חצי שעה שקטה.</b> השיחה שווה הרבה יותר כשלא נוהגים ולא באמצע סידורים. שריינו לעצמכם את חצי השעה, במקום שקט.`,
         `מה כדאי להכין: הדוח השנתי האחרון מהפנסיה ומקרן ההשתלמות, אם הוא זמין. אם לא, מספיק לדעת איפה יש לכם חסכונות.`,
-        `צריכים להזיז? השיבו למייל הזה או כתבו לי בוואטסאפ, ונקבע מועד אחר.`,
-      ]),
+        manageLinks(b, 'צריכים להזיז או לבטל?') || `צריכים להזיז? השיבו למייל הזה או כתבו לי בוואטסאפ, ונקבע מועד אחר.`,
+      ].filter(Boolean)),
     },
     eve: {
       subject: `מחר ב-${w.time}: השיחה עם רועי`,
@@ -410,7 +428,7 @@ function compassMails(b, w, first, phone) {
         `שלום ${first},`,
         `מחר, ${esc(w.weekday)} ${esc(w.date)}, ב-${esc(w.time)} אני מתקשר אליכם.`,
         `בקשה אחת: פנו לעצמכם את חצי השעה הזו. לא מהאוטו ולא בין סידורים. שיחה ממוקדת של חצי שעה עושה יותר מכל שיחה חטופה.`,
-        `אם משהו השתנה, השיבו למייל הזה ונקבע מועד אחר.`,
+        manageLinks(b, 'משהו השתנה?') || `אם משהו השתנה, השיבו למייל הזה ונקבע מועד אחר.`,
       ]),
     },
     soon: {
@@ -419,15 +437,17 @@ function compassMails(b, w, first, phone) {
         `שלום ${first},`,
         `היום ב-${esc(w.time)} אני מתקשר אליכם מהמספר <b dir="ltr">${PHONE}</b>.`,
         `חצי שעה שקטה, ומתחילים.`,
-      ]),
+        manageLinks(b, 'לא מסתדר?'),
+      ].filter(Boolean)),
     },
   };
 }
 
-export function clientMails(b, now = Date.now()) {
+export function clientMails(b, now = Date.now(), moved = false) {
   const w = whenParts(b.start);
   if (plural(b)) {
-    const c = compassMails(b, w, esc(b.contact.name.split(' ')[0]), esc(b.contact.phone));
+    const c = compassMails(b, w, esc(b.contact.name.split(' ')[0]), esc(b.contact.phone), moved);
+    if (moved) c.confirm.subject = c.confirm.subject.replace('נקבעה', 'הוזזה');
     const start = Date.parse(b.start);
     const p = zoneParts(start);
     const eve = israelTime(p.y, p.m, p.d - 1, 18 * 60);
@@ -440,15 +460,16 @@ export function clientMails(b, now = Date.now()) {
   const phone = esc(b.contact.phone);
   const start = Date.parse(b.start);
   const mails = [{
-    subject: `השיחה עם רועי רומנו נקבעה: ${w.weekday} ${w.date} ב-${w.time}`,
-    html: mailHtml('השיחה שלנו נקבעה', [
+    subject: `השיחה עם רועי רומנו ${moved ? 'הוזזה' : 'נקבעה'}: ${w.weekday} ${w.date} ב-${w.time}`,
+    html: mailHtml(moved ? 'השיחה שלנו הוזזה' : 'השיחה שלנו נקבעה', [
       `היי ${first},`,
       box(w),
+      moved ? `המועד הקודם בוטל. זה המועד החדש, והוא כבר ביומן שלי.` : null,
       `השיחה תגיע מהמספר <b dir="ltr">${PHONE}</b> למספר שלך, <b dir="ltr">${phone}</b>.`,
       `<b>חצי שעה שקטה.</b> השיחה הזו שווה הרבה יותר כשאת לא נוהגת ולא באמצע סידורים. שרייני לעצמך את חצי השעה, במקום שקט, עם דף ועט.`,
       `מה כדאי להכין: הדוח השנתי האחרון מהפנסיה ומקרן ההשתלמות, אם הוא זמין. אם לא, מספיק לדעת איפה יש לך חסכונות.`,
-      `צריכה להזיז? השיבי למייל הזה או כתבי לי בוואטסאפ, ונקבע מועד אחר.`,
-    ]),
+      manageLinks(b, 'צריכה להזיז או לבטל?') || `צריכה להזיז? השיבי למייל הזה או כתבי לי בוואטסאפ, ונקבע מועד אחר.`,
+    ].filter(Boolean)),
     ics: true,
   }];
   // the evening before at 18:00 Israel time: the "quiet half hour" message
@@ -462,7 +483,7 @@ export function clientMails(b, now = Date.now()) {
         `היי ${first},`,
         `מחר, ${esc(w.weekday)} ${esc(w.date)}, ב-${esc(w.time)} מדברים בטלפון.`,
         `בקשה אחת: פני לעצמך את חצי השעה הזו. לא מהאוטו, לא בין סידורים ולא תוך כדי משהו אחר. שיחה ממוקדת של חצי שעה עושה יותר מכל שיחה חטופה.`,
-        `אם משהו השתנה, השיבי למייל הזה ונקבע מועד אחר.`,
+        manageLinks(b, 'משהו השתנה?') || `אם משהו השתנה, השיבי למייל הזה ונקבע מועד אחר.`,
       ]),
     });
   }
@@ -475,7 +496,8 @@ export function clientMails(b, now = Date.now()) {
         `היי ${first},`,
         `היום ב-${esc(w.time)} מדברים בטלפון. השיחה תגיע מהמספר <b dir="ltr">${PHONE}</b>.`,
         `חצי שעה שקטה, ואפשר להתחיל.`,
-      ]),
+        manageLinks(b, 'לא מסתדר?'),
+      ].filter(Boolean)),
     });
   }
   return mails;
@@ -497,13 +519,15 @@ export function fold(line) {
   out.push(cur);
   return out.join('\r\n ');
 }
-const uid = (b) => `meet-${Date.parse(b.start)}-${b.contact.phone.replace(/\D/g, '')}@romanoinvest.co.il`;
+const uid = (b) => b.uid || `meet-${Date.parse(b.start)}-${b.contact.phone.replace(/\D/g, '')}@romanoinvest.co.il`;
+// the idempotency keys of one version of the call: a moved call sends its e-mails again under new keys
+const sendKey = (b) => (b.seq ? `${uid(b)}-s${b.seq}` : uid(b));
 
 // the client's calendar file (added to her calendar as is)
 export function ics(b, now = Date.now()) {
   const s = Date.parse(b.start);
   return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//romanoinvest.co.il//meet//HE', 'METHOD:PUBLISH', 'BEGIN:VEVENT',
-    `UID:${uid(b)}`, `DTSTAMP:${stamp(now)}`, `DTSTART:${stamp(s)}`, `DTEND:${stamp(s + HOURS.slot * 60000)}`,
+    `UID:${uid(b)}`, `SEQUENCE:${b.seq || 0}`, `DTSTAMP:${stamp(now)}`, `DTSTART:${stamp(s)}`, `DTEND:${stamp(s + HOURS.slot * 60000)}`,
     'SUMMARY:שיחה עם רועי רומנו\\, מתכנן פיננסי', `DESCRIPTION:רועי מתקשר ${kind(b).you} מהמספר ${PHONE}. חצי שעה שקטה.`,
     'BEGIN:VALARM', 'TRIGGER:-PT15M', 'ACTION:DISPLAY', 'DESCRIPTION:שיחה עם רועי', 'END:VALARM', 'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
 }
@@ -516,7 +540,7 @@ export function invite(b, from, owner, now = Date.now()) {
     `UID:${uid(b)}`, `DTSTAMP:${stamp(now)}`, `DTSTART:${stamp(s)}`, `DTEND:${stamp(s + HOURS.slot * 60000)}`,
     `SUMMARY:${icsText(`${kind(b).title} – ${b.contact.name} ${b.contact.phone}`)}`, `DESCRIPTION:${icsText(desc)}`,
     `ORGANIZER;CN=${icsText(kind(b).organizer)}:mailto:${from}`, `ATTENDEE;ROLE=REQ-PARTICIPANT;PARTSTAT=NEEDS-ACTION;RSVP=FALSE:mailto:${owner}`,
-    'STATUS:CONFIRMED', 'TRANSP:OPAQUE', 'SEQUENCE:0',
+    'STATUS:CONFIRMED', 'TRANSP:OPAQUE', `SEQUENCE:${b.seq || 0}`,
     'BEGIN:VALARM', 'TRIGGER:-PT15M', 'ACTION:DISPLAY', `DESCRIPTION:${icsText(kind(b).short)}`, 'END:VALARM', 'END:VEVENT', 'END:VCALENDAR'].map(fold).join('\r\n');
 }
 // the same call as a link that opens a new Outlook event, filled in (when the invite is not opened)
@@ -531,18 +555,72 @@ export function outlookLink(b) {
 }
 const b64 = (s) => { let bin = ''; for (const x of new TextEncoder().encode(s)) bin += String.fromCharCode(x); return btoa(bin); };
 
-function inviteMail(b) {
+// a cancelled call: the client's calendar file and Roei's Outlook drop the event with the same UID
+export function clientCancelIcs(b, now = Date.now()) {
+  const s = Date.parse(b.start);
+  return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//romanoinvest.co.il//meet//HE', 'METHOD:CANCEL', 'BEGIN:VEVENT',
+    `UID:${uid(b)}`, `SEQUENCE:${b.seq || 0}`, `DTSTAMP:${stamp(now)}`, `DTSTART:${stamp(s)}`, `DTEND:${stamp(s + HOURS.slot * 60000)}`,
+    'SUMMARY:שיחה עם רועי רומנו\\, מתכנן פיננסי (בוטלה)', 'STATUS:CANCELLED', 'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
+}
+export function cancelInvite(b, from, owner, now = Date.now()) {
+  const s = Date.parse(b.start);
+  return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//romanoinvest.co.il//meet//HE', 'METHOD:CANCEL', 'BEGIN:VEVENT',
+    `UID:${uid(b)}`, `DTSTAMP:${stamp(now)}`, `DTSTART:${stamp(s)}`, `DTEND:${stamp(s + HOURS.slot * 60000)}`,
+    `SUMMARY:${icsText(`בוטלה: ${kind(b).title} – ${b.contact.name} ${b.contact.phone}`)}`,
+    `ORGANIZER;CN=${icsText(kind(b).organizer)}:mailto:${from}`, `ATTENDEE;ROLE=REQ-PARTICIPANT:mailto:${owner}`,
+    'STATUS:CANCELLED', `SEQUENCE:${b.seq || 0}`, 'END:VEVENT', 'END:VCALENDAR'].map(fold).join('\r\n');
+}
+// where a cancelled client books again: the page they came from
+const REBOOK = { meet: '/meet', home: '/#contact', check: '/check', compass: '/compass' };
+export function rebookUrl(b) {
+  const f = b.form || 'meet';
+  if (f === 'meet' && b.source && b.source.ref) return `${b.site || SITE}/meet?ref=${encodeURIComponent(b.source.ref)}`;
+  return (b.site || SITE) + REBOOK[f];
+}
+export function clientCancelMail(b) {
+  const w = whenParts(b.start);
+  const first = esc(b.contact.name.split(' ')[0]);
+  const fem = !plural(b);
+  return {
+    subject: `השיחה עם רועי רומנו בוטלה: ${w.weekday} ${w.date} ב-${w.time}`,
+    html: mailHtml('השיחה בוטלה', [
+      `${fem ? 'היי' : 'שלום'} ${first},`,
+      `השיחה שקבענו ל${esc(w.weekday)} ${esc(w.date)} ב-${esc(w.time)} בוטלה, והתזכורות לא יישלחו.`,
+      `${fem ? 'רוצה' : 'רוצים'} לקבוע מועד אחר? ${btn(rebookUrl(b), 'לבחירת מועד חדש', true)}`,
+      `אפשר גם לכתוב לי בוואטסאפ או להתקשר: <b dir="ltr">${PHONE}</b>.`,
+    ]),
+    ics: 'cancel',
+  };
+}
+// Roei: the call was cancelled by the client, with the Outlook cancellation attached
+function ownerCancelMail(b) {
+  const w = whenParts(b.start);
+  return {
+    subject: `בוטלה: ${kind(b).short} עם ${b.contact.name}, ${w.weekday} ${w.date} ${w.time}`,
+    html: mailHtml(plural(b) ? 'הלקוח ביטל את השיחה' : 'הלקוחה ביטלה את השיחה', [
+      box(w),
+      `<b>${esc(b.contact.name)}</b> · <span dir="ltr">${esc(b.contact.phone)}</span> · ${esc(b.contact.email)}`,
+      `${plural(b) ? 'הלקוח ביטל' : 'הלקוחה ביטלה'} דרך הקישור במייל האישור. השעה התפנתה ביומן באתר, והתזכורות ${plural(b) ? 'ללקוח' : 'ללקוחה'} ולך בוטלו.`,
+      `הביטול מצורף: "הסר מלוח השנה" מוריד את השיחה מ-Outlook.`,
+    ]),
+  };
+}
+
+function inviteMail(b, moved) {
   const w = whenParts(b.start);
   const rows = b.answers.map((x) => `<b>${esc(x.q)}:</b> ${esc(x.a)}`).join('<br>');
+  const was = moved && whenParts(moved);
   return {
-    subject: `${kind(b).short}: ${b.contact.name}, ${w.weekday} ${w.date} ${w.time}`,
-    html: mailHtml('שיחה חדשה נקבעה ביומן', [
+    subject: `${moved ? 'הוזזה: ' : ''}${kind(b).short}: ${b.contact.name}, ${w.weekday} ${w.date} ${w.time}`,
+    html: mailHtml(moved ? 'שיחה הוזזה למועד חדש' : 'שיחה חדשה נקבעה ביומן', [
       box(w),
+      was ? `<b>המועד הקודם:</b> <s>${esc(was.weekday)} ${esc(was.date)} · ${esc(was.time)}</s>. ${plural(b) ? 'הלקוח שינה' : 'הלקוחה שינתה'} את המועד דרך הקישור במייל האישור, והשעה הקודמת התפנתה ביומן באתר.` : null,
       `<b>${esc(b.contact.name)}</b> · <span dir="ltr">${esc(b.contact.phone)}</span> · ${esc(b.contact.email)}`,
       rows,
       b.note ? `<b>מה כדאי לדעת:</b> ${esc(b.note)}` : '',
       b.summary ? `<b>${esc(summaryTitle(b))}:</b><br>${esc(b.summary).replace(/\n/g, '<br>')}` : '',
-      `ההזמנה מצורפת: "קבל" מכניס את השיחה ליומן. אם היא לא נפתחת: <a href="${esc(outlookLink(b))}" style="color:#8C7834;font-weight:bold;">הוספה ליומן Outlook</a>.`,
+      moved ? `ההזמנה המעודכנת מצורפת: "קבל" מעביר את השיחה למועד החדש ב-Outlook.`
+        : `ההזמנה מצורפת: "קבל" מכניס את השיחה ליומן. אם היא לא נפתחת: <a href="${esc(outlookLink(b))}" style="color:#8C7834;font-weight:bold;">הוספה ליומן Outlook</a>.`,
     ].filter(Boolean)),
   };
 }
@@ -582,29 +660,40 @@ async function resend(env, mail, fetcher) {
     signal: AbortSignal.timeout(10000),
   });
   if (!r.ok) throw new Error('resend ' + r.status);
+  try { return (await r.json()).id || null; } catch (e) { return null; } // the id cancels a scheduled send
+}
+// a scheduled reminder that should no longer go out (the call was moved or cancelled)
+async function unschedule(env, id, fetcher) {
+  try {
+    const r = await fetcher(`https://api.resend.com/emails/${encodeURIComponent(id)}/cancel`, { method: 'POST', headers: { Authorization: 'Bearer ' + env.RESEND_API_KEY }, signal: AbortSignal.timeout(10000) });
+    return r.ok;
+  } catch (e) { return false; }
 }
 function sendClient(env, b, m, i, fetcher) {
   return resend(env, {
-    key: uid(b) + '-' + i, to: b.contact.email, replyTo: env.MEET_OWNER || OWNER, subject: m.subject, html: m.html, at: m.at,
-    attachments: m.ics ? [{ filename: 'call-roei-romano.ics', content: b64(ics(b)), content_type: 'text/calendar; charset=UTF-8; method=PUBLISH' }] : null,
+    key: sendKey(b) + '-' + i, to: b.contact.email, replyTo: env.MEET_OWNER || OWNER, subject: m.subject, html: m.html, at: m.at,
+    attachments: m.ics === 'cancel' ? [{ filename: 'call-roei-romano.ics', content: b64(clientCancelIcs(b)), content_type: 'text/calendar; charset=UTF-8; method=CANCEL' }]
+      : m.ics ? [{ filename: 'call-roei-romano.ics', content: b64(ics(b)), content_type: 'text/calendar; charset=UTF-8; method=PUBLISH' }] : null,
   }, fetcher);
 }
 function sendOwnerReminder(env, b, m, fetcher) {
-  return resend(env, { key: uid(b) + '-owner-reminder', to: env.MEET_OWNER || OWNER, replyTo: b.contact.email, subject: m.subject, html: m.html, at: m.at }, fetcher);
+  return resend(env, { key: sendKey(b) + '-owner-reminder', to: env.MEET_OWNER || OWNER, replyTo: b.contact.email, subject: m.subject, html: m.html, at: m.at }, fetcher);
 }
-function sendInvite(env, b, fetcher) {
+function sendInvite(env, b, fetcher, moved) {
   const from = env.MEET_FROM || FROM;
   const owner = env.MEET_OWNER || OWNER;
-  const m = inviteMail(b);
+  const m = inviteMail(b, moved);
   return resend(env, {
-    key: uid(b) + '-owner', to: owner, replyTo: b.contact.email, subject: m.subject, html: m.html,
+    key: sendKey(b) + '-owner', to: owner, replyTo: b.contact.email, subject: m.subject, html: m.html,
     attachments: [{ filename: 'invite.ics', content: b64(invite(b, from, owner)), content_type: 'text/calendar; charset=UTF-8; method=REQUEST' }],
   }, fetcher);
 }
 
 // ---------------------------------------------------------------- handlers
 const SLOTS_CACHE = 'https://booking.cache/slots';
-export async function onRequestGet({ env }, fetcher = fetch) {
+export async function onRequestGet({ request, env }, fetcher = fetch) {
+  const token = request ? new URL(request.url).searchParams.get('t') : null;
+  if (token != null) return manageInfo(env, token);
   if (!configured(env)) return json(503, { ok: false, reason: 'off' });
   const cache = typeof caches !== 'undefined' ? caches.default : null;
   const cacheKey = new Request(SLOTS_CACHE);
@@ -634,6 +723,7 @@ export async function onRequestPost({ request, env }, fetcher = fetch) {
   if (body.website) return json(200, { ok: true });
   if (body.request === true) return onRequest(request, env, body, fetcher); // needs no calendar
   if (!configured(env)) return json(503, { ok: false, error: 'off' });
+  if (typeof body.manage === 'string') return onManage(request, env, body, fetcher);
 
   const db = store(env);
   const ip = request.headers.get('CF-Connecting-IP') || 'unknown';
@@ -664,6 +754,13 @@ export async function onRequestPost({ request, env }, fetcher = fetch) {
   await db.put(dupKey, b.start, 86400);
   if (typeof caches !== 'undefined') { try { await caches.default.delete(new Request(SLOTS_CACHE)); } catch (e) { /* the cache expires in a minute anyway */ } }
 
+  // the client's personal link to move or cancel (Roei, 6.12): a random token; KV keeps the call under its hash
+  b.token = newToken();
+  b.site = request.headers.get('Origin');
+  b.uid = uid(b);
+  b.seq = 0;
+  b.dup = dupKey;
+
   const when = hebrewWhen(b.start);
   const mails = clientMails(b);
   const reminder = ownerReminder(b);
@@ -677,7 +774,129 @@ export async function onRequestPost({ request, env }, fetcher = fetch) {
   const confirmed = results[0].status === 'fulfilled';
   if (!confirmed) console.error('booking: confirmation not sent', results[0].reason && results[0].reason.message);
   if (results[mails.length].status !== 'fulfilled') console.error('booking: invite to Roei not sent');
+  const scheduled = [...mails.map((m, i) => (m.at ? results[i] : null)), reminder ? results[results.length - 1] : null]
+    .filter((r) => r && r.status === 'fulfilled' && r.value).map((r) => r.value);
+  await saveCall(db, b, scheduled);
   return json(200, { ok: true, start: b.start, mailed: confirmed });
+}
+
+// ---------------------------------------------------------------- the client moves or cancels (Roei, 6.12)
+// The confirmation and the reminders carry /booking?t=<token>. KV keeps the call under mt:bk:<hash of the token> until
+// two days after its time: what the e-mails and the invite need again, and the ids of the scheduled reminders.
+const CALL = 'mt:bk:';
+const MAX_MOVES = 3;
+const FORMS = ['meet', 'home', 'check', 'compass'];
+function newToken() {
+  const bytes = crypto.getRandomValues(new Uint8Array(18));
+  return btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_');
+}
+const cleanToken = (t) => (typeof t === 'string' && /^[A-Za-z0-9_-]{20,40}$/.test(t) ? t : null);
+const KEEP = ['form', 'start', 'contact', 'answers', 'note', 'source', 'summary', 'sessionId', 'topic', 'marketing', 'site', 'uid', 'seq', 'dup', 'moves', 'status', 'was'];
+async function saveCall(db, b, scheduled) {
+  const rec = { status: 'booked', moves: 0, ...Object.fromEntries(KEEP.filter((k) => b[k] !== undefined).map((k) => [k, b[k]])), scheduled };
+  await db.put(CALL + await sha(b.token), JSON.stringify(rec), Math.ceil((Date.parse(b.start) + 2 * 86400000 - Date.now()) / 1000));
+}
+async function loadCall(db, token) {
+  const t = cleanToken(token);
+  if (!t) return null;
+  try {
+    const rec = JSON.parse((await db.get(CALL + await sha(t))) || 'null');
+    return rec && rec.start && rec.contact ? { ...rec, token: t, answers: rec.answers || [], source: rec.source || {} } : null;
+  } catch (e) { return null; }
+}
+// anonymous totals for the 3-day report: booking:cancel-<form>, booking:move-<form>
+async function bump(env, label) {
+  if (!env.STATS) return;
+  try {
+    const key = `${label}:${new Date().toISOString().slice(0, 7)}`;
+    await env.STATS.put(key, String(parseInt((await env.STATS.get(key)) || '0', 10) + 1));
+  } catch (e) { /* counting never blocks the change */ }
+}
+
+// GET /api/booking?t=<token>: what the page shows (the time, the voice, whether it can still change); nothing personal
+// beyond the first name
+async function manageInfo(env, token) {
+  const rec = await loadCall(store(env), token);
+  if (!rec) return json(404, { ok: false, error: 'gone' });
+  const form = FORMS.includes(rec.form) ? rec.form : 'meet';
+  return json(200, {
+    ok: true, status: rec.status, start: rec.start, form, plural: plural(rec), first: rec.contact.name.split(' ')[0],
+    open: rec.status === 'booked' && Date.parse(rec.start) > Date.now(), canMove: (rec.moves || 0) < MAX_MOVES, rebook: rebookUrl(rec),
+  });
+}
+
+async function onManage(request, env, body, fetcher) {
+  const db = store(env);
+  const ip = request.headers.get('CF-Connecting-IP') || 'unknown';
+  const rateKey = 'mt:rm:' + await sha(ip + '|' + new Date().toISOString().slice(0, 13));
+  const tries = parseInt((await db.get(rateKey)) || '0', 10);
+  if (tries >= 8) return json(429, { ok: false, error: 'rate' });
+  await db.put(rateKey, String(tries + 1), HOUR);
+
+  const rec = await loadCall(db, body.manage);
+  if (!rec) return json(404, { ok: false, error: 'gone' });
+  if (rec.status === 'cancelled') return json(409, { ok: false, error: 'cancelled' });
+  if (Date.parse(rec.start) <= Date.now()) return json(409, { ok: false, error: 'past' });
+  const form = FORMS.includes(rec.form) ? rec.form : 'meet';
+  const from = env.MEET_FROM || FROM;
+  const owner = env.MEET_OWNER || OWNER;
+  const dropSlot = async (start, add) => {
+    const booked = (await bookedStarts(db)).filter((x) => x !== start);
+    if (add) booked.push(add);
+    await db.put(BOOKED, JSON.stringify(booked), 50 * 86400);
+    if (typeof caches !== 'undefined') { try { await caches.default.delete(new Request(SLOTS_CACHE)); } catch (e) { /* a minute anyway */ } }
+  };
+
+  if (body.action === 'cancel') {
+    await dropSlot(rec.start);
+    rec.status = 'cancelled';
+    rec.seq = (rec.seq || 0) + 1;
+    await saveCall(db, rec, []);
+    if (rec.dup) await db.del(rec.dup); // the same phone may book again
+    const m = ownerCancelMail(rec);
+    await Promise.allSettled([
+      ...(rec.scheduled || []).map((id) => unschedule(env, id, fetcher)),
+      sendClient(env, rec, clientCancelMail(rec), 'cancel', fetcher),
+      resend(env, {
+        key: sendKey(rec) + '-owner-cancel', to: owner, replyTo: rec.contact.email, subject: m.subject, html: m.html,
+        attachments: [{ filename: 'cancel.ics', content: b64(cancelInvite(rec, from, owner)), content_type: 'text/calendar; charset=UTF-8; method=CANCEL' }],
+      }, fetcher),
+      bump(env, 'booking:cancel-' + form),
+    ]);
+    return json(200, { ok: true, status: 'cancelled' });
+  }
+
+  if (body.action === 'move') {
+    if ((rec.moves || 0) >= MAX_MOVES) return json(409, { ok: false, error: 'limit' });
+    const start = cleanSlot(body.slot);
+    if (!start || start === rec.start) return json(400, { ok: false, error: 'slot' });
+    const s = Date.parse(start);
+    try {
+      const busy = await busyTimes(env, s - 86400000, s + 86400000, fetcher);
+      if (!openSlots(busy).includes(start)) return json(409, { ok: false, error: 'taken' });
+    } catch (e) {
+      console.error('booking: calendar error', e && e.message);
+      return json(502, { ok: false, error: 'calendar' });
+    }
+    const was = rec.start;
+    await dropSlot(was, start);
+    await Promise.allSettled((rec.scheduled || []).map((id) => unschedule(env, id, fetcher)));
+    const b = { ...rec, start, was, seq: (rec.seq || 0) + 1, moves: (rec.moves || 0) + 1 };
+    if (b.dup) await db.put(b.dup, start, 86400);
+    const mails = clientMails(b, Date.now(), true);
+    const reminder = ownerReminder(b);
+    const results = await Promise.allSettled([
+      ...mails.map((m, i) => sendClient(env, b, m, i, fetcher)),
+      sendInvite(env, b, fetcher, was),
+      ...(reminder ? [sendOwnerReminder(env, b, reminder, fetcher)] : []),
+      bump(env, 'booking:move-' + form),
+    ]);
+    const scheduled = [...mails.map((m, i) => (m.at ? results[i] : null)), reminder ? results[mails.length + 1] : null]
+      .filter((r) => r && r.status === 'fulfilled' && r.value).map((r) => r.value);
+    await saveCall(db, b, scheduled);
+    return json(200, { ok: true, status: 'booked', start, mailed: results[0].status === 'fulfilled' });
+  }
+  return json(400, { ok: false, error: 'action' });
 }
 
 // "no time fits": the request goes to Roei (the lead e-mail; through Resend when that fails) and to Sheets
