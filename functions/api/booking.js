@@ -106,11 +106,14 @@ const KIND = {
   meet: { page: '/meet', kicker: 'שיחה שנקבעה מדף הקהילה (/meet)', sheets: 'דף הקהילה /meet – שיחה נקבעה', title: 'שיחת התאמה (קהילה)', short: 'שיחת קהילה', organizer: 'דף הקהילה', from: 'נקבע מדף הקהילה romanoinvest.co.il/meet', you: 'אלייך' },
   home: { page: '/', kicker: 'שיחה שנקבעה מדף הבית', sheets: 'אתר עסקי, דף הבית – שיחה נקבעה', title: 'שיחת התאמה (אתר)', short: 'שיחה מהאתר', organizer: 'האתר', from: 'נקבע מדף הבית romanoinvest.co.il', you: 'אליכם' },
   check: { page: '/check', kicker: 'שיחה שנקבעה מהשאלון באתר (/check)', sheets: 'שאלון האתר /check – שיחה נקבעה', title: 'שיחת התאמה (שאלון)', short: 'שיחה מהשאלון', organizer: 'שאלון האתר', from: 'נקבע מהשאלון romanoinvest.co.il/check', you: 'אליכם', summary: 'ניתוח פנימי (לא הוצג ללקוח)' },
+  // the link Roei sends a client on WhatsApp (/book, 6.12): the home booking with ref=wa, told apart in the e-mails and Sheets
+  wa: { page: '/book', kicker: 'שיחה שנקבעה מהקישור בוואטסאפ (/book)', sheets: 'קישור וואטסאפ /book – שיחה נקבעה', title: 'שיחת התאמה (וואטסאפ)', short: 'שיחה מקישור וואטסאפ', organizer: 'קישור הוואטסאפ', from: 'נקבע מהקישור romanoinvest.co.il/book', you: 'אליכם' },
   compass: { page: '/compass', kicker: 'שיחה שנקבעה מהמצפן הפיננסי (/compass)', sheets: 'המצפן הפיננסי – שיחה נקבעה', title: 'שיחת התאמה (מצפן)', short: 'שיחה מהמצפן', organizer: 'המצפן הפיננסי', from: 'נקבע מהמצפן romanoinvest.co.il/compass', you: 'אליכם', summary: 'סיכום המצפן (דיווח עצמי)' },
 };
 // when it suits the visitor to be called back, for "no time fits"
 export const CALLBACK = { morning: 'בבוקר (9:00 עד 12:00)', noon: 'בצהריים (12:00 עד 15:00)', afternoon: 'אחר הצהריים (15:00 עד 18:00)', evening: 'בערב (אחרי 18:00)', any: 'לא משנה, כל שעה' };
-const kind = (b) => KIND[['compass', 'home', 'check'].includes(b.form) ? b.form : 'meet'];
+const viaWa = (b) => b.form === 'home' && !!b.source && b.source.ref === 'wa';
+const kind = (b) => KIND[viaWa(b) ? 'wa' : ['compass', 'home', 'check'].includes(b.form) ? b.form : 'meet'];
 const plural = (b) => ['compass', 'home', 'check'].includes(b.form);
 const summaryTitle = (b) => kind(b).summary || 'סיכום';
 
@@ -218,7 +221,8 @@ function buildCore(body, now, request) {
   }
   if (!answers.some((x) => x.key === 'need')) return { error: 'answers' };
   const note = line(body.note, 400);
-  const source = home ? { ref: 'home' } : {};
+  // the home booking is always ref=home, or ref=wa from the WhatsApp link page /book
+  const source = home ? { ref: body.ref === 'wa' ? 'wa' : 'home' } : {};
   for (const k of [...(home ? [] : ['ref']), 'utm_source', 'utm_medium', 'utm_campaign']) {
     const v = line(body[k], 60).replace(/[^A-Za-z0-9_.\-]/g, '');
     if (v) source[k] = v;
@@ -574,6 +578,7 @@ export function cancelInvite(b, from, owner, now = Date.now()) {
 const REBOOK = { meet: '/meet', home: '/#contact', check: '/check', compass: '/compass' };
 export function rebookUrl(b) {
   const f = b.form || 'meet';
+  if (viaWa(b)) return (b.site || SITE) + '/book';
   if (f === 'meet' && b.source && b.source.ref) return `${b.site || SITE}/meet?ref=${encodeURIComponent(b.source.ref)}`;
   return (b.site || SITE) + REBOOK[f];
 }

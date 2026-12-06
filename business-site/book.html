@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>קובעים שיחה עם רועי רומנו, מתכנן פיננסי</title>
+<!-- The link Roei sends a client on WhatsApp (6.12.2026): the page opens straight on the booking card of the home page
+     (js/site.js with data-home-booking="wa": ref=wa, counters wa:*). Sent by hand, so kept out of search results and the sitemap. -->
+<meta name="robots" content="noindex, nofollow">
+<meta name="description" content="כמה שאלות קצרות ובוחרים שעה פנויה ביומן של רועי רומנו לשיחת התאמה של חצי שעה.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="קובעים שיחה עם רועי רומנו">
+<meta property="og:description" content="בוחרים שעה פנויה ביומן שלי. חצי שעה בטלפון, אישור ותזכורת במייל.">
+<meta property="og:image" content="https://romanoinvest.co.il/assets/img/share-home.jpg">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="רועי רומנו, מתכנן פיננסי">
+<meta property="og:locale" content="he_IL">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/site.css">
+<script>document.documentElement.classList.add('js')</script>
+<link rel="stylesheet" href="css/consent.css">
+<link rel="canonical" href="https://romanoinvest.co.il/book">
+<meta property="og:url" content="https://romanoinvest.co.il/book">
+</head>
+<body>
+
+<header class="topbar" id="top">
+  <a class="tile tile-ink bar-brand" href="/"><img src="assets/arbitrage-mark.png" width="44" height="28" alt=""><strong>רועי רומנו</strong><span>מתכנן פיננסי</span></a>
+  <div class="bar-tools"><a class="bar-tools-toggle" href="/knowledge"><span class="bar-tools-kicker">ארביטראז' של ידע</span><span class="bar-tools-name">מדריכים וכלים <span aria-hidden="true">←</span></span></a></div>
+  <nav class="tile tile-slate bar-nav" aria-label="ניווט ראשי">
+    <a href="/about">עליי</a>
+    <a href="/#clients">את מי אני מלווה</a>
+    <a href="/#how">שיטת העבודה</a>
+    <a href="/#services">תחומים</a>
+    <a href="/#faq">שאלות נפוצות</a>
+  </nav>
+  <a class="tile tile-gold bar-cta" href="#contact">קובעים שיחה</a>
+</header>
+
+<main>
+<section class="contact book" id="contact" aria-labelledby="contact-title">
+  <div class="wrap">
+    <div class="coupon">
+      <div class="coupon-say">
+        <div class="book-who">
+          <img src="assets/img/roei-1.jpg" width="720" height="890" alt="רועי רומנו">
+          <p><strong>רועי רומנו</strong><span>מתכנן פיננסי · שותף בארביטראז'</span></p>
+        </div>
+        <h1 id="contact-title" class="h-small">קובעים שיחה ביומן שלי</h1>
+        <div class="coupon-text">
+        <p data-say-booking hidden>כמה שאלות קצרות, ובוחרים שעה פנויה. חצי שעה בטלפון, בשעה שבחרתם. האישור והתזכורת מגיעים במייל.</p>
+        <p data-say-form>השאירו פרטים ואחזור אליכם לתיאום שיחה.</p>
+        <p>מעדיפים לדבר עכשיו? <a class="link" href="tel:0528089808" dir="ltr">052-8089808</a>.</p>
+        </div>
+        <p class="hours hours-contact" data-hours><span class="hours-days">שעות פעילות: א׳–ה׳, 9:00–18:00 · פגישות בתיאום מראש</span> <span class="hours-now" data-hours-now hidden></span></p>
+      </div>
+      <!-- the home page booking card (js/site.js), with ref=wa and the wa:* counters; the form below is its fallback -->
+      <div class="hb" id="home-booking" data-home-booking="wa" hidden></div>
+      <form class="coupon-form" id="lead-form" action="https://formspree.io/f/mvzjeykj" method="POST">
+        <input type="hidden" name="_subject" value="פנייה חדשה מהאתר">
+        <input type="hidden" name="מקור" value="קישור וואטסאפ /book">
+        <input type="hidden" name="_replyto" id="replyto-field" value="">
+        <div class="visually-hidden" aria-hidden="true"><label>אתר <input name="website" tabindex="-1" autocomplete="off"></label></div>
+        <label class="visually-hidden" for="f-name">שם מלא</label>
+        <input id="f-name" name="שם מלא" placeholder="שם מלא" required autocomplete="name">
+        <label class="visually-hidden" for="f-phone">טלפון</label>
+        <input id="f-phone" name="טלפון" placeholder="טלפון" required inputmode="tel" autocomplete="tel">
+        <label class="visually-hidden" for="email">אימייל</label>
+        <input id="email" name="אימייל" type="email" placeholder="אימייל" autocomplete="email">
+        <fieldset class="coupon-goals" id="f-goal">
+          <legend>מה תרצו לבדוק? אפשר לסמן כמה</legend>
+          <div class="coupon-goal-grid">
+          <label><input type="checkbox" name="מטרה" value="פתרון לכסף פנוי"> פתרון לכסף פנוי</label>
+          <label><input type="checkbox" name="מטרה" value="פנסיה"> פנסיה</label>
+          <label><input type="checkbox" name="מטרה" value="קרן השתלמות"> קרן השתלמות</label>
+          <label><input type="checkbox" name="מטרה" value="ביטוחים"> ביטוחים</label>
+          <label><input type="checkbox" name="מטרה" value="הסדר פנסיוני לעובדים"> הסדר פנסיוני לעובדים</label>
+          <label><input type="checkbox" name="מטרה" value="לקראת פרישה"> לקראת פרישה</label>
+          <label><input type="checkbox" name="מטרה" value="גיל שלישי ודיור מוגן"> גיל שלישי ודיור מוגן</label>
+          <label><input type="checkbox" name="מטרה" value="תמונה מלאה של הכול"> תמונה מלאה של הכול</label>
+          </div>
+        </fieldset>
+        <label class="coupon-consent"><input type="checkbox" name="הסכמה" value="כן" required> אני מאשר/ת יצירת קשר, וקראתי את <a class="link" href="/privacy">מדיניות הפרטיות</a> ואת <a class="link" href="/disclosure">הגילוי הנאות</a>.</label>
+        <label class="coupon-consent"><input type="checkbox" name="הסכמה לדיוור" value="כן"> אשמח לקבל מדי פעם מאמרים ועדכונים במייל או בוואטסאפ (אפשר להסיר בכל עת).</label>
+        <button type="submit" class="button">לשליחת הפרטים</button>
+        <p class="form-status" id="form-status" role="status"></p>
+      </form>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer class="foot">
+  <div class="foot-board board">
+    <div class="tile tile-ink foot-name">
+      <p><strong>רועי רומנו</strong> <span>מתכנן פיננסי</span></p>
+      <p>שותף ב<a class="link" href="https://www.ar-fo.co.il" target="_blank" rel="noopener">ארביטראז'</a>, פירמת שותפים לניהול פיננסי · רישיון סוכן פנסיוני 00117164</p>
+      <p class="foot-disclaimer">המידע בדף אינו ייעוץ השקעות או ייעוץ פנסיוני אישי · 2026</p>
+    </div>
+    <a class="tile tile-gold foot-phone" href="tel:0528089808"><span dir="ltr">052-8089808</span><small>להתקשר</small></a>
+    <div class="tile tile-slate foot-links">
+      <a class="link" href="/">לעמוד הראשי</a>
+      <a class="link" href="mailto:roeir@ar-fo.co.il">roeir@ar-fo.co.il</a>
+      <a class="link" href="https://wa.me/972528089808" target="_blank" rel="noopener">וואטסאפ</a>
+      <p class="hours hours-foot" data-hours><span class="hours-days">שעות פעילות: א׳–ה׳, 9:00–18:00 · פגישות בתיאום מראש</span> <span class="hours-now" data-hours-now hidden></span></p>
+    </div>
+  </div>
+  <div class="foot-meta">
+    <p class="foot-legal"><a class="link" href="/privacy" target="_blank" rel="noopener">מדיניות פרטיות</a> · <a class="link" href="/accessibility" target="_blank" rel="noopener">הצהרת נגישות</a> · <a class="link" href="/terms" target="_blank" rel="noopener">תנאי שימוש</a> · <a class="link" href="/disclosure" target="_blank" rel="noopener">גילוי נאות</a> · <a class="link" href="#" data-cookie-settings>הגדרות עוגיות</a> · <a class="link" href="#top">לראש הדף</a></p>
+  </div>
+</footer>
+
+<script src="js/booking-request.js" defer></script>
+<script src="js/site.js" defer></script>
+<script src="js/consent.js" data-root="" defer></script>
+</body>
+</html>
