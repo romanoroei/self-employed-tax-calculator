@@ -213,6 +213,23 @@ test('the compass books into the same calendar: its topics and summary, ref=comp
   } finally { globalThis.fetch = realFetch; }
 });
 
+test('the WhatsApp link page /book books as the home page with ref=wa, told apart in the e-mails, Sheets and the rebook link', async () => {
+  const m = await load();
+  const now = Date.parse('2026-12-01T06:00:00Z');
+  const base = { form: 'home', ref: 'wa', slot: '2026-12-03T08:00:00.000Z', contact: { name: 'דנה כהן', phone: '050-4444444', email: 'dana@example.com' }, answers: { need: 'pension', focus: 'fees', status: 'self', when: 'now' }, consent: true, utm_source: 'whatsapp' };
+  const b = m.buildBooking(base, now);
+  assert.equal(b.form, 'home');
+  assert.deepEqual(b.source, { ref: 'wa', utm_source: 'whatsapp' });
+  assert.deepEqual(m.buildBooking({ ...base, ref: 'other' }, now).source, { ref: 'home', utm_source: 'whatsapp' }, 'any other ref is the home page');
+  const lead = m.buildMail(b, m.hebrewWhen(b.start));
+  assert(lead.html.includes('וואטסאפ') && lead.html.includes('ref=wa'));
+  assert(m.invite(b, 'meet@romanoinvest.co.il', 'roeir@ar-fo.co.il').includes('וואטסאפ'));
+  assert(m.clientMails(b, now).every((x) => x.html.includes('אליכם')), 'plural wording');
+  assert(m.rebookUrl(b).endsWith('/book'));
+  const r = m.buildBooking({ ...base, request: true, callback: 'any', slot: undefined }, now);
+  assert.equal(m.requestSource(r), 'קישור וואטסאפ /book – לא מצא שעה ביומן, לחזור לתיאום');
+});
+
 test('the home page books into the same calendar: its three questions, ref=home, plural wording, the newsletter consent', async () => {
   const m = await load();
   m._resetMemory(); m._resetFeed();

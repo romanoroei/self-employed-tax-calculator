@@ -491,7 +491,10 @@ document.addEventListener('click', (e) => {
   const fmt = (iso, o) => new Intl.DateTimeFormat('he-IL', { timeZone: TZ, ...o }).format(new Date(iso));
   const timeOf = (iso) => fmt(iso, { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
   const whenText = (iso) => `${fmt(iso, { weekday: 'long' })} ${fmt(iso, { day: 'numeric', month: 'numeric' })} בשעה ${timeOf(iso)}`;
-  const count = (label) => countClick('home:' + label);
+  // the same card on /book, the link Roei sends a client on WhatsApp (6.12): its own counters (wa:*) and ref=wa
+  const VIA = box.dataset.homeBooking === 'wa' ? 'wa' : 'home';
+  const REF = VIA === 'wa' ? { ref: 'wa' } : {};
+  const count = (label) => countClick(VIA + ':' + label);
 
   const st = { q: 0, answers: {}, slots: null, day: null, more: false, slot: null, booked: null, started: false, request: false };
 
@@ -641,8 +644,8 @@ document.addEventListener('click', (e) => {
   function request() {
     return window.bookingRequest({
       voice: 'pl', real: REAL, title: 'h3',
-      payload: () => ({ form: 'home', answers: Object.fromEntries(flow().map((q) => [q.key, st.answers[q.key]]).filter(([, v]) => v)), ...utmTags() }),
-      count: (label) => { count(label); if (label === 'request-sent') { st.sent = true; stage.style.minHeight = ''; countLead(); if (LIVE && window.dataLayer) (function () { window.dataLayer.push(arguments); })('event', 'generate_lead', { lead_source: 'home_request' }); } },
+      payload: () => ({ form: 'home', answers: Object.fromEntries(flow().map((q) => [q.key, st.answers[q.key]]).filter(([, v]) => v)), ...REF, ...utmTags() }),
+      count: (label) => { count(label); if (label === 'request-sent') { st.sent = true; stage.style.minHeight = ''; countLead(); if (LIVE && window.dataLayer) (function () { window.dataLayer.push(arguments); })('event', 'generate_lead', { lead_source: VIA + '_request' }); } },
       onBack: () => { st.request = false; paint(); focusIn('.hb-title'); },
     });
   }
@@ -682,7 +685,7 @@ document.addEventListener('click', (e) => {
       submit.textContent = 'קובע ביומן…';
       const src = {};
       ['utm_source', 'utm_medium', 'utm_campaign'].forEach((k) => { const v = (params.get(k) || '').replace(/[^A-Za-z0-9_.\-]/g, '').slice(0, 60); if (v) src[k] = v; });
-      const payload = { form: 'home', slot: st.slot, contact: { name, phone, email }, answers: Object.fromEntries(flow().map((q) => [q.key, st.answers[q.key]]).filter(([, v]) => v)), note: el.note.value.trim(), consent: true, marketing: el.marketing.checked, website: el.website.value, ...src };
+      const payload = { form: 'home', slot: st.slot, contact: { name, phone, email }, answers: Object.fromEntries(flow().map((q) => [q.key, st.answers[q.key]]).filter(([, v]) => v)), note: el.note.value.trim(), consent: true, marketing: el.marketing.checked, website: el.website.value, ...REF, ...src };
       const send = REAL
         ? fetch('/api/booking', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) }).then((r) => r.json().catch(() => ({ ok: false })))
         : new Promise((ok) => setTimeout(() => ok({ ok: true, start: st.slot, preview: true }), 600));
@@ -693,7 +696,7 @@ document.addEventListener('click', (e) => {
           if (window.keepContact) window.keepContact({ name, phone, email });
           count('booked');
           countLead();
-          if (LIVE && window.dataLayer) (function () { window.dataLayer.push(arguments); })('event', 'generate_lead', { lead_source: 'home_booking' });
+          if (LIVE && window.dataLayer) (function () { window.dataLayer.push(arguments); })('event', 'generate_lead', { lead_source: VIA + '_booking' });
           paint();
           focusIn('.hb-title');
           return;
@@ -746,6 +749,7 @@ document.addEventListener('click', (e) => {
     stage.replaceChildren(st.request && window.bookingRequest ? request() : st.slot ? details() : picker());
   }
 
+  if (VIA === 'wa') count('view');
   show(true);
   paint();
   fixHeight();

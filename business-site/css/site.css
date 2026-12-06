@@ -1768,3 +1768,22 @@ main:has(> .hero) { --section: clamp(52px, 5.5vw, 84px); }
 .hero-slide:first-child > .hero-bg { filter: saturate(1.08) contrast(1.08) brightness(1.03); }
 @media (min-width: 701px) { .hero-slide:first-child > .hero-bg { opacity: 1; } }
 @media (max-width: 700px) { .hero-slide:has(.hero-copy-ask) .hero-bg { opacity: .34; } }
+
+/* ================= /book: the link Roei sends a client on WhatsApp (6.12.2026) ================= */
+/* The home page coupon, opening the page: Roei's photo and name on top of the text side, the booking card beside it */
+.book { padding-block: clamp(20px, 5vw, 56px); overflow-x: clip; }
+.book .coupon-say { justify-content: flex-start; gap: 24px; }
+.book .coupon-say h1 { max-width: 14ch; color: var(--gold); }
+.book-who { display: flex; align-items: center; gap: 14px; }
+.book-who img { width: 72px; height: 72px; object-fit: cover; object-position: 50% 18%; border: 2px solid var(--gold); flex: none; }
+.book-who p { display: grid; gap: 2px; margin: 0; max-width: none; }
+.book-who strong { color: var(--on-dark); font-size: var(--t-4, 18px); }
+.book-who span { color: var(--on-dark-soft); font-size: var(--t-5); }
+@media (max-width: 700px) {
+  .book { padding-block: 0 24px; }
+  .book .wrap { padding-inline: 0; }
+  .book .coupon-say { padding: 24px 20px 28px; gap: 16px; }
+  .book .coupon-say .hours { display: none; }
+  .book-who img { width: 56px; height: 56px; }
+  .book .hb { padding-top: 16px; }
+}
