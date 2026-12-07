@@ -112,9 +112,13 @@
     const E = Math.min(N, s.firstTier, Math.max(0, Math.min(T, s.additionalIncomeCeiling) - Math.max(I, s.firstTier)));
     // Single (not preferred-member) route: the regular ceiling less the first tier the insured salary already uses,
     // as in the credit ceiling below and in pensuni's calculator (pensuni.com/?p=7291).
-    const regular = Math.min(N, Math.max(0, s.regularCeiling - Math.min(I, s.firstTier)));
+    // Business income up to the regular ceiling less the first tier the salary already fills, at 11%;
+    // uninsured salary at 5% up to the first tier, only while the insured salary is below the additional-income
+    // ceiling (291,000). As in pensuni's calculator and TheMarker's summary of section 47 for 2026.
     const business = Math.max(0, n.business - studyDeduction);
-    return { T, I, N, A, E, regular, business };
+    const regular = Math.min(business, Math.max(0, s.regularCeiling - Math.min(n.salary, s.firstTier)));
+    const regularSalary = I < s.additionalIncomeCeiling ? Math.min(n.uninsuredSalary, s.firstTier) : 0;
+    return { T, I, N, A, E, regular, regularSalary, business };
   }
 
   function tier(s, base, available) {
@@ -123,7 +127,11 @@
 
   function deductionLimit(n, b, deposit, route) {
     const s = n.s;
-    if (route === 'regular') return { limit: tier(s, b.regular, deposit), first: 0, second: tier(s, b.regular, deposit), available: deposit };
+    if (route === 'regular') {
+      const second = tier(s, b.regular, deposit);
+      const salaryPart = Math.min(Math.max(0, deposit - second), s.creditOtherRate * b.regularSalary);
+      return { limit: second + salaryPart, first: 0, second, salaryPart, available: deposit };
+    }
     // Deposits from salary (employee, employer and severance) count towards the preferred-member threshold.
     if (deposit + n.salaryDeposits < s.mutavThreshold - EPS) return null;
     const first = Math.min(deposit, s.firstTierRate * b.A);
@@ -174,7 +182,7 @@
   // deduction tier, the credit ceiling and the preferred-member threshold are surely covered; no 16.5% assumption.
   function fullBenefit(n, ctx, b) {
     const s = n.s;
-    const bound = Math.ceil(Math.max(0, s.mutavThreshold - n.salaryDeposits) + (s.firstTierRate + s.secondTierExtraFrom + s.secondTierExtraRate) * (b.A + b.E + b.regular) + creditCap(n, b, 'mutav').cap + creditCap(n, b, 'regular').cap) + 1;
+    const bound = Math.ceil(Math.max(0, s.mutavThreshold - n.salaryDeposits) + (s.firstTierRate + s.secondTierExtraFrom + s.secondTierExtraRate) * (b.A + b.E + b.regular) + s.creditOtherRate * b.regularSalary + creditCap(n, b, 'mutav').cap + creditCap(n, b, 'regular').cap) + 1;
     const top = evaluate(n, ctx, b, bound);
     let lower = 0, upper = bound;
     while (lower < upper) {

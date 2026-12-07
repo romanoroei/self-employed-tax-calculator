@@ -152,6 +152,8 @@
   function lines(id, rows) {
     $(id).replaceChildren(...rows.filter(Boolean).map(([label, value]) => {
       const div = document.createElement('div'), dt = document.createElement('dt'), dd = document.createElement('dd'), b = document.createElement('bdi');
+      // Saving rows are highlighted (gold on the dark cards, a navy band on the gold card).
+      if (/חיסכון/.test(label)) div.className = 'cb-save';
       dt.textContent = label; b.textContent = value; dd.append(b); div.append(dt, dd); return div;
     }));
   }
@@ -164,7 +166,7 @@
   const WARNINGS = {
     'salary-deposits-high': 'ההפקדות מהשכר שהוזנו גבוהות מ־30% מהשכר המבוטח. כדאי לבדוק את המספרים בתלוש.',
     'insured-above-additional-ceiling': 'השכר המבוטח גבוה מ־291,000 ₪ בשנה, ולכן אין ניכוי לפי סעיף 47 על הפקדה כעצמאים. נשאר רק הזיכוי.',
-    'regular-route-estimate': r => `הניכוי חושב במסלול "יחיד": תקרה של ${n0(r.settings.regularCeiling)} ₪, פחות ${n0(Math.min(r.input.insured, r.settings.firstTier))} ₪ מהמשכורת המבוטחת שכבר מנוצלים ברובד הראשון. זו פרשנות מקובלת, וכדאי לאמת אותה מול רו"ח.`,
+    'regular-route-estimate': r => `הניכוי חושב במסלול "יחיד": 11% מההכנסה מהעסק עד ${n0(r.bases.regular)} ₪ (תקרה של ${n0(r.settings.regularCeiling)} ₪ פחות ${n0(Math.min(r.input.salary, r.settings.firstTier))} ₪ שהמשכורת כבר מנצלת)${r.bases.regularSalary > 0 ? `, ועוד 5% מהמשכורת שלא מבוטחת, עד ${n0(r.bases.regularSalary)} ₪` : ''}. זו פרשנות מקובלת, וכדאי לאמת אותה מול רו"ח.`,
     'age-unknown': 'לא הוזנה שנת לידה, ולכן המחשבון מניח שחובת ההפקדה חלה עליכם.',
     'study-salary-capped': 'השכר לקרן השתלמות הוגבל לתקרה של 15,712 ₪ לחודש.',
     'severance-counted': r => `הפקדות המעסיק לפיצויים, ${money(r.input.severance)} בשנה (${pct(r.input.severance / r.input.insured)} מהשכר המבוטח), נספרות לקיזוז חובת ההפקדה ולסף עמית מוטב. כך כותבים חשבים 360 לגבי הסף; לגבי החובה סעיף 2ב לא מזכיר פיצויים במפורש, ולכן כדאי לאמת מול רו"ח. הפיצויים עצמם לא נותנים זיכוי או ניכוי.`,
@@ -203,7 +205,7 @@
       n.paidPension > 0 && ['כבר הפקדתם', minus(n.paidPension)],
       [ofTotal + 'מוכר כניכוי מההכנסה', money(p.deduction)],
       [ofTotal + 'מזכה בזיכוי של 35%', money(p.credit)],
-      noBenefit >= 1 && [ofTotal + 'בלי הטבה, נדרש לסף עמית מוטב', money(noBenefit)],
+      noBenefit >= 1 && [ofTotal + 'סכום ללא הטבה שנדרש לעמית מוטב', money(noBenefit)],
       [n.paidPension > 0 ? `החיסכון במס הכנסה על ${n0(r.pensionTotal)}` : 'החיסכון במס הכנסה', money(p.saving)],
       pensionNi >= 1 && ['החיסכון בביטוח לאומי ובריאות', money(pensionNi)],
       n.paidPension > 0 && r.pensionAdditional > 0 && ['מהחיסכון, בזכות ההשלמה', money(morePension)]
@@ -212,21 +214,28 @@
     const cap = p.creditCap;
     const explain = [];
     if (p.deduction > 0) explain.push(p.route === 'mutav'
-      ? `ניכוי: עד 11% מ־${n0(deductionBase)} ₪ הכנסה שלא מבוטחת בפנסיה דרך העבודה. הוא מקטין את ההכנסה, והחיסכון לפי מדרגת המס שלכם.`
-      : `ניכוי: עד 11% מ־${n0(deductionBase)} ₪, שהם ${n0(s.regularCeiling)} פחות ${n0(Math.min(n.insured, s.firstTier))} של המשכורת המבוטחת. הוא מקטין את ההכנסה, והחיסכון לפי מדרגת המס שלכם.`);
-    if (pensionNi >= 1) explain.push('הניכוי מקטין גם את ההכנסה לביטוח לאומי ולמס בריאות.');
+      ? `ניכוי: עד 11% מ־${n0(deductionBase)} ₪ הכנסה שלא מבוטחת בפנסיה דרך העבודה.`
+      : `ניכוי: עד 11% מ־${n0(deductionBase)} ₪ מההכנסה מהעסק${r.bases.regularSalary > 0 ? ` ועד 5% מ־${n0(r.bases.regularSalary)} ₪ משכורת שלא מבוטחת בפנסיה` : ''}.`);
     else if (n.insured >= s.additionalIncomeCeiling) explain.push('ניכוי: אין, כי המשכורת המבוטחת גבוהה מ־291,000 ₪ בשנה.');
-    if (p.credit > 0) explain.push(`זיכוי: עד ${n0(cap.cap)} ₪ (${[cap.otherBase > 0 && `5% מ־${n0(cap.otherBase)}`, cap.insuredRoom > 0 && `השלמה של ${n0(cap.insuredRoom)} ל־7% מהמשכורת`, cap.extraBase > 0 && `0.5% מ־${n0(cap.extraBase)}`].filter(Boolean).join(', ')}), ו־35% ממנו יורדים מהמס.`);
-    if (noBenefit >= 1) explain.push('החלק בלי הטבה נדרש כי ההטבה המלאה נפתחת רק מעל סכום הפקדה שנתי מסוים (עמית מוטב).');
+    if (p.credit > 0) explain.push(`זיכוי: עד ${n0(cap.cap)} ₪, ו־35% ממנו יורדים מהמס.`);
     if (dutyPart > 0 && r.pensionAdditional > 0) explain.push(`הסכום כולל את ה־${money(Math.min(dutyPart, r.pensionAdditional))} של חובת ההפקדה.`);
     set('cb-max-note', explain.join(' '));
     // A lower deposit in which every shekel gets a deduction or a credit, when the full benefit needs a part without one.
     const alt = r.alternative;
     $('cb-max-alt').hidden = !alt;
+    $('cb-alt-why').hidden = !alt;
+    $('cb-max-label').hidden = !alt;
+    $('cb-max-main').parentElement.classList.toggle('has-alt', !!alt);
+    // With two options, the card title already says "as self-employed": the deadline line is kept only for a top-up after a deposit.
+    $('cb-max-sub').hidden = !!alt && !(n.paidPension > 0);
+    $('cb-alt-sub').hidden = !(n.paidPension > 0);
     if (alt) {
       const altSaving = alt.result.saving + alt.niPension, fullSaving = p.saving + pensionNi;
       const extra = r.pensionTotal - alt.deposit, extraSaving = Math.max(0, fullSaving - altSaving);
-      set('cb-alt-head', n.paidPension > 0 ? `אפשרות נמוכה יותר: השלמה של ${n0(alt.additional)} ₪` : `אפשרות נמוכה יותר: ${n0(alt.deposit)} ₪`);
+      set('cb-alt-head', 'אפשרות 1: כל שקל מוריד מס');
+      set('cb-max-label', 'אפשרות 2: מיצוי מלא של ההטבה');
+      set('cb-alt-big', money(alt.additional));
+      set('cb-alt-sub', n.paidPension > 0 ? 'השלמה כעצמאים עד 31.12' : 'להפקדה כעצמאים עד 31.12');
       lines('cb-alt-lines', [
         n.paidPension > 0 && ['ההפקדה השנתית', money(alt.deposit)],
         ['מוכר כניכוי מההכנסה', money(alt.result.deduction)],
@@ -234,7 +243,8 @@
         ['החיסכון במס הכנסה', money(alt.result.saving)],
         alt.niPension >= 1 && ['החיסכון בביטוח לאומי ובריאות', money(alt.niPension)]
       ]);
-      set('cb-alt-note', `בהפקדה הזו כל שקל מקבל ניכוי או זיכוי. ההפקדה המלאה גבוהה ב־${n0(extra)} ₪, ו־${n0(noBenefit)} ₪ מתוכם לא מקבלים הטבה בעצמם: הם נדרשים כדי לעבור את סף עמית מוטב או את סף ה־12%, ורק אז נפתח הניכוי הנוסף. התוספת חוסכת עוד ${n0(extraSaving)} ₪, כלומר כ־${Math.round(extra > 0 ? extraSaving / extra * 100 : 0)}% ממנה. כדאי לבחור לפי היכולת להפקיד, לא רק לפי המס.`);
+      set('cb-alt-why', `יש לכם שתי אפשרויות. באפשרות 1 כל שקל שתפקידו מוריד לכם מס. באפשרות 2 מפקידים יותר וחוסכים יותר בסך הכול, אבל ${n0(noBenefit)} ₪ ממנה לא מורידים מס בעצמם. הם רק פותחים את ההטבה הגדולה.`);
+      set('cb-alt-note', `ההפרש בין האפשרויות הוא ${n0(extra)} ₪ הפקדה, והוא חוסך עוד ${n0(extraSaving)} ₪, כלומר כ־${Math.round(extra > 0 ? extraSaving / extra * 100 : 0)}% ממנו. כדאי לבחור לפי היכולת להפקיד, לא רק לפי המס.`);
     }
     // Card 3: the study fund. Like the pension cards, the big number is what is left to deposit after what was paid.
     const paidStudy = n.paidStudy > 0;
@@ -246,7 +256,6 @@
       [paidStudy ? 'מתוך הסך, מוכרים כהוצאה' : 'מתוכם מוכרים כהוצאה', money(st.deduction)],
       ['חיסכון במס הכנסה בזכות ההוצאה', money(st.saving)],
       r.ni.study >= 1 && ['חיסכון בביטוח לאומי ובריאות', money(r.ni.study)],
-      [paidStudy ? 'מתוך הסך, פטורים מרווחים בלבד' : 'מתוכם פטורים מרווחים בלבד', money(st.exemptOnly)],
       st.aboveCeiling > 0 && ['מעבר לתקרה, בלי הטבה', money(st.aboveCeiling)]
     ]);
     set('cb-study-note', st.base <= 0 && n.business > 0 ? 'אין הוצאה מוכרת: המשכורת שעליה המעסיק מפקיד לקרן כבר ממצה את תקרת ההכנסה. הפטור על הרווחים עד ' + money(st.exemptCeiling) + ' נשאר, בנפרד מהקרן כשכירים.' : 'תקרת הפטור של ' + money(st.exemptCeiling) + ' כעצמאים נפרדת מקרן ההשתלמות שלכם כשכירים.');
@@ -300,7 +309,6 @@
       ['בסיס לניכוי', `min(${n0(n.business)}, ${n0(st.baseCeiling)})`, money(st.base)],
       ['הוצאה מוכרת מרבית', `min(${n0(st.base)} × 4.5%, ${n0(s.studyMaxDeduction)})`, money(st.maxDeduction)],
       ['חיסכון במס', `${n0(st.taxBefore)} − ${n0(st.taxAfter)}`, money(st.saving)],
-      ['פטור ממס רווחים בלבד', `min(${n0(st.deposit)}, ${n0(st.exemptCeiling)}) − ${n0(st.deduction)}`, money(st.exemptOnly)],
       ['מעבר לתקרה', '', money(st.aboveCeiling)]
     ]));
     parts.push(table('פנסיה: ניכוי לפי סעיף 47', [
@@ -312,6 +320,7 @@
       ['מסלול', p.route === 'mutav' ? 'עמית מוטב' : 'עמית שאינו מוטב (אומדן)', ''],
       p.route === 'mutav' && ['ניכוי ברובד הראשון', `min(${n0(r.pensionTotal)}, ${n0(b.A)} × 11%)`, money(lim.first)],
       ['ניכוי ברובד השני', `${n0(p.route === 'mutav' ? b.E : b.regular)} × 7% + עד 4% מעל 12%`, money(lim.second)],
+      p.route === 'regular' && b.regularSalary > 0 && ['ניכוי על משכורת לא מבוטחת', `${n0(b.regularSalary)} × 5%`, money(lim.salaryPart)],
       ['תקרת הניכוי בהפקדה הזו', '', money(lim.limit)],
       ['ניכוי שנבחר', 'החלוקה שנותנת את החיסכון הגדול ביותר', money(p.deduction)],
       ['חיסכון בזכות הניכוי', `${n0(p.taxBefore)} − ${n0(p.taxBefore - p.deductionSaving)}`, money(p.deductionSaving)]
