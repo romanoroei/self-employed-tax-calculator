@@ -191,7 +191,7 @@
     const ofTotal = n.paidPension > 0 ? `מתוך ${n0(r.pensionTotal)}: ` : '';
     const morePension = Math.max(0, p.saving - r.current.pension.saving);
     set('cb-max-big', money(r.pensionAdditional));
-    set('cb-max-sub', r.pensionAdditional > 0 ? (n.paidPension > 0 ? 'השלמה עד 31.12' : 'להפקדה עד 31.12') : 'כבר מיציתם את הטבת המס בפנסיה');
+    set('cb-max-sub', r.pensionAdditional > 0 ? (n.paidPension > 0 ? 'השלמה כעצמאים עד 31.12' : 'להפקדה כעצמאים עד 31.12') : 'כבר מיציתם את הטבת המס בפנסיה');
     lines('cb-max-lines', [
       n.paidPension > 0 && ['ההפקדה השנתית שממצה את ההטבה', money(r.pensionTotal)],
       n.paidPension > 0 && ['כבר הפקדתם', minus(n.paidPension)],
@@ -213,7 +213,7 @@
     // Card 3: the study fund. Like the pension cards, the big number is what is left to deposit after what was paid.
     const paidStudy = n.paidStudy > 0;
     set('cb-study-big', money(r.studyAdditional));
-    set('cb-study-sub', !paidStudy ? 'פטור ממס על הרווחים' : r.studyAdditional > 0 ? 'השלמה עד 31.12, פטור ממס על הרווחים' : 'מיציתם את תקרת הפטור ממס על הרווחים');
+    set('cb-study-sub', !paidStudy ? 'פטור ממס על הרווחים' : r.studyAdditional > 0 ? 'השלמה כעצמאים עד 31.12, פטור ממס על הרווחים' : 'מיציתם את תקרת הפטור ממס על הרווחים');
     lines('cb-study-lines', [
       paidStudy && ['סך ההפקדה כעצמאים השנה', money(r.studyTotal)],
       paidStudy && ['כבר הפקדתם', minus(n.paidStudy)],
@@ -324,8 +324,8 @@
       'שלום רועי, הגעתי ממחשבון ההטבות (עצמאי וגם שכיר). זה הסיכום שלי לשנת ' + r.year + ':',
       'הכנסה מהעסק ' + money(n.business) + ', משכורת ' + money(n.salary) + ' בשנה',
       'פנסיה, חובת הפקדה שנשארה: ' + money(r.duty.applies ? r.duty.remaining : 0),
-      'פנסיה, השלמה עד 31.12 למיצוי ההטבות: ' + money(r.pensionAdditional),
-      'קרן השתלמות, השלמה עד 31.12: ' + money(r.studyAdditional) + ' (מוכר כהוצאה ' + money(r.study.deduction) + ')',
+      'פנסיה, השלמה כעצמאים עד 31.12 למיצוי ההטבות: ' + money(r.pensionAdditional),
+      'קרן השתלמות, השלמה כעצמאים עד 31.12: ' + money(r.studyAdditional) + ' (מוכר כהוצאה ' + money(r.study.deduction) + ')',
       'חיסכון משוער במס הכנסה: ' + money(r.summary.taxSaving),
       'אשמח לתאם שיחת התאמה.'
     ].join('\n').replace(/[⁦-⁩]/g, '');
