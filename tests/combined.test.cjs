@@ -87,27 +87,68 @@ test('3. deposits from salary cover the duty (your scenario, employee share at l
   // Duty 60,000 × 4.45% = 2,670, less 22,500 -> 0.
   // Study: base min(60,000, 293,397 − 188,544) = 60,000 -> 2,700 at 35% = 945. Exempt only: 17,866.
   // Pension: A = 0; E = min(57,300, 116,400, 291,000 − 250,000) = 41,000; deduction 41,000 × 11% = 4,510.
-  // Mutav: 26,436 − 22,500 = 3,936; full second tier 3,936 + 16% × 41,000 = 10,496.
-  // Credit: 7% room 8,148 − 8,200 = 0; 5% × 57,300 = 2,865; no 0.5% (salary above 232,800).
-  // Saving 945 + 4,510 × 35% + 2,865 × 35% = 945 + 1,578.50 + 1,002.75 = 3,526.25. Deposits 31,062.
+  // Mutav route: 26,436 − 22,500 = 3,936 without benefit + 16% × 41,000 = 10,496 for a 4,510 deduction.
+  // Single route is better: 164,400 − 116,400 = 48,000; deduction 48,000 × 11% = 5,280, no threshold to pass.
+  // Credit: 7% room 8,148 − 8,200 = 0; 5% × 57,300 = 2,865 (preferred member after the deposit); no 0.5%.
+  // Full deposit 5,280 + 2,865 = 8,145. Saving 945 + 5,280 × 35% + 2,865 × 35% = 945 + 1,848 + 1,002.75 = 3,795.75.
+  // Deposits 8,145 + 20,566 = 28,711. pensuni.com/?p=7291 gives 8,280 (its 5% credit is on 60,000, no study fund).
   const r = run({ business: 60000, salary: 250000, employeeDeposit: 8200, employerDeposit: 7000, severanceDeposit: 7300 });
   assert.equal(r.duty.rawRounded, 2670); assert.equal(r.duty.remaining, 0); assert.ok(r.duty.coveredBySalary);
   near(r.study.base, 60000); near(r.study.deduction, 2700); near(r.study.saving, 945); near(r.study.exemptOnly, 17866);
   assert.equal(r.bases.A, 0); near(r.bases.E, 41000);
-  assert.equal(r.full.deposit, 10496);
-  near(r.pension.deduction, 4510); near(r.pension.credit, 2865);
-  near(r.summary.taxSaving, 3526.25); assert.equal(r.summary.additional, 31062);
-  near(r.summary.effectiveCost, 31062 - 3526.25);
+  near(r.bases.regular, 48000); assert.equal(r.pension.route, 'regular');
+  assert.equal(r.full.deposit, 8145);
+  near(r.pension.deduction, 5280); near(r.pension.credit, 2865);
+  near(r.summary.taxSaving, 3795.75); assert.equal(r.summary.additional, 28711);
+  near(r.ni.pension, 891, 1);
+  near(r.summary.effectiveCost, 28711 - 3795.75 - r.summary.niSaving);
 });
 
 test('your scenario when the 22,500 split is unknown: the employee share changes the credit ceiling', () => {
-  // Employee 0: room 8,148 + 2,865 = 11,013; full deposit = 4,510 + 11,013 = 15,523.
+  // Employee 0: room 8,148 + 2,865 = 11,013; full deposit = 5,280 (single route) + 11,013 = 16,293.
   const zero = run({ business: 60000, salary: 250000, employeeDeposit: 0, employerDeposit: 22500, severanceDeposit: 0 });
-  near(zero.pension.creditCap.cap, 11013); assert.equal(zero.full.deposit, 15523);
+  near(zero.pension.creditCap.cap, 11013); assert.equal(zero.full.deposit, 16293);
   // Split by the statutory rates (6 / 6.5 / 6 of 18.5): employee 7,297.30 -> room 850.70, cap 3,715.70.
   const split = run({ business: 60000, salary: 250000, employeeDeposit: 22500 * 6 / 18.5, employerDeposit: 22500 * 6.5 / 18.5, severanceDeposit: 22500 * 6 / 18.5 });
   near(split.pension.creditCap.cap, 8148 - 22500 * 6 / 18.5 + 2865);
-  assert.equal(split.full.deposit, 10496);
+  assert.equal(split.full.deposit, 8996);
+});
+
+test('comparison with pensuni.com/?p=7291: salary 300,000 insured, business 100,000, 6 / 6.5 / 8.33', () => {
+  // pensuni: deduction 5,280 (single route, 48,000 × 11%), credit 5,000, income tax 3,598, national insurance and health 891.
+  // Here the study-fund expense of 4,500 lowers the credit base to 95,500: credit 4,775, deposit 10,055.
+  const ins = 300000;
+  const r = run({ business: 100000, salary: ins, employeeDeposit: ins * .06, employerDeposit: ins * .065, severanceDeposit: ins * .0833, studyFromSalary: false });
+  assert.equal(r.pension.route, 'regular'); near(r.pension.deduction, 5280); near(r.pension.credit, 4775);
+  assert.equal(r.full.deposit, 10055); near(r.pension.saving, 5280 * .35 + 4775 * .35);
+  near(r.ni.pension, 891, 1);
+  // pensuni's figures before and after the deduction: 16,874 and 15,983 on business income of 100,000.
+  const n = E.normalize({ ...base, business: 100000, salary: ins, insured: ins });
+  const total = c => c.national + c.health;
+  near(total(E.insurance(n, 100000)), 16874, 1); near(total(E.insurance(n, 100000 - 5280)), 15983, 1);
+});
+
+test('lower alternative: every shekel gets a benefit (pensuni scenario: salary 120,000, 96,000 insured, business 150,000)', () => {
+  // Full benefit 27,300 (pensuni's "maximum" 27,301) needs a part with no direct benefit to pass the threshold.
+  // The alternative keeps the 10,392 deduction (pensuni: 10,392) and the credit; NI and health 1,754 as pensuni.
+  const r = run({ business: 150000, salary: 120000, insuredSalary: 96000 });
+  assert.equal(r.pensionTotal, 27300);
+  assert.ok(r.alternative); near(r.alternative.result.deduction, 10392);
+  near(r.alternative.deposit, r.alternative.result.deduction + r.alternative.result.credit, 0.5);
+  near(r.alternative.niPension, 1754, 1); near(r.ni.pension, 2540, 1);
+  // No alternative when the full benefit has no part without one.
+  assert.equal(run({ business: 50000, salary: 180000 }).alternative, null);
+});
+
+test('where to deposit: pension only or study fund only, as in the self-employed calculation', () => {
+  const both = run({ business: 100000, salary: 150000 });
+  const pension = run({ business: 100000, salary: 150000, scope: 'pension' });
+  const study = run({ business: 100000, salary: 150000, scope: 'study' });
+  assert.equal(pension.studyTotal, 0); assert.equal(pension.studyAdditional, 0); assert.ok(pension.pensionTotal > 0);
+  // Without the study-fund expense the pension base is larger.
+  assert.ok(pension.bases.N > both.bases.N);
+  assert.equal(study.pensionTotal, 0); assert.equal(study.pensionAdditional, 0); assert.equal(study.studyTotal, 20566);
+  assert.equal(study.summary.additional, 20566); assert.equal(study.alternative, null);
 });
 
 test('4. salaried who still has to complete the duty', () => {
@@ -119,16 +160,17 @@ test('4. salaried who still has to complete the duty', () => {
   assert.ok(r.pensionAdditional >= 1034); assert.equal(r.summary.additional, r.pensionAdditional + r.studyAdditional);
 });
 
-test('5. high insured salary and low business income: no section 47 deduction, credit only', () => {
+test('5. high insured salary and low business income: deduction only in the single route', () => {
   // Salary 300,000 insured (18,000 / 19,500 / 18,000), business 30,000.
   // Study: base min(30,000, 293,397 − 188,544) = 30,000 -> 1,350. T' = 328,650, N = 28,650.
-  // I ≥ 291,000: A = 0, E = 0. Credit: 7% room 8,148 − 18,000 -> 0; 5% × 28,650 = 1,432.50; no 0.5%.
-  // Lowest whole-shekel deposit with the full credit: 1,433.
+  // I ≥ 291,000: A = 0, E = 0. Single route: min(28,650, 164,400 − 116,400) × 11% = 3,151.50.
+  // Credit: 7% room 8,148 − 18,000 -> 0; 5% × 28,650 = 1,432.50; no 0.5%. Full deposit 4,584.
+  // pensuni.com/?p=7291 gives 4,800 on the same data (no study fund: 30,000 × 16%).
   const r = run({ business: 30000, salary: 300000, employeeDeposit: 18000, employerDeposit: 19500, severanceDeposit: 18000 });
   assert.equal(r.bases.A, 0); assert.equal(r.bases.E, 0);
-  near(r.pension.creditCap.cap, 1432.5); assert.equal(r.full.deposit, 1433); assert.equal(r.pension.deduction, 0);
-  near(r.pension.creditSaving, 1432.5 * .35);
-  assert.ok(r.warnings.includes('insured-above-additional-ceiling'));
+  near(r.pension.creditCap.cap, 1432.5); assert.equal(r.full.deposit, 4584); near(r.pension.deduction, 3151.5);
+  near(r.pension.creditSaving, 1432.5 * .35); assert.equal(r.pension.route, 'regular');
+  assert.ok(!r.warnings.includes('insured-above-additional-ceiling')); assert.ok(r.warnings.includes('regular-route-estimate'));
   assert.equal(r.duty.remaining, 0);
 });
 
@@ -197,7 +239,7 @@ test('13. benefits already maximized: nothing more to deposit', () => {
   const first = run({ business: 200000, salary: 0 });
   const r = run({ business: 200000, salary: 0, paidPension: first.full.deposit, paidStudy: 20566 });
   assert.equal(r.summary.additional, 0); assert.equal(r.pensionAdditional, 0); assert.equal(r.studyAdditional, 0);
-  near(r.summary.alreadySaving, r.summary.taxSaving); assert.equal(r.summary.moreSaving, 0);
+  near(r.summary.alreadySaving, r.summary.totalSaving); assert.equal(r.summary.moreSaving, 0);
 });
 
 test('14. not enough tax: no benefit is shown beyond the tax actually payable', () => {

@@ -54,7 +54,8 @@
       s, errors, year: raw.year, business, salary, pensionFromSalary, insured, uninsuredSalary: salary - insured,
       studyFromSalary, studySalaryInput, studySalary, studySalaryCapped: studySalaryInput > studyCap + EPS,
       employee, employer, severance, salaryDeposits: employee + employer + severance,
-      creditPoints, paidPension, paidStudy, birthYear, disability: Boolean(raw.disability), defaults
+      creditPoints, paidPension, paidStudy, birthYear, disability: Boolean(raw.disability), defaults,
+      scope: ['pension', 'study'].includes(raw.scope) ? raw.scope : 'both'
     };
   }
 
@@ -109,8 +110,9 @@
     const s = n.s, T = n.business + n.salary - studyDeduction, I = n.insured, N = Math.max(0, T - I);
     const A = Math.min(N, Math.max(0, Math.min(T, s.firstTier) - I));
     const E = Math.min(N, s.firstTier, Math.max(0, Math.min(T, s.additionalIncomeCeiling) - Math.max(I, s.firstTier)));
-    // Not a preferred member: the regular ceiling less the insured salary. Marked as an estimate (open point 4).
-    const regular = Math.min(N, Math.max(0, s.regularCeiling - I));
+    // Single (not preferred-member) route: the regular ceiling less the first tier the insured salary already uses,
+    // as in the credit ceiling below and in pensuni's calculator (pensuni.com/?p=7291).
+    const regular = Math.min(N, Math.max(0, s.regularCeiling - Math.min(I, s.firstTier)));
     const business = Math.max(0, n.business - studyDeduction);
     return { T, I, N, A, E, regular, business };
   }
@@ -132,8 +134,11 @@
 
   // Section 45a ceiling: what is left of 7% of the insured salary after the employee's own deposits, 5% of the
   // non-insured income up to the ceiling less the insured salary, and 0.5% on business income for the self-employed.
-  function creditCap(n, b, route) {
-    const s = n.s, ceiling = route === 'regular' ? s.regularCeiling : s.incomeCeiling;
+  function creditCap(n, b, route, deposit = Infinity) {
+    // A preferred member (salary deposits plus this deposit reach the threshold) keeps the higher credit ceiling,
+    // whichever route the deduction takes.
+    const s = n.s, isMutav = deposit + n.salaryDeposits >= s.mutavThreshold - EPS;
+    const ceiling = route === 'regular' && !isMutav ? s.regularCeiling : s.incomeCeiling;
     const insuredRoom = Math.max(0, s.creditInsuredRate * Math.min(n.insured, s.firstTier) - n.employee);
     const otherBase = Math.min(b.N, Math.max(0, ceiling - Math.min(n.insured, s.firstTier)));
     const extraBase = n.disability ? 0 : Math.min(b.business, Math.max(0, s.incomeCeiling - n.insured));
@@ -150,7 +155,7 @@
     for (const route of ['mutav', 'regular']) {
       const lim = deductionLimit(n, b, deposit, route);
       if (!lim) continue;
-      const cap = creditCap(n, b, route);
+      const cap = creditCap(n, b, route, deposit);
       const xs = new Set([0, lim.limit, Math.max(0, Math.min(lim.limit, deposit - cap.cap))]);
       for (let x = 0; x < lim.limit; x += 1) xs.add(x);
       for (const x of xs) {
@@ -179,30 +184,81 @@
     return { deposit: lower, result: evaluate(n, ctx, b, lower), bound };
   }
 
+  // National insurance and health tax on business income. The salary uses the reduced band and the ceiling first.
+  // The base solves base + 52% of national insurance = business income, as in the self-employed calculation.
+  function insurance(n, income) {
+    const s = n.s, bandRoom = Math.max(0, s.niBand * 12 - n.salary), capRoom = Math.max(0, s.niCap * 12 - n.salary);
+    const charges = x => {
+      const base = Math.min(x, capRoom), low = Math.min(base, bandRoom), high = base - low;
+      return { national: low * s.niLowRate + high * s.niHighRate, health: low * s.healthLowRate + high * s.healthHighRate, base };
+    };
+    if (!(income > 0)) return charges(0);
+    let lo = 0, hi = income;
+    for (let i = 0; i < 80; i += 1) {
+      const mid = (lo + hi) / 2;
+      if (mid + s.niDeductibleShare * charges(mid).national > income) hi = mid; else lo = mid;
+    }
+    return charges(lo);
+  }
+  function insuranceSaving(n, studyDeduction, pensionDeduction) {
+    const total = c => c.national + c.health;
+    const before = insurance(n, n.business), afterStudy = insurance(n, Math.max(0, n.business - studyDeduction));
+    const after = insurance(n, Math.max(0, n.business - studyDeduction - pensionDeduction));
+    return { study: total(before) - total(afterStudy), pension: total(afterStudy) - total(after), before, after };
+  }
+
+  // The most a deposit can have attributed to a deduction or a credit, over both routes.
+  function attributable(n, b, deposit) {
+    let best = 0;
+    for (const route of ['mutav', 'regular']) {
+      const lim = deductionLimit(n, b, deposit, route);
+      if (lim) best = Math.max(best, Math.min(deposit, lim.limit + creditCap(n, b, route, deposit).cap));
+    }
+    return best;
+  }
+  // When the full benefit needs a part with no direct benefit (to reach the preferred-member threshold or the 12%
+  // that opens the second-tier extra), the highest lower deposit in which every shekel gets a deduction or a credit.
+  function lowerAlternative(n, ctx, b, pension, pensionTotal, duty) {
+    if (pensionTotal - pension.deduction - pension.credit < 1) return null;
+    let best = -1;
+    for (let d = 0; d < pensionTotal; d += 1) if (d - attributable(n, b, d) < 0.5) best = d;
+    const floor = Math.max(duty.afterOffset, n.paidPension);
+    if (best < floor || best >= pensionTotal - 0.5 || best <= 0) return null;
+    const result = evaluate(n, ctx, b, best);
+    const ni = insuranceSaving(n, n.business + n.salary - b.T, result.deduction);
+    return { deposit: best, result, niPension: ni.pension, additional: Math.max(0, best - n.paidPension) };
+  }
+
   function calculate(raw) {
     const n = normalize(raw);
     if (n.errors.length) return { ok: false, errors: n.errors };
     const s = n.s, ctx = taxContext(n);
     const duty = mandatory(n);
-    const studyTotal = Math.max(n.paidStudy, n.business > 0 ? s.studyExemptCeiling : 0);
+    // Where to deposit: both (default), pension only or study fund only, as in the self-employed calculation.
+    const studyTotal = Math.max(n.paidStudy, n.business > 0 && n.scope !== 'pension' ? s.studyExemptCeiling : 0);
     const study = studyFund(n, ctx, studyTotal);
     const bases = pensionBases(n, study.deduction);
     const full = n.business > 0 ? fullBenefit(n, ctx, bases) : { deposit: 0, result: evaluate(n, ctx, bases, 0) };
     // The recommendation covers the full benefit and the remaining duty together: the duty is never added twice.
-    const pensionTotal = Math.max(full.deposit, duty.afterOffset, n.paidPension);
+    // Study fund only: no pension recommendation; the duty card still shows what the law requires.
+    const pensionTotal = n.scope === 'study' ? n.paidPension : Math.max(full.deposit, duty.afterOffset, n.paidPension);
     const pension = evaluate(n, ctx, bases, pensionTotal);
     const pensionAdditional = Math.max(0, pensionTotal - n.paidPension);
     const studyAdditional = Math.max(0, studyTotal - n.paidStudy);
     const selfDeposits = pensionTotal + studyTotal;
     const taxSaving = study.saving + pension.saving;
+    const ni = insuranceSaving(n, study.deduction, pension.deduction);
+    const niSaving = ni.study + ni.pension;
     const current = (() => {
       const st = studyFund(n, ctx, n.paidStudy);
       const pe = evaluate(n, ctx, pensionBases(n, st.deduction), n.paidPension);
-      return { study: st, pension: pe, saving: st.saving + pe.saving };
+      const cni = insuranceSaving(n, st.deduction, pe.deduction);
+      return { study: st, pension: pe, ni: cni, saving: st.saving + pe.saving + cni.study + cni.pension };
     })();
+    const alternative = lowerAlternative(n, ctx, bases, pension, pensionTotal, duty);
     const warnings = [];
     if (n.insured > 0 && n.salaryDeposits > .3 * n.insured) warnings.push('salary-deposits-high');
-    if (n.insured >= s.additionalIncomeCeiling) warnings.push('insured-above-additional-ceiling');
+    if (n.insured >= s.additionalIncomeCeiling && pension.deduction < 0.5) warnings.push('insured-above-additional-ceiling');
     if (pension.route === 'regular' && pension.deduction > 0) warnings.push('regular-route-estimate');
     if (!duty.ageKnown) warnings.push('age-unknown');
     if (n.studySalaryCapped) warnings.push('study-salary-capped');
@@ -213,13 +269,13 @@
     return {
       ok: true, input: n, year: n.year, settings: s, personalCredits: ctx.personalCredits,
       taxWithoutDeposits: ctx.netTax(n.business + n.salary), grossTax: bracketTax(n.business + n.salary, s),
-      duty, study, bases, full, pension, pensionTotal, pensionAdditional, studyTotal, studyAdditional,
-      summary: { additional: pensionAdditional + studyAdditional, selfDeposits, taxSaving, effectiveCost: selfDeposits - taxSaving, toSavings: selfDeposits, alreadySaving: current.saving, moreSaving: Math.max(0, taxSaving - current.saving) },
+      duty, study, bases, full, pension, pensionTotal, pensionAdditional, studyTotal, studyAdditional, ni, alternative, scope: n.scope,
+      summary: { additional: pensionAdditional + studyAdditional, selfDeposits, taxSaving, niSaving, totalSaving: taxSaving + niSaving, effectiveCost: selfDeposits - taxSaving - niSaving, toSavings: selfDeposits, alreadySaving: current.saving, moreSaving: Math.max(0, taxSaving + niSaving - current.saving) },
       current, warnings
     };
   }
 
-  const api = { calculate, normalize, bracketTax, mandatory, pensionBases, deductionLimit, creditCap, evaluate };
+  const api = { calculate, normalize, bracketTax, mandatory, pensionBases, deductionLimit, creditCap, evaluate, insurance, insuranceSaving };
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.CombinedEngine = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
