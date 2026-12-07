@@ -152,6 +152,8 @@
   function lines(id, rows) {
     $(id).replaceChildren(...rows.filter(Boolean).map(([label, value]) => {
       const div = document.createElement('div'), dt = document.createElement('dt'), dd = document.createElement('dd'), b = document.createElement('bdi');
+      // Saving rows are highlighted (gold on the dark cards, a navy band on the gold card).
+      if (/חיסכון/.test(label)) div.className = 'cb-save';
       dt.textContent = label; b.textContent = value; dd.append(b); div.append(dt, dd); return div;
     }));
   }
@@ -203,7 +205,7 @@
       n.paidPension > 0 && ['כבר הפקדתם', minus(n.paidPension)],
       [ofTotal + 'מוכר כניכוי מההכנסה', money(p.deduction)],
       [ofTotal + 'מזכה בזיכוי של 35%', money(p.credit)],
-      noBenefit >= 1 && [ofTotal + 'בלי הטבה, נדרש לסף עמית מוטב', money(noBenefit)],
+      noBenefit >= 1 && [ofTotal + 'סכום ללא הטבה, שנדרש לסף עמית מוטב', money(noBenefit)],
       [n.paidPension > 0 ? `החיסכון במס הכנסה על ${n0(r.pensionTotal)}` : 'החיסכון במס הכנסה', money(p.saving)],
       pensionNi >= 1 && ['החיסכון בביטוח לאומי ובריאות', money(pensionNi)],
       n.paidPension > 0 && r.pensionAdditional > 0 && ['מהחיסכון, בזכות ההשלמה', money(morePension)]
@@ -212,12 +214,10 @@
     const cap = p.creditCap;
     const explain = [];
     if (p.deduction > 0) explain.push(p.route === 'mutav'
-      ? `ניכוי: עד 11% מ־${n0(deductionBase)} ₪ הכנסה שלא מבוטחת בפנסיה דרך העבודה. הוא מקטין את ההכנסה, והחיסכון לפי מדרגת המס שלכם.`
-      : `ניכוי: עד 11% מ־${n0(deductionBase)} ₪, שהם ${n0(s.regularCeiling)} פחות ${n0(Math.min(n.insured, s.firstTier))} של המשכורת המבוטחת. הוא מקטין את ההכנסה, והחיסכון לפי מדרגת המס שלכם.`);
-    if (pensionNi >= 1) explain.push('הניכוי מקטין גם את ההכנסה לביטוח לאומי ולמס בריאות.');
+      ? `ניכוי: עד 11% מ־${n0(deductionBase)} ₪ הכנסה שלא מבוטחת בפנסיה דרך העבודה.`
+      : `ניכוי: עד 11% מ־${n0(deductionBase)} ₪, שהם ${n0(s.regularCeiling)} פחות ${n0(Math.min(n.insured, s.firstTier))} של המשכורת המבוטחת.`);
     else if (n.insured >= s.additionalIncomeCeiling) explain.push('ניכוי: אין, כי המשכורת המבוטחת גבוהה מ־291,000 ₪ בשנה.');
-    if (p.credit > 0) explain.push(`זיכוי: עד ${n0(cap.cap)} ₪ (${[cap.otherBase > 0 && `5% מ־${n0(cap.otherBase)}`, cap.insuredRoom > 0 && `השלמה של ${n0(cap.insuredRoom)} ל־7% מהמשכורת`, cap.extraBase > 0 && `0.5% מ־${n0(cap.extraBase)}`].filter(Boolean).join(', ')}), ו־35% ממנו יורדים מהמס.`);
-    if (noBenefit >= 1) explain.push('החלק בלי הטבה נדרש כי ההטבה המלאה נפתחת רק מעל סכום הפקדה שנתי מסוים (עמית מוטב).');
+    if (p.credit > 0) explain.push(`זיכוי: עד ${n0(cap.cap)} ₪, ו־35% ממנו יורדים מהמס.`);
     if (dutyPart > 0 && r.pensionAdditional > 0) explain.push(`הסכום כולל את ה־${money(Math.min(dutyPart, r.pensionAdditional))} של חובת ההפקדה.`);
     set('cb-max-note', explain.join(' '));
     // A lower deposit in which every shekel gets a deduction or a credit, when the full benefit needs a part without one.
@@ -234,7 +234,8 @@
         ['החיסכון במס הכנסה', money(alt.result.saving)],
         alt.niPension >= 1 && ['החיסכון בביטוח לאומי ובריאות', money(alt.niPension)]
       ]);
-      set('cb-alt-note', `בהפקדה הזו כל שקל מקבל ניכוי או זיכוי. ההפקדה המלאה גבוהה ב־${n0(extra)} ₪, ו־${n0(noBenefit)} ₪ מתוכם לא מקבלים הטבה בעצמם: הם נדרשים כדי לעבור את סף עמית מוטב או את סף ה־12%, ורק אז נפתח הניכוי הנוסף. התוספת חוסכת עוד ${n0(extraSaving)} ₪, כלומר כ־${Math.round(extra > 0 ? extraSaving / extra * 100 : 0)}% ממנה. כדאי לבחור לפי היכולת להפקיד, לא רק לפי המס.`);
+      set('cb-alt-why', `למה שתי אפשרויות? בסכום הנמוך, כל שקל שתפקידו מוריד לכם מס. בסכום המלא תחסכו יותר בסך הכול, אבל ${n0(noBenefit)} ₪ ממנו לא מורידים מס בעצמם. הם רק פותחים את ההטבה הגדולה.`);
+      set('cb-alt-note', `ההפרש בין האפשרויות הוא ${n0(extra)} ₪ הפקדה, והוא חוסך עוד ${n0(extraSaving)} ₪, כלומר כ־${Math.round(extra > 0 ? extraSaving / extra * 100 : 0)}% ממנו. כדאי לבחור לפי היכולת להפקיד, לא רק לפי המס.`);
     }
     // Card 3: the study fund. Like the pension cards, the big number is what is left to deposit after what was paid.
     const paidStudy = n.paidStudy > 0;
