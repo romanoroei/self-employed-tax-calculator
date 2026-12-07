@@ -179,7 +179,7 @@
     } else {
       set('cb-duty-big', d.remaining > 0 ? money(d.remaining) : money(0));
       set('cb-duty-sub', d.remaining > 0 ? 'נשאר להפקיד עד 31 בדצמבר' : d.coveredBySalary ? 'ההפקדות מהמשכורת מכסות את החובה' : 'החובה כבר מולאה');
-      lines('cb-duty-lines', [['חובה לפני קיזוז', money(d.rawRounded)], d.offset > 0 && ['מקוזז: הפקדות לפנסיה מהמשכורת', minus(d.offset)], n.paidPension > 0 && ['כבר הפקדתם כעצמאים', minus(Math.min(n.paidPension, d.afterOffset))]]);
+      lines('cb-duty-lines', [['חובה לפני קיזוז', money(d.rawRounded)], d.offset > 0 && ['מקוזז: הפקדות לפנסיה מהמשכורת', minus(d.offset)], Math.min(n.paidPension, d.afterOffset) > 0 && ['כבר הפקדתם כעצמאים', minus(Math.min(n.paidPension, d.afterOffset))]]);
       set('cb-duty-note', 'החובה מחושבת על ההכנסה מהעסק בלבד. לקרן השתלמות אין חובה.');
     }
     // Card 2: maximizing the pension benefit (includes the duty, never added twice)
@@ -195,15 +195,17 @@
       ['סך החיסכון במס בפנסיה', money(p.saving)]
     ]);
     set('cb-max-note', dutyPart > 0 && r.pensionAdditional > 0 ? `הסכום כולל את ה־${money(Math.min(dutyPart, r.pensionAdditional))} של חובת ההפקדה. לא צריך להפקיד אותם פעמיים.` : 'אותה הפקדה מקבלת ניכוי או זיכוי, לעולם לא את שניהם.');
-    // Card 3: the study fund, one number with the deductible part inside it
-    set('cb-study-big', money(r.studyTotal));
+    // Card 3: the study fund. Like the pension cards, the big number is what is left to deposit after what was paid.
+    const paidStudy = n.paidStudy > 0;
+    set('cb-study-big', money(r.studyAdditional));
+    set('cb-study-sub', !paidStudy ? 'פטור ממס על הרווחים' : r.studyAdditional > 0 ? 'עוד להפקיד השנה, פטור ממס על הרווחים' : 'מיציתם את תקרת הפטור ממס על הרווחים');
     lines('cb-study-lines', [
-      ['מתוכם מוכרים כהוצאה', money(st.deduction)],
+      paidStudy && ['סך ההפקדה כעצמאים השנה', money(r.studyTotal)],
+      paidStudy && ['כבר הפקדתם', minus(n.paidStudy)],
+      [paidStudy ? 'מתוך הסך, מוכרים כהוצאה' : 'מתוכם מוכרים כהוצאה', money(st.deduction)],
       ['חיסכון במס בזכות ההוצאה', money(st.saving)],
-      ['מתוכם פטורים מרווחים בלבד', money(st.exemptOnly)],
-      st.aboveCeiling > 0 && ['מעבר לתקרה, בלי הטבה', money(st.aboveCeiling)],
-      n.paidStudy > 0 && ['כבר הפקדתם', money(n.paidStudy)],
-      ['עוד להפקיד', money(r.studyAdditional)]
+      [paidStudy ? 'מתוך הסך, פטורים מרווחים בלבד' : 'מתוכם פטורים מרווחים בלבד', money(st.exemptOnly)],
+      st.aboveCeiling > 0 && ['מעבר לתקרה, בלי הטבה', money(st.aboveCeiling)]
     ]);
     set('cb-study-note', st.base <= 0 && n.business > 0 ? 'אין הוצאה מוכרת: המשכורת שעליה המעסיק מפקיד לקרן כבר ממצה את תקרת ההכנסה. הפטור על הרווחים עד ' + money(st.exemptCeiling) + ' נשאר, בנפרד מהקרן כשכירים.' : 'תקרת הפטור של ' + money(st.exemptCeiling) + ' כעצמאים נפרדת מקרן ההשתלמות שלכם כשכירים.');
     // Summary
