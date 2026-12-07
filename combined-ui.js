@@ -39,6 +39,7 @@
     const on = active();
     document.body.classList.toggle('is-combined', on);
     $('salary-panel').hidden = !on;
+    $('paid-panel').hidden = !on;
     $('income-help').textContent = on ? 'הרווח מהעסק אחרי הוצאות, לפני הפקדות לפנסיה ולקרן השתלמות. בלי המשכורת.' : 'הרווח השנתי אחרי הוצאות העסק, לפני ניכויי פנסיה וקרן השתלמות.';
     document.querySelector('label[for="income"]').textContent = on ? 'הכנסה שנתית חייבת מהעסק' : 'הכנסה שנתית חייבת';
     // A result of the other mode no longer matches the form.
@@ -58,7 +59,9 @@
     }
     $('cb-months').hidden = period() !== 'ytd';
   }
+  const paidYes = () => document.querySelector('input[name="cb-paid"]:checked')?.value === 'yes';
   function syncToggles() {
+    $('cb-paid-fields').hidden = !paidYes(); $('cb-paid-note').hidden = !paidYes();
     $('cb-insured-field').hidden = !$('cb-pension').checked;
     $('cb-dep-unit-field').hidden = !$('cb-pension').checked;
     $('cb-study-salary-field').hidden = !$('cb-study').checked;
@@ -122,7 +125,7 @@
     const input = {
       year, business, salary, pensionFromSalary, insuredSalary: insured, studyFromSalary, studySalary,
       employeeDeposit: payroll('cb-employee'), employerDeposit: payroll('cb-employer'), severanceDeposit: payroll('cb-severance'),
-      creditPoints: points, birthYear, paidPension: read['cb-paid-pension'] ?? 0, paidStudy: read['cb-paid-study'] ?? 0,
+      creditPoints: points, birthYear, paidPension: paidYes() ? read['cb-paid-pension'] ?? 0 : 0, paidStudy: paidYes() ? read['cb-paid-study'] ?? 0 : 0,
       disability: $('disability-deduction').checked
     };
     const result = Engine.calculate(input);
@@ -182,23 +185,35 @@
       lines('cb-duty-lines', [['חובה לפני קיזוז', money(d.rawRounded)], d.offset > 0 && ['מקוזז: הפקדות לפנסיה מהמשכורת', minus(d.offset)], Math.min(n.paidPension, d.afterOffset) > 0 && ['כבר הפקדתם כעצמאים', minus(Math.min(n.paidPension, d.afterOffset))]]);
       set('cb-duty-note', 'החובה מחושבת על ההכנסה מהעסק בלבד. לקרן השתלמות אין חובה.');
     }
-    // Card 2: maximizing the pension benefit (includes the duty, never added twice)
+    // Card 2: maximizing the pension benefit. Every line says which amount it is part of.
     const dutyPart = d.applies ? d.remaining : 0;
+    const noBenefit = Math.max(0, r.pensionTotal - p.deduction - p.credit);
+    const ofTotal = n.paidPension > 0 ? `מתוך ${n0(r.pensionTotal)}: ` : '';
+    const morePension = Math.max(0, p.saving - r.current.pension.saving);
     set('cb-max-big', money(r.pensionAdditional));
-    set('cb-max-sub', r.pensionAdditional > 0 ? (n.paidPension > 0 ? 'עוד להפקיד השנה, מעבר למה שכבר הפקדתם' : 'להפקיד השנה כעצמאים') : 'כבר מיציתם את הטבות המס בפנסיה');
+    set('cb-max-sub', r.pensionAdditional > 0 ? (n.paidPension > 0 ? 'השלמה כעצמאים עד 31.12' : 'להפקדה כעצמאים עד 31.12') : 'כבר מיציתם את הטבת המס בפנסיה');
     lines('cb-max-lines', [
-      n.paidPension > 0 && ['סך ההפקדה כעצמאים השנה', money(r.pensionTotal)],
-      ['מוכר כניכוי מההכנסה', money(p.deduction)],
-      ['מזכה בזיכוי ממס', money(p.credit)],
-      ['חיסכון בזכות הניכוי', money(p.deductionSaving)],
-      ['חיסכון בזכות הזיכוי', money(p.creditSaving)],
-      ['סך החיסכון במס בפנסיה', money(p.saving)]
+      n.paidPension > 0 && ['ההפקדה השנתית שממצה את ההטבה', money(r.pensionTotal)],
+      n.paidPension > 0 && ['כבר הפקדתם', minus(n.paidPension)],
+      [ofTotal + 'מוכר כניכוי מההכנסה', money(p.deduction)],
+      [ofTotal + 'מזכה בזיכוי של 35%', money(p.credit)],
+      noBenefit >= 1 && [ofTotal + 'בלי הטבה, נדרש לסף עמית מוטב', money(noBenefit)],
+      [n.paidPension > 0 ? `החיסכון במס על ${n0(r.pensionTotal)}` : 'החיסכון במס', money(p.saving)],
+      n.paidPension > 0 && r.pensionAdditional > 0 && ['מתוכו בזכות ההשלמה', money(morePension)]
     ]);
-    set('cb-max-note', dutyPart > 0 && r.pensionAdditional > 0 ? `הסכום כולל את ה־${money(Math.min(dutyPart, r.pensionAdditional))} של חובת ההפקדה. לא צריך להפקיד אותם פעמיים.` : 'אותה הפקדה מקבלת ניכוי או זיכוי, לעולם לא את שניהם.');
+    const deductionBase = p.route === 'mutav' ? r.bases.A + r.bases.E : r.bases.regular;
+    const cap = p.creditCap;
+    const explain = [];
+    if (p.deduction > 0) explain.push(`ניכוי: עד 11% מ־${n0(deductionBase)} ₪ הכנסה שלא מבוטחת בפנסיה דרך העבודה. הוא מקטין את ההכנסה, והחיסכון לפי מדרגת המס שלכם.`);
+    else if (n.insured >= s.additionalIncomeCeiling) explain.push('ניכוי: אין, כי המשכורת המבוטחת גבוהה מ־291,000 ₪ בשנה.');
+    if (p.credit > 0) explain.push(`זיכוי: עד ${n0(cap.cap)} ₪ (${[cap.otherBase > 0 && `5% מ־${n0(cap.otherBase)}`, cap.insuredRoom > 0 && `השלמה של ${n0(cap.insuredRoom)} ל־7% מהמשכורת`, cap.extraBase > 0 && `0.5% מ־${n0(cap.extraBase)}`].filter(Boolean).join(', ')}), ו־35% ממנו יורדים מהמס.`);
+    if (noBenefit >= 1) explain.push('החלק בלי הטבה נדרש כי ההטבה המלאה נפתחת רק מעל סכום הפקדה שנתי מסוים (עמית מוטב).');
+    if (dutyPart > 0 && r.pensionAdditional > 0) explain.push(`הסכום כולל את ה־${money(Math.min(dutyPart, r.pensionAdditional))} של חובת ההפקדה.`);
+    set('cb-max-note', explain.join(' '));
     // Card 3: the study fund. Like the pension cards, the big number is what is left to deposit after what was paid.
     const paidStudy = n.paidStudy > 0;
     set('cb-study-big', money(r.studyAdditional));
-    set('cb-study-sub', !paidStudy ? 'פטור ממס על הרווחים' : r.studyAdditional > 0 ? 'עוד להפקיד השנה, פטור ממס על הרווחים' : 'מיציתם את תקרת הפטור ממס על הרווחים');
+    set('cb-study-sub', !paidStudy ? 'פטור ממס על הרווחים' : r.studyAdditional > 0 ? 'השלמה כעצמאים עד 31.12, פטור ממס על הרווחים' : 'מיציתם את תקרת הפטור ממס על הרווחים');
     lines('cb-study-lines', [
       paidStudy && ['סך ההפקדה כעצמאים השנה', money(r.studyTotal)],
       paidStudy && ['כבר הפקדתם', minus(n.paidStudy)],
@@ -283,7 +298,7 @@
       ['חיסכון בזכות הזיכוי', `${n0(p.credit)} × 35%, עד המס שנשאר`, money(p.creditSaving)]
     ]));
     parts.push(table('סיכום', [
-      ['עוד להפקיד', `${n0(r.pensionAdditional)} פנסיה + ${n0(r.studyAdditional)} השתלמות`, money(r.summary.additional)],
+      ['להשלמה עד 31.12', `${n0(r.pensionAdditional)} פנסיה + ${n0(r.studyAdditional)} השתלמות`, money(r.summary.additional)],
       ['חיסכון במס הכנסה', `${n0(st.saving)} + ${n0(p.saving)}`, money(r.summary.taxSaving)],
       ['עלות בפועל', `${n0(r.summary.selfDeposits)} − ${n0(r.summary.taxSaving)}`, money(Math.max(0, r.summary.effectiveCost))]
     ]));
@@ -309,8 +324,8 @@
       'שלום רועי, הגעתי ממחשבון ההטבות (עצמאי וגם שכיר). זה הסיכום שלי לשנת ' + r.year + ':',
       'הכנסה מהעסק ' + money(n.business) + ', משכורת ' + money(n.salary) + ' בשנה',
       'פנסיה, חובת הפקדה שנשארה: ' + money(r.duty.applies ? r.duty.remaining : 0),
-      'פנסיה, עוד להפקיד למיצוי ההטבות: ' + money(r.pensionAdditional),
-      'קרן השתלמות, עוד להפקיד: ' + money(r.studyAdditional) + ' (מוכר כהוצאה ' + money(r.study.deduction) + ')',
+      'פנסיה, השלמה כעצמאים עד 31.12 למיצוי ההטבות: ' + money(r.pensionAdditional),
+      'קרן השתלמות, השלמה כעצמאים עד 31.12: ' + money(r.studyAdditional) + ' (מוכר כהוצאה ' + money(r.study.deduction) + ')',
       'חיסכון משוער במס הכנסה: ' + money(r.summary.taxSaving),
       'אשמח לתאם שיחת התאמה.'
     ].join('\n').replace(/[⁦-⁩]/g, '');
@@ -323,6 +338,7 @@
   periodInputs.forEach(input => input.addEventListener('change', () => { syncPeriod(); hideResults(); }));
   depUnitInputs.forEach(input => input.addEventListener('change', () => { for (const id of payrollIds) $(id).value = ''; syncPeriod(); hideResults(); }));
   $('cb-months').addEventListener('change', () => { syncPeriod(); hideResults(); });
+  document.querySelectorAll('input[name="cb-paid"]').forEach(input => input.addEventListener('change', () => { syncToggles(); hideResults(); if (paidYes()) $('cb-paid-pension').focus(); }));
   for (const id of ['cb-pension', 'cb-study']) $(id).addEventListener('change', () => { syncToggles(); hideResults(); });
   for (const id of moneyIds) {
     const input = $(id);
