@@ -7,6 +7,7 @@
   if (!Engine || !Settings) return;
   const $ = id => document.getElementById(id);
   const n0 = value => moneyFormatter.format(Math.round(value));
+  const pct = value => new Intl.NumberFormat('he-IL', { maximumFractionDigits: 2 }).format(value * 100) + '%';
   const MAX = 10000000;
   // An amount taken off, kept left-to-right so the minus stays in front of the shekel sign.
   const minus = value => '\u2066−\u00a0₪\u00a0' + moneyFormatter.format(Math.round(value)) + '\u2069';
@@ -16,6 +17,13 @@
   const periodInputs = [...document.querySelectorAll('input[name="cb-period"]')];
   const periodic = [...document.querySelectorAll('#salary-panel input[data-periodic]')];
   const moneyIds = ['cb-salary', 'cb-insured', 'cb-study-salary', 'cb-employee', 'cb-employer', 'cb-severance', 'cb-paid-pension', 'cb-paid-study'];
+  // Payroll deposits can be typed as a percentage of the insured salary (8.33% severance, for example) or in shekels.
+  const payrollIds = ['cb-employee', 'cb-employer', 'cb-severance'];
+  const PAYROLL_PCT = { 'cb-employee': '6', 'cb-employer': '6.5', 'cb-severance': '6' };
+  const PAYROLL_ILS = { 'cb-employee': '6% מהשכר', 'cb-employer': '6.5% מהשכר', 'cb-severance': '6% מהשכר' };
+  const depUnitInputs = [...document.querySelectorAll('input[name="cb-dep-unit"]')];
+  const depPercent = () => depUnitInputs.find(input => input.checked)?.value !== 'ils';
+  const isPercentField = id => payrollIds.includes(id) && depPercent();
   let last = null;
 
   const active = () => modeInputs.find(input => input.checked)?.value === 'combined';
@@ -42,14 +50,22 @@
   function syncPeriod() {
     const label = { month: 'לחודש', year: 'לשנה', ytd: 'מתחילת השנה, ' + months() + ' חודשים' }[period()];
     document.querySelectorAll('#salary-panel [data-unit]').forEach(node => { node.textContent = label; });
+    for (const id of payrollIds) {
+      const input = $(id), pct = depPercent();
+      input.nextElementSibling.textContent = pct ? '%' : '₪';
+      input.placeholder = pct ? PAYROLL_PCT[id] : PAYROLL_ILS[id];
+      input.closest('.cb-field').querySelector('[data-unit]').textContent = pct ? 'מהשכר המבוטח, כפי שבתלוש' : label;
+    }
     $('cb-months').hidden = period() !== 'ytd';
   }
   function syncToggles() {
     $('cb-insured-field').hidden = !$('cb-pension').checked;
+    $('cb-dep-unit-field').hidden = !$('cb-pension').checked;
     $('cb-study-salary-field').hidden = !$('cb-study').checked;
     for (const id of ['cb-employee', 'cb-employer', 'cb-severance']) $(id + '-field').hidden = !$('cb-pension').checked;
   }
   function formatMoneyInput(input) {
+    if (isPercentField(input.id)) { input.value = input.value.replace(/[^\d.]/g, '').replace(/^(\d*\.?\d{0,2}).*$/, '$1'); return; }
     const raw = input.value.replace(/[^\d.]/g, '');
     const [whole, decimal] = raw.split('.');
     const grouped = (whole || '').replace(/^0+(?=\d)/, '').replace(/\B(?=(\d{3})+(?!\d))/g, ',');
@@ -61,6 +77,10 @@
     input.removeAttribute('aria-invalid');
     if (!text) return { value: null };
     const value = parseIncome(text);
+    if (isPercentField(id)) {
+      if (!Number.isFinite(value) || value < 0 || value > 30) { input.setAttribute('aria-invalid', 'true'); return { error: true, percent: true }; }
+      return { value, percent: true };
+    }
     if (!Number.isFinite(value) || value < 0 || value > MAX) { input.setAttribute('aria-invalid', 'true'); return { error: true }; }
     return { value };
   }
@@ -78,7 +98,7 @@
     const read = {};
     for (const id of moneyIds) {
       const result = readMoney(id);
-      if (result.error) { fail(id, 'יש להזין סכום תקין, בלי סימן מינוס.'); return; }
+      if (result.error) { fail(id, result.percent ? 'יש להזין אחוז בין 0 ל־30, למשל 8.33.' : 'יש להזין סכום תקין, בלי סימן מינוס.'); return; }
       read[id] = result.value;
     }
     if (read['cb-salary'] === null) { fail('cb-salary', 'יש להזין משכורת ברוטו. בלי משכורת? בחרו "עצמאי בלבד".'); return; }
@@ -89,6 +109,8 @@
     if (insured > salary + 0.5) { fail('cb-insured', 'השכר שעליו מפרישים לפנסיה לא יכול להיות גבוה מהמשכורת.'); return; }
     const studySalary = studyFromSalary ? (toAnnual('cb-study-salary') ?? salary) : 0;
     if (studySalary > salary + 0.5) { fail('cb-study-salary', 'השכר שעליו מפקידים לקרן השתלמות לא יכול להיות גבוה מהמשכורת.'); return; }
+    // A percentage applies to the annual insured salary; an amount follows the chosen period.
+    const payroll = id => read[id] === null ? null : depPercent() ? read[id] / 100 * insured : annual(read[id]);
     const birthText = $('cb-birth').value.trim();
     $('cb-birth').removeAttribute('aria-invalid');
     const birthYear = birthText ? Number(birthText) : null;
@@ -99,7 +121,7 @@
     if (pointsText && (!/^\d{1,2}(\.\d{1,2})?$/.test(pointsText) || points > 20)) { fail('cb-points', 'יש להזין מספר נקודות זיכוי, למשל 2.25.'); return; }
     const input = {
       year, business, salary, pensionFromSalary, insuredSalary: insured, studyFromSalary, studySalary,
-      employeeDeposit: toAnnual('cb-employee'), employerDeposit: toAnnual('cb-employer'), severanceDeposit: toAnnual('cb-severance'),
+      employeeDeposit: payroll('cb-employee'), employerDeposit: payroll('cb-employer'), severanceDeposit: payroll('cb-severance'),
       creditPoints: points, birthYear, paidPension: read['cb-paid-pension'] ?? 0, paidStudy: read['cb-paid-study'] ?? 0,
       disability: $('disability-deduction').checked
     };
@@ -141,6 +163,7 @@
     'regular-route-estimate': 'החישוב יצא במסלול של עמית שאינו מוטב. כשיש גם משכורת מבוטחת, תקרת ההכנסה במסלול הזה היא אומדן.',
     'age-unknown': 'לא הוזנה שנת לידה, ולכן המחשבון מניח שחובת ההפקדה חלה עליכם.',
     'study-salary-capped': 'השכר לקרן השתלמות הוגבל לתקרה של 15,712 ₪ לחודש.',
+    'severance-counted': r => `הפקדות המעסיק לפיצויים, ${money(r.input.severance)} בשנה (${pct(r.input.severance / r.input.insured)} מהשכר המבוטח), נספרות לקיזוז חובת ההפקדה ולסף עמית מוטב. כך כותבים חשבים 360 לגבי הסף; לגבי החובה סעיף 2ב לא מזכיר פיצויים במפורש, ולכן כדאי לאמת מול רו"ח. הפיצויים עצמם לא נותנים זיכוי או ניכוי.`,
     'payroll-defaults': 'ההפקדות מהמשכורת חושבו לפי שיעורי החובה (6% עובד, 6.5% מעסיק, 6% פיצויים). עם המספרים מהתלוש התוצאה מדויקת יותר.',
     'credit-points-default': 'החישוב מניח 2.25 נקודות זיכוי.',
     'deposit-without-direct-benefit': 'חלק מההפקדה לפנסיה לא מקבל ניכוי או זיכוי בעצמו. הוא נדרש כדי לעבור את סף עמית מוטב או את סף ה־12% שפותח את התוספת ברובד השני.'
@@ -189,7 +212,7 @@
     set('cb-sum-cost', money(Math.max(0, r.summary.effectiveCost)));
     set('cb-sum-savings', money(r.summary.toSavings));
     set('cb-sum-note', 'החיסכון והעלות מחושבים על כל ההפקדות כעצמאים השנה, כולל מה שכבר הפקדתם. אומדן של מס הכנסה בלבד: החיסכון בביטוח לאומי ובבריאות לא נכלל עד שיאומת מקצועית. הזיכוי מוגבל למס שנשאר לתשלום.' + (r.summary.alreadySaving > 0 ? ` מתוך החיסכון, ${money(r.summary.alreadySaving)} כבר מגיעים לכם מההפקדות שביצעתם.` : ''));
-    const warnings = r.warnings.map(key => WARNINGS[key]).filter(Boolean);
+    const warnings = r.warnings.map(key => typeof WARNINGS[key] === 'function' ? WARNINGS[key](r) : WARNINGS[key]).filter(Boolean);
     $('cb-warning-list').replaceChildren(...warnings.map(text => { const li = document.createElement('li'); li.textContent = text; return li; }));
     $('cb-warnings').hidden = !warnings.length;
     renderDetail(r);
@@ -296,12 +319,13 @@
 
   modeInputs.forEach(input => input.addEventListener('change', syncMode));
   periodInputs.forEach(input => input.addEventListener('change', () => { syncPeriod(); hideResults(); }));
+  depUnitInputs.forEach(input => input.addEventListener('change', () => { for (const id of payrollIds) $(id).value = ''; syncPeriod(); hideResults(); }));
   $('cb-months').addEventListener('change', () => { syncPeriod(); hideResults(); });
   for (const id of ['cb-pension', 'cb-study']) $(id).addEventListener('change', () => { syncToggles(); hideResults(); });
   for (const id of moneyIds) {
     const input = $(id);
     input.addEventListener('input', () => { formatMoneyInput(input); input.removeAttribute('aria-invalid'); hideResults(); set('error', ''); });
-    input.addEventListener('blur', () => { const value = parseIncome(input.value); if (Number.isFinite(value)) input.value = moneyFormatter.format(Math.round(value)); });
+    input.addEventListener('blur', () => { if (isPercentField(id)) return; const value = parseIncome(input.value); if (Number.isFinite(value)) input.value = moneyFormatter.format(Math.round(value)); });
   }
   for (const id of ['cb-birth', 'cb-points']) $(id).addEventListener('input', () => { $(id).removeAttribute('aria-invalid'); hideResults(); set('error', ''); });
   $('disability-deduction').addEventListener('change', () => { if (active()) hideResults(); });

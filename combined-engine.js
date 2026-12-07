@@ -207,6 +207,7 @@
     if (!duty.ageKnown) warnings.push('age-unknown');
     if (n.studySalaryCapped) warnings.push('study-salary-capped');
     if (n.insured > 0 && (n.defaults.employeeDeposit || n.defaults.employerDeposit || n.defaults.severanceDeposit)) warnings.push('payroll-defaults');
+    if (n.severance > 0) warnings.push('severance-counted');
     if (n.defaults.creditPoints) warnings.push('credit-points-default');
     if (n.business > 0 && pensionTotal > pension.deduction + pension.credit + 0.5) warnings.push('deposit-without-direct-benefit');
     return {
