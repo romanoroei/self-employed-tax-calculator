@@ -230,7 +230,7 @@
       const altSaving = alt.result.saving + alt.niPension, fullSaving = p.saving + pensionNi;
       const extra = r.pensionTotal - alt.deposit, extraSaving = Math.max(0, fullSaving - altSaving);
       set('cb-alt-head', 'אפשרות 1: כל שקל מוריד מס');
-      set('cb-max-label', 'אפשרות 2: החיסכון הגדול ביותר');
+      set('cb-max-label', 'אפשרות 2: מיצוי מלא של ההטבה');
       set('cb-alt-big', money(alt.additional));
       set('cb-alt-sub', n.paidPension > 0 ? 'השלמה כעצמאים עד 31.12' : 'להפקדה כעצמאים עד 31.12');
       lines('cb-alt-lines', [
