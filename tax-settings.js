@@ -12,6 +12,7 @@
   const BIZ_STUDY = 'ביזפורטל, שתי קרנות השתלמות וסל פטור: bizportal.co.il/longtermsavings/news/article/20046770';
   const KOL = 'כל זכות, נקודות זיכוי ממס הכנסה: kolzchut.org.il';
   const PENSUNI = 'פנסיוני, עצמאי שהוא גם שכיר (סעיף 2ב לחוק): pensuni.com/?p=4382';
+  const BTL = 'ביטוח לאומי, דמי ביטוח לעצמאים 2026 (כפי שבמחשבון הקיים, INSURANCE_DATA): btl.gov.il';
   const CHECKED = '2026-12-07';
   const p = (value, name, source, verified = CHECKED) => Object.freeze({ value, name, source, verified });
   const brackets2026 = [[84120, .10], [120720, .14], [228000, .20], [301200, .31], [560280, .35], [721560, .47], [Infinity, .50]];
@@ -46,7 +47,14 @@
       studySalaryCap: p(15712, 'תקרת שכר חודשית לקרן השתלמות כשכיר', MORE + '; ' + OS),
       employeeRate: p(.06, 'הפקדת עובד לפנסיה, ברירת מחדל כשלא הוזן סכום', 'צו ההרחבה לפנסיה חובה'),
       employerRate: p(.065, 'הפקדת מעסיק לתגמולים, ברירת מחדל', 'צו ההרחבה לפנסיה חובה'),
-      severanceRate: p(.06, 'הפקדת מעסיק לפיצויים, ברירת מחדל', 'צו ההרחבה לפנסיה חובה')
+      severanceRate: p(.06, 'הפקדת מעסיק לפיצויים, ברירת מחדל', 'צו ההרחבה לפנסיה חובה'),
+      niBand: p(7703, 'ביטוח לאומי: סף המדרגה המופחתת, לחודש (60% מהשכר הממוצע)', BTL),
+      niCap: p(51910, 'ביטוח לאומי: תקרת ההכנסה, לחודש', BTL),
+      niLowRate: p(.0447, 'ביטוח לאומי לעצמאי, מדרגה מופחתת', BTL),
+      niHighRate: p(.1283, 'ביטוח לאומי לעצמאי, מדרגה מלאה', BTL),
+      healthLowRate: p(.0323, 'מס בריאות, מדרגה מופחתת', BTL),
+      healthHighRate: p(.0517, 'מס בריאות, מדרגה מלאה', BTL),
+      niDeductibleShare: p(.52, 'החלק מדמי הביטוח הלאומי של עצמאי שמותר בניכוי מההכנסה', BTL)
     })
   });
   // 2024 and 2025: the same frozen ceilings; values that changed are overridden with their own sources.
@@ -56,11 +64,18 @@
     brackets: p(brackets2025, 'מדרגות מס הכנסה 2025', 'רשות המסים, מדרגות 2025 (כפי שבמחשבון הקיים)'),
     averageMonthlyWage: p(12536, 'שכר ממוצע במשק לחוק פנסיה חובה, לחודש', 'כפי שבמחשבון הקיים (TAX_DATA 2025)'),
     mutavThreshold: p(24069, 'סף עמית מוטב 2025', 'כפי שבמחשבון הקיים (TAX_DATA 2025)'),
-    studyExemptCeiling: p(20520, 'תקרת פטור לעצמאי 2025', 'כפי שבמחשבון הקיים (STUDY_DATA 2025)')
+    studyExemptCeiling: p(20520, 'תקרת פטור לעצמאי 2025', 'כפי שבמחשבון הקיים (STUDY_DATA 2025)'),
+    niBand: p(7522, 'ביטוח לאומי: סף המדרגה המופחתת 2025, לחודש', 'כפי שבמחשבון הקיים (INSURANCE_DATA 2025)'),
+    niCap: p(50695, 'ביטוח לאומי: תקרת ההכנסה 2025, לחודש', 'כפי שבמחשבון הקיים (INSURANCE_DATA 2025)'),
+    healthHighRate: p((.0516 + 11 * .0517) / 12, 'מס בריאות 2025, מדרגה מלאה (5.16% בינואר, 5.17% אחר כך)', 'כפי שבמחשבון הקיים (INSURANCE_DATA 2025)')
   });
   const y2024 = derive(y2025, {
     brackets: p(brackets2025, 'מדרגות מס הכנסה 2024', 'כפי שבמחשבון הקיים (TAX_DATA 2024)'),
-    studyExemptCeiling: p(20520, 'תקרת פטור לעצמאי 2024', 'כפי שבמחשבון הקיים (STUDY_DATA 2024)')
+    studyExemptCeiling: p(20520, 'תקרת פטור לעצמאי 2024', 'כפי שבמחשבון הקיים (STUDY_DATA 2024)'),
+    niCap: p(49030, 'ביטוח לאומי: תקרת ההכנסה 2024, לחודש', 'כפי שבמחשבון הקיים (INSURANCE_DATA 2024)'),
+    niLowRate: p(.0287, 'ביטוח לאומי לעצמאי 2024, מדרגה מופחתת', 'כפי שבמחשבון הקיים (INSURANCE_DATA 2024)'),
+    healthLowRate: p(.031, 'מס בריאות 2024, מדרגה מופחתת', 'כפי שבמחשבון הקיים (INSURANCE_DATA 2024)'),
+    healthHighRate: p(.05, 'מס בריאות 2024, מדרגה מלאה', 'כפי שבמחשבון הקיים (INSURANCE_DATA 2024)')
   });
   const all = Object.freeze({ 2026: TAX_SETTINGS[2026], 2025: y2025, 2024: y2024 });
   // Plain numbers for the engine: settings(year).firstTier === 116400.
