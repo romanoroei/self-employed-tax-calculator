@@ -205,7 +205,7 @@
       n.paidPension > 0 && ['כבר הפקדתם', minus(n.paidPension)],
       [ofTotal + 'מוכר כניכוי מההכנסה', money(p.deduction)],
       [ofTotal + 'מזכה בזיכוי של 35%', money(p.credit)],
-      noBenefit >= 1 && [ofTotal + 'סכום ללא הטבה, שנדרש לסף עמית מוטב', money(noBenefit)],
+      noBenefit >= 1 && [ofTotal + 'סכום ללא הטבה שנדרש לעמית מוטב', money(noBenefit)],
       [n.paidPension > 0 ? `החיסכון במס הכנסה על ${n0(r.pensionTotal)}` : 'החיסכון במס הכנסה', money(p.saving)],
       pensionNi >= 1 && ['החיסכון בביטוח לאומי ובריאות', money(pensionNi)],
       n.paidPension > 0 && r.pensionAdditional > 0 && ['מהחיסכון, בזכות ההשלמה', money(morePension)]
@@ -223,10 +223,16 @@
     // A lower deposit in which every shekel gets a deduction or a credit, when the full benefit needs a part without one.
     const alt = r.alternative;
     $('cb-max-alt').hidden = !alt;
+    $('cb-alt-why').hidden = !alt;
+    $('cb-max-label').hidden = !alt;
+    $('cb-max-main').parentElement.classList.toggle('has-alt', !!alt);
     if (alt) {
       const altSaving = alt.result.saving + alt.niPension, fullSaving = p.saving + pensionNi;
       const extra = r.pensionTotal - alt.deposit, extraSaving = Math.max(0, fullSaving - altSaving);
-      set('cb-alt-head', n.paidPension > 0 ? `אפשרות נמוכה יותר: השלמה של ${n0(alt.additional)} ₪` : `אפשרות נמוכה יותר: ${n0(alt.deposit)} ₪`);
+      set('cb-alt-head', 'אפשרות 1: כל שקל מוריד מס');
+      set('cb-max-label', 'אפשרות 2: החיסכון הגדול ביותר');
+      set('cb-alt-big', money(alt.additional));
+      set('cb-alt-sub', n.paidPension > 0 ? 'השלמה כעצמאים עד 31.12' : 'להפקדה כעצמאים עד 31.12');
       lines('cb-alt-lines', [
         n.paidPension > 0 && ['ההפקדה השנתית', money(alt.deposit)],
         ['מוכר כניכוי מההכנסה', money(alt.result.deduction)],
@@ -234,7 +240,7 @@
         ['החיסכון במס הכנסה', money(alt.result.saving)],
         alt.niPension >= 1 && ['החיסכון בביטוח לאומי ובריאות', money(alt.niPension)]
       ]);
-      set('cb-alt-why', `למה שתי אפשרויות? בסכום הנמוך, כל שקל שתפקידו מוריד לכם מס. בסכום המלא תחסכו יותר בסך הכול, אבל ${n0(noBenefit)} ₪ ממנו לא מורידים מס בעצמם. הם רק פותחים את ההטבה הגדולה.`);
+      set('cb-alt-why', `יש לכם שתי אפשרויות. באפשרות 1 כל שקל שתפקידו מוריד לכם מס. באפשרות 2 מפקידים יותר וחוסכים יותר בסך הכול, אבל ${n0(noBenefit)} ₪ ממנה לא מורידים מס בעצמם. הם רק פותחים את ההטבה הגדולה.`);
       set('cb-alt-note', `ההפרש בין האפשרויות הוא ${n0(extra)} ₪ הפקדה, והוא חוסך עוד ${n0(extraSaving)} ₪, כלומר כ־${Math.round(extra > 0 ? extraSaving / extra * 100 : 0)}% ממנו. כדאי לבחור לפי היכולת להפקיד, לא רק לפי המס.`);
     }
     // Card 3: the study fund. Like the pension cards, the big number is what is left to deposit after what was paid.
@@ -247,7 +253,6 @@
       [paidStudy ? 'מתוך הסך, מוכרים כהוצאה' : 'מתוכם מוכרים כהוצאה', money(st.deduction)],
       ['חיסכון במס הכנסה בזכות ההוצאה', money(st.saving)],
       r.ni.study >= 1 && ['חיסכון בביטוח לאומי ובריאות', money(r.ni.study)],
-      [paidStudy ? 'מתוך הסך, פטורים מרווחים בלבד' : 'מתוכם פטורים מרווחים בלבד', money(st.exemptOnly)],
       st.aboveCeiling > 0 && ['מעבר לתקרה, בלי הטבה', money(st.aboveCeiling)]
     ]);
     set('cb-study-note', st.base <= 0 && n.business > 0 ? 'אין הוצאה מוכרת: המשכורת שעליה המעסיק מפקיד לקרן כבר ממצה את תקרת ההכנסה. הפטור על הרווחים עד ' + money(st.exemptCeiling) + ' נשאר, בנפרד מהקרן כשכירים.' : 'תקרת הפטור של ' + money(st.exemptCeiling) + ' כעצמאים נפרדת מקרן ההשתלמות שלכם כשכירים.');
@@ -301,7 +306,6 @@
       ['בסיס לניכוי', `min(${n0(n.business)}, ${n0(st.baseCeiling)})`, money(st.base)],
       ['הוצאה מוכרת מרבית', `min(${n0(st.base)} × 4.5%, ${n0(s.studyMaxDeduction)})`, money(st.maxDeduction)],
       ['חיסכון במס', `${n0(st.taxBefore)} − ${n0(st.taxAfter)}`, money(st.saving)],
-      ['פטור ממס רווחים בלבד', `min(${n0(st.deposit)}, ${n0(st.exemptCeiling)}) − ${n0(st.deduction)}`, money(st.exemptOnly)],
       ['מעבר לתקרה', '', money(st.aboveCeiling)]
     ]));
     parts.push(table('פנסיה: ניכוי לפי סעיף 47', [
