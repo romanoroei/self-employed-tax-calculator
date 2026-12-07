@@ -19,6 +19,10 @@
 !tests/fixtures/market-review-sample.json
 
 !analytics.js
+!tax-settings.js
+!combined-engine.js
+!combined-ui.js
+!tests/combined.test.cjs
 !tests/analytics.test.cjs
 
 !scripts/

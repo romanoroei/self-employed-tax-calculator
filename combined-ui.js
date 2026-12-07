@@ -1,0 +1,323 @@
+// UI for "self-employed and salaried": fields, results and the WhatsApp summary. The numbers come from combined-engine.js.
+// Uses el, set, money, moneyFormatter and parseIncome from the calculator's main script.
+// No amount is sent anywhere: not to analytics, not to the counter. WhatsApp opens only when the visitor clicks.
+(function () {
+  'use strict';
+  const Engine = window.CombinedEngine, Settings = window.TaxSettings;
+  if (!Engine || !Settings) return;
+  const $ = id => document.getElementById(id);
+  const n0 = value => moneyFormatter.format(Math.round(value));
+  const MAX = 10000000;
+  // An amount taken off, kept left-to-right so the minus stays in front of the shekel sign.
+  const minus = value => '\u2066−\u00a0₪\u00a0' + moneyFormatter.format(Math.round(value)) + '\u2069';
+  // Formulas mix numbers and Hebrew: every run with digits is isolated left-to-right inside the right-to-left cell.
+  const bidi = text => text.replace(/[^\u0590-\u05FF]+/g, run => /\d/.test(run) ? run.replace(/^(\s*)(.*?)(\s*)$/, (_, a, b, c) => a + '\u2066' + b + '\u2069' + c) : run);
+  const modeInputs = [...document.querySelectorAll('input[name="calc-mode"]')];
+  const periodInputs = [...document.querySelectorAll('input[name="cb-period"]')];
+  const periodic = [...document.querySelectorAll('#salary-panel input[data-periodic]')];
+  const moneyIds = ['cb-salary', 'cb-insured', 'cb-study-salary', 'cb-employee', 'cb-employer', 'cb-severance', 'cb-paid-pension', 'cb-paid-study'];
+  let last = null;
+
+  const active = () => modeInputs.find(input => input.checked)?.value === 'combined';
+  const period = () => periodInputs.find(input => input.checked)?.value || 'month';
+  const months = () => Number($('cb-months').value) || 12;
+  // Annual amount from what was typed: monthly × 12, yearly as is, year-to-date scaled to a full year.
+  const annual = value => period() === 'month' ? value * 12 : period() === 'ytd' ? value / months() * 12 : value;
+
+  function hideResults() {
+    $('combined-results').hidden = true;
+  }
+  function syncMode() {
+    const on = active();
+    document.body.classList.toggle('is-combined', on);
+    $('salary-panel').hidden = !on;
+    $('income-help').textContent = on ? 'הרווח מהעסק אחרי הוצאות, לפני הפקדות לפנסיה ולקרן השתלמות. בלי המשכורת.' : 'הרווח השנתי אחרי הוצאות העסק, לפני ניכויי פנסיה וקרן השתלמות.';
+    document.querySelector('label[for="income"]').textContent = on ? 'הכנסה שנתית חייבת מהעסק' : 'הכנסה שנתית חייבת';
+    // A result of the other mode no longer matches the form.
+    $('results').hidden = true; hideResults();
+    for (const id of ['calculation-notes', 'summary-send', 'contact-card', 'closing-cta', 'share-calculator']) $(id).hidden = true;
+    document.body.classList.remove('has-calculation');
+    set('error', '');
+  }
+  function syncPeriod() {
+    const label = { month: 'לחודש', year: 'לשנה', ytd: 'מתחילת השנה, ' + months() + ' חודשים' }[period()];
+    document.querySelectorAll('#salary-panel [data-unit]').forEach(node => { node.textContent = label; });
+    $('cb-months').hidden = period() !== 'ytd';
+  }
+  function syncToggles() {
+    $('cb-insured-field').hidden = !$('cb-pension').checked;
+    $('cb-study-salary-field').hidden = !$('cb-study').checked;
+    for (const id of ['cb-employee', 'cb-employer', 'cb-severance']) $(id + '-field').hidden = !$('cb-pension').checked;
+  }
+  function formatMoneyInput(input) {
+    const raw = input.value.replace(/[^\d.]/g, '');
+    const [whole, decimal] = raw.split('.');
+    const grouped = (whole || '').replace(/^0+(?=\d)/, '').replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+    input.value = grouped + (decimal === undefined ? '' : '.' + decimal.slice(0, 2));
+  }
+  // Empty is "not given" (the engine uses its default); anything else must be a valid amount.
+  function readMoney(id) {
+    const input = $(id), text = input.value.trim();
+    input.removeAttribute('aria-invalid');
+    if (!text) return { value: null };
+    const value = parseIncome(text);
+    if (!Number.isFinite(value) || value < 0 || value > MAX) { input.setAttribute('aria-invalid', 'true'); return { error: true }; }
+    return { value };
+  }
+  function fail(id, message) {
+    set('error', message);
+    if (id) { $(id).setAttribute('aria-invalid', 'true'); $(id).focus(); }
+    hideResults();
+  }
+
+  function submit(event, navigate = true) {
+    const year = Number($('year').value);
+    const business = parseIncome($('income').value);
+    if (!Number.isFinite(business) || business < 0 || business > MAX) { fail('income', 'יש להזין הכנסה מהעסק בין 0 ל־10,000,000 ₪.'); return; }
+    $('income').removeAttribute('aria-invalid');
+    const read = {};
+    for (const id of moneyIds) {
+      const result = readMoney(id);
+      if (result.error) { fail(id, 'יש להזין סכום תקין, בלי סימן מינוס.'); return; }
+      read[id] = result.value;
+    }
+    if (read['cb-salary'] === null) { fail('cb-salary', 'יש להזין משכורת ברוטו. בלי משכורת? בחרו "עצמאי בלבד".'); return; }
+    const toAnnual = id => read[id] === null ? null : annual(read[id]);
+    const salary = toAnnual('cb-salary');
+    const pensionFromSalary = $('cb-pension').checked, studyFromSalary = $('cb-study').checked;
+    const insured = pensionFromSalary ? (toAnnual('cb-insured') ?? salary) : 0;
+    if (insured > salary + 0.5) { fail('cb-insured', 'השכר שעליו מפרישים לפנסיה לא יכול להיות גבוה מהמשכורת.'); return; }
+    const studySalary = studyFromSalary ? (toAnnual('cb-study-salary') ?? salary) : 0;
+    if (studySalary > salary + 0.5) { fail('cb-study-salary', 'השכר שעליו מפקידים לקרן השתלמות לא יכול להיות גבוה מהמשכורת.'); return; }
+    const birthText = $('cb-birth').value.trim();
+    $('cb-birth').removeAttribute('aria-invalid');
+    const birthYear = birthText ? Number(birthText) : null;
+    if (birthText && (!/^\d{4}$/.test(birthText) || birthYear < 1920 || birthYear > year)) { fail('cb-birth', 'יש להזין שנת לידה בת ארבע ספרות.'); return; }
+    const pointsText = $('cb-points').value.trim();
+    $('cb-points').removeAttribute('aria-invalid');
+    const points = pointsText ? Number(pointsText) : null;
+    if (pointsText && (!/^\d{1,2}(\.\d{1,2})?$/.test(pointsText) || points > 20)) { fail('cb-points', 'יש להזין מספר נקודות זיכוי, למשל 2.25.'); return; }
+    const input = {
+      year, business, salary, pensionFromSalary, insuredSalary: insured, studyFromSalary, studySalary,
+      employeeDeposit: toAnnual('cb-employee'), employerDeposit: toAnnual('cb-employer'), severanceDeposit: toAnnual('cb-severance'),
+      creditPoints: points, birthYear, paidPension: read['cb-paid-pension'] ?? 0, paidStudy: read['cb-paid-study'] ?? 0,
+      disability: $('disability-deduction').checked
+    };
+    const result = Engine.calculate(input);
+    if (!result.ok) { fail(null, 'אחד הנתונים אינו תקין. בדקו את השדות המסומנים.'); return; }
+    set('error', '');
+    last = result;
+    render(result);
+    document.body.classList.add('has-calculation');
+    $('results').hidden = true;
+    $('combined-results').hidden = false;
+    for (const id of ['contact-card', 'closing-cta', 'share-calculator']) $(id).hidden = true;
+    $('share-calculator').hidden = false;
+    // The same event as the self-employed calculation, without any amount.
+    document.dispatchEvent(new Event('pension:calculated'));
+    if (navigate) {
+      $('cb-title').focus({ preventScroll: true });
+      const bar = document.querySelector('.topbar')?.getBoundingClientRect().bottom ?? 68;
+      const top = $('combined-results').getBoundingClientRect().top + window.scrollY - bar - 24;
+      window.scrollTo({ top, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    }
+  }
+
+  function lines(id, rows) {
+    $(id).replaceChildren(...rows.filter(Boolean).map(([label, value]) => {
+      const div = document.createElement('div'), dt = document.createElement('dt'), dd = document.createElement('dd'), b = document.createElement('bdi');
+      dt.textContent = label; b.textContent = value; dd.append(b); div.append(dt, dd); return div;
+    }));
+  }
+  const EXEMPT = {
+    'no-business': 'אין הכנסה מהעסק, ולכן אין חובת הפקדה כעצמאים.',
+    'age-2017': 'מי שהיה בן 55 ומעלה ב־1.1.2017 פטור מחובת ההפקדה.',
+    'under-age': 'עד גיל 21 אין חובת הפקדה כעצמאים.',
+    'over-age': 'מגיל 60 בסוף שנת המס אין חובת הפקדה כעצמאים.'
+  };
+  const WARNINGS = {
+    'salary-deposits-high': 'ההפקדות מהשכר שהוזנו גבוהות מ־30% מהשכר המבוטח. כדאי לבדוק את המספרים בתלוש.',
+    'insured-above-additional-ceiling': 'השכר המבוטח גבוה מ־291,000 ₪ בשנה, ולכן אין ניכוי לפי סעיף 47 על הפקדה כעצמאים. נשאר רק הזיכוי.',
+    'regular-route-estimate': 'החישוב יצא במסלול של עמית שאינו מוטב. כשיש גם משכורת מבוטחת, תקרת ההכנסה במסלול הזה היא אומדן.',
+    'age-unknown': 'לא הוזנה שנת לידה, ולכן המחשבון מניח שחובת ההפקדה חלה עליכם.',
+    'study-salary-capped': 'השכר לקרן השתלמות הוגבל לתקרה של 15,712 ₪ לחודש.',
+    'payroll-defaults': 'ההפקדות מהמשכורת חושבו לפי שיעורי החובה (6% עובד, 6.5% מעסיק, 6% פיצויים). עם המספרים מהתלוש התוצאה מדויקת יותר.',
+    'credit-points-default': 'החישוב מניח 2.25 נקודות זיכוי.',
+    'deposit-without-direct-benefit': 'חלק מההפקדה לפנסיה לא מקבל ניכוי או זיכוי בעצמו. הוא נדרש כדי לעבור את סף עמית מוטב או את סף ה־12% שפותח את התוספת ברובד השני.'
+  };
+
+  function render(r) {
+    const n = r.input, s = r.settings, d = r.duty, st = r.study, p = r.pension;
+    set('cb-meta', `הכנסה מהעסק ${money(n.business)} · משכורת ${money(n.salary)} בשנה · שנת מס ${r.year}`);
+    // Card 1: the duty
+    if (!d.applies) {
+      set('cb-duty-big', 'אין חובה'); set('cb-duty-sub', ''); lines('cb-duty-lines', []);
+      set('cb-duty-note', EXEMPT[d.exemptReason] || '');
+    } else {
+      set('cb-duty-big', d.remaining > 0 ? money(d.remaining) : money(0));
+      set('cb-duty-sub', d.remaining > 0 ? 'נשאר להפקיד עד 31 בדצמבר' : d.coveredBySalary ? 'ההפקדות מהמשכורת מכסות את החובה' : 'החובה כבר מולאה');
+      lines('cb-duty-lines', [['חובה לפני קיזוז', money(d.rawRounded)], d.offset > 0 && ['מקוזז: הפקדות לפנסיה מהמשכורת', minus(d.offset)], n.paidPension > 0 && ['כבר הפקדתם כעצמאים', minus(Math.min(n.paidPension, d.afterOffset))]]);
+      set('cb-duty-note', 'החובה מחושבת על ההכנסה מהעסק בלבד. לקרן השתלמות אין חובה.');
+    }
+    // Card 2: maximizing the pension benefit (includes the duty, never added twice)
+    const dutyPart = d.applies ? d.remaining : 0;
+    set('cb-max-big', money(r.pensionAdditional));
+    set('cb-max-sub', r.pensionAdditional > 0 ? (n.paidPension > 0 ? 'עוד להפקיד השנה, מעבר למה שכבר הפקדתם' : 'להפקיד השנה כעצמאים') : 'כבר מיציתם את הטבות המס בפנסיה');
+    lines('cb-max-lines', [
+      n.paidPension > 0 && ['סך ההפקדה כעצמאים השנה', money(r.pensionTotal)],
+      ['מוכר כניכוי מההכנסה', money(p.deduction)],
+      ['מזכה בזיכוי ממס', money(p.credit)],
+      ['חיסכון בזכות הניכוי', money(p.deductionSaving)],
+      ['חיסכון בזכות הזיכוי', money(p.creditSaving)],
+      ['סך החיסכון במס בפנסיה', money(p.saving)]
+    ]);
+    set('cb-max-note', dutyPart > 0 && r.pensionAdditional > 0 ? `הסכום כולל את ה־${money(Math.min(dutyPart, r.pensionAdditional))} של חובת ההפקדה. לא צריך להפקיד אותם פעמיים.` : 'אותה הפקדה מקבלת ניכוי או זיכוי, לעולם לא את שניהם.');
+    // Card 3: the study fund, one number with the deductible part inside it
+    set('cb-study-big', money(r.studyTotal));
+    lines('cb-study-lines', [
+      ['מתוכם מוכרים כהוצאה', money(st.deduction)],
+      ['חיסכון במס בזכות ההוצאה', money(st.saving)],
+      ['מתוכם פטורים מרווחים בלבד', money(st.exemptOnly)],
+      st.aboveCeiling > 0 && ['מעבר לתקרה, בלי הטבה', money(st.aboveCeiling)],
+      n.paidStudy > 0 && ['כבר הפקדתם', money(n.paidStudy)],
+      ['עוד להפקיד', money(r.studyAdditional)]
+    ]);
+    set('cb-study-note', st.base <= 0 && n.business > 0 ? 'אין הוצאה מוכרת: המשכורת שעליה המעסיק מפקיד לקרן כבר ממצה את תקרת ההכנסה. הפטור על הרווחים עד ' + money(st.exemptCeiling) + ' נשאר, בנפרד מהקרן כשכירים.' : 'תקרת הפטור של ' + money(st.exemptCeiling) + ' כעצמאים נפרדת מקרן ההשתלמות שלכם כשכירים.');
+    // Summary
+    set('cb-sum-additional', money(r.summary.additional));
+    set('cb-sum-saving', money(r.summary.taxSaving));
+    set('cb-sum-cost', money(Math.max(0, r.summary.effectiveCost)));
+    set('cb-sum-savings', money(r.summary.toSavings));
+    set('cb-sum-note', 'החיסכון והעלות מחושבים על כל ההפקדות כעצמאים השנה, כולל מה שכבר הפקדתם. אומדן של מס הכנסה בלבד: החיסכון בביטוח לאומי ובבריאות לא נכלל עד שיאומת מקצועית. הזיכוי מוגבל למס שנשאר לתשלום.' + (r.summary.alreadySaving > 0 ? ` מתוך החיסכון, ${money(r.summary.alreadySaving)} כבר מגיעים לכם מההפקדות שביצעתם.` : ''));
+    const warnings = r.warnings.map(key => WARNINGS[key]).filter(Boolean);
+    $('cb-warning-list').replaceChildren(...warnings.map(text => { const li = document.createElement('li'); li.textContent = text; return li; }));
+    $('cb-warnings').hidden = !warnings.length;
+    renderDetail(r);
+  }
+
+  function table(title, rows, cls = '') {
+    const wrap = document.createElement('section'), h = document.createElement('h4'), t = document.createElement('table');
+    h.textContent = title; t.className = 'cb-table ' + cls;
+    const body = document.createElement('tbody');
+    for (const [label, formula, value] of rows.filter(Boolean)) {
+      const tr = document.createElement('tr'), th = document.createElement('th'), f = document.createElement('td'), v = document.createElement('td');
+      th.scope = 'row'; th.textContent = label; f.className = 'cb-f'; f.textContent = bidi(formula || ''); v.className = 'cb-v'; v.textContent = value ?? '';
+      tr.append(th, f, v); body.append(tr);
+    }
+    t.append(body); wrap.append(h, t); return wrap;
+  }
+
+  function renderDetail(r) {
+    const n = r.input, s = r.settings, d = r.duty, st = r.study, b = r.bases, p = r.pension;
+    const half = s.averageMonthlyWage * 6, cap = p.creditCap, lim = p.limit;
+    const parts = [];
+    parts.push(table('הנתונים לשנה', [
+      ['הכנסה מהעסק', '', money(n.business)],
+      ['משכורת', '', money(n.salary)],
+      ['מתוכה מבוטחת בפנסיה', '', money(n.insured)],
+      ['מתוכה לא מבוטחת', `${n0(n.salary)} − ${n0(n.insured)}`, money(n.uninsuredSalary)],
+      ['שכר לקרן השתלמות כשכירים', n.studySalaryCapped ? `עד ${n0(s.studySalaryCap)} × 12` : '', money(n.studySalary)],
+      ['הפקדות לפנסיה מהמשכורת', `${n0(n.employee)} + ${n0(n.employer)} + ${n0(n.severance)}`, money(n.salaryDeposits)],
+      ['מס הכנסה לפני הפקדות כעצמאים', `${n0(r.grossTax)} − ${n0(r.personalCredits)} נקודות זיכוי וזיכוי מהתלוש`, money(r.taxWithoutDeposits)]
+    ]));
+    parts.push(table('חובת ההפקדה: חוק פנסיה חובה לעצמאים', [
+      ['עד מחצית השכר הממוצע', `${n0(d.first)} × 4.45%`, money(d.first * s.mandatoryLowRate)],
+      ['עד השכר הממוצע', `${n0(d.second)} × 12.55%`, money(d.second * s.mandatoryHighRate)],
+      ['חובה לפני קיזוז', `מחצית השכר הממוצע היא ${n0(half)}`, money(d.rawRounded)],
+      ['קיזוז הפקדות מהמשכורת', 'עובד + מעסיק + פיצויים (סעיף 2ב)', money(d.offset)],
+      ['כבר הופקד כעצמאים', '', money(n.paidPension)],
+      ['יתרה', d.applies ? '' : (EXEMPT[d.exemptReason] || ''), money(d.applies ? d.remaining : 0)]
+    ]));
+    parts.push(table('קרן השתלמות: סעיפים 17(5א) ו־9(16ב)', [
+      ['תקרת ההכנסה אחרי המשכורת', `${n0(s.studyIncomeCeiling)} − ${n0(n.studySalary)}`, money(st.baseCeiling)],
+      ['בסיס לניכוי', `min(${n0(n.business)}, ${n0(st.baseCeiling)})`, money(st.base)],
+      ['הוצאה מוכרת מרבית', `min(${n0(st.base)} × 4.5%, ${n0(s.studyMaxDeduction)})`, money(st.maxDeduction)],
+      ['חיסכון במס', `${n0(st.taxBefore)} − ${n0(st.taxAfter)}`, money(st.saving)],
+      ['פטור ממס רווחים בלבד', `min(${n0(st.deposit)}, ${n0(st.exemptCeiling)}) − ${n0(st.deduction)}`, money(st.exemptOnly)],
+      ['מעבר לתקרה', '', money(st.aboveCeiling)]
+    ]));
+    parts.push(table('פנסיה: ניכוי לפי סעיף 47', [
+      ['כל ההכנסה החייבת (T)', `${n0(n.business + n.salary)} − ${n0(st.deduction)} השתלמות`, money(b.T)],
+      ['הכנסה שאינה מבוטחת (N)', `${n0(b.T)} − ${n0(b.I)}`, money(b.N)],
+      ['רובד ראשון (A)', `min(N, min(T, ${n0(s.firstTier)}) − ${n0(b.I)})`, money(b.A)],
+      ['הכנסה נוספת (E)', `min(N, ${n0(s.firstTier)}, min(T, ${n0(s.additionalIncomeCeiling)}) − max(${n0(b.I)}, ${n0(s.firstTier)}))`, money(b.E)],
+      ['סף עמית מוטב', `${n0(s.mutavThreshold)} − ${n0(n.salaryDeposits)} מהמשכורת`, money(Math.max(0, s.mutavThreshold - n.salaryDeposits))],
+      ['מסלול', p.route === 'mutav' ? 'עמית מוטב' : 'עמית שאינו מוטב (אומדן)', ''],
+      p.route === 'mutav' && ['ניכוי ברובד הראשון', `min(${n0(r.pensionTotal)}, ${n0(b.A)} × 11%)`, money(lim.first)],
+      ['ניכוי ברובד השני', `${n0(p.route === 'mutav' ? b.E : b.regular)} × 7% + עד 4% מעל 12%`, money(lim.second)],
+      ['תקרת הניכוי בהפקדה הזו', '', money(lim.limit)],
+      ['ניכוי שנבחר', 'החלוקה שנותנת את החיסכון הגדול ביותר', money(p.deduction)],
+      ['חיסכון בזכות הניכוי', `${n0(p.taxBefore)} − ${n0(p.taxBefore - p.deductionSaving)}`, money(p.deductionSaving)]
+    ]));
+    parts.push(table('פנסיה: זיכוי לפי סעיף 45א', [
+      ['השלמה ל־7% מהשכר המבוטח', `${n0(Math.min(n.insured, s.firstTier))} × 7% − ${n0(n.employee)}`, money(cap.insuredRoom)],
+      ['5% מההכנסה שאינה מבוטחת', `${n0(cap.otherBase)} × 5%`, money(s.creditOtherRate * cap.otherBase)],
+      ['0.5% לעצמאים', n.disability ? 'נוכתה הוצאה לאובדן כושר' : `${n0(cap.extraBase)} × 0.5%`, money(s.creditSelfExtraRate * cap.extraBase)],
+      ['תקרת ההפקדה לזיכוי', '', money(cap.cap)],
+      ['הפקדה לזיכוי', `min(${n0(r.pensionTotal)} − ${n0(p.deduction)}, ${n0(cap.cap)})`, money(p.credit)],
+      ['חיסכון בזכות הזיכוי', `${n0(p.credit)} × 35%, עד המס שנשאר`, money(p.creditSaving)]
+    ]));
+    parts.push(table('סיכום', [
+      ['עוד להפקיד', `${n0(r.pensionAdditional)} פנסיה + ${n0(r.studyAdditional)} השתלמות`, money(r.summary.additional)],
+      ['חיסכון במס הכנסה', `${n0(st.saving)} + ${n0(p.saving)}`, money(r.summary.taxSaving)],
+      ['עלות בפועל', `${n0(r.summary.selfDeposits)} − ${n0(r.summary.taxSaving)}`, money(Math.max(0, r.summary.effectiveCost))]
+    ]));
+    const entry = Settings.TAX_SETTINGS[r.year];
+    const params = ['averageMonthlyWage', 'mutavThreshold', 'firstTier', 'incomeCeiling', 'regularCeiling', 'additionalIncomeCeiling', 'studyIncomeCeiling', 'studyExemptCeiling', 'studySalaryCap', 'creditPointValue']
+      .map(key => [entry[key].name, entry[key].source + ' · נבדק ' + entry[key].verified.split('-').reverse().join('.'), n0(entry[key].value)]);
+    parts.push(table('הנתונים לשנת ' + r.year + ' ומקורותיהם', params, 'cb-params'));
+    $('cb-detail-body').replaceChildren(...parts);
+  }
+
+  function reset() {
+    hideResults(); last = null;
+    $('cb-detail').open = false;
+    for (const id of [...moneyIds, 'cb-birth', 'cb-points']) $(id)?.removeAttribute('aria-invalid');
+    setTimeout(() => { syncMode(); syncPeriod(); syncToggles(); });
+  }
+
+  function sendSummary() {
+    if (!last) return;
+    const r = last, n = r.input;
+    try { navigator.sendBeacon('/api/count', 'contact:summary-combined'); } catch (_) { /* counting is optional */ }
+    const message = [
+      'שלום רועי, הגעתי ממחשבון ההטבות (עצמאי וגם שכיר). זה הסיכום שלי לשנת ' + r.year + ':',
+      'הכנסה מהעסק ' + money(n.business) + ', משכורת ' + money(n.salary) + ' בשנה',
+      'פנסיה, חובת הפקדה שנשארה: ' + money(r.duty.applies ? r.duty.remaining : 0),
+      'פנסיה, עוד להפקיד למיצוי ההטבות: ' + money(r.pensionAdditional),
+      'קרן השתלמות, עוד להפקיד: ' + money(r.studyAdditional) + ' (מוכר כהוצאה ' + money(r.study.deduction) + ')',
+      'חיסכון משוער במס הכנסה: ' + money(r.summary.taxSaving),
+      'אשמח לתאם שיחת התאמה.'
+    ].join('\n').replace(/[⁦-⁩]/g, '');
+    const address = 'https://wa.me/972528089808?text=' + encodeURIComponent(message);
+    const opened = window.open(address, '_blank');
+    if (opened) opened.opener = null; else window.location.href = address;
+  }
+
+  modeInputs.forEach(input => input.addEventListener('change', syncMode));
+  periodInputs.forEach(input => input.addEventListener('change', () => { syncPeriod(); hideResults(); }));
+  $('cb-months').addEventListener('change', () => { syncPeriod(); hideResults(); });
+  for (const id of ['cb-pension', 'cb-study']) $(id).addEventListener('change', () => { syncToggles(); hideResults(); });
+  for (const id of moneyIds) {
+    const input = $(id);
+    input.addEventListener('input', () => { formatMoneyInput(input); input.removeAttribute('aria-invalid'); hideResults(); set('error', ''); });
+    input.addEventListener('blur', () => { const value = parseIncome(input.value); if (Number.isFinite(value)) input.value = moneyFormatter.format(Math.round(value)); });
+  }
+  for (const id of ['cb-birth', 'cb-points']) $(id).addEventListener('input', () => { $(id).removeAttribute('aria-invalid'); hideResults(); set('error', ''); });
+  $('disability-deduction').addEventListener('change', () => { if (active()) hideResults(); });
+  $('income').addEventListener('input', () => { if (active()) hideResults(); });
+  document.querySelectorAll('#salary-panel .cb-info').forEach(button => button.addEventListener('click', () => {
+    const help = $(button.getAttribute('aria-controls')), open = button.getAttribute('aria-expanded') !== 'true';
+    button.setAttribute('aria-expanded', String(open)); help.hidden = !open;
+  }));
+  $('cb-send').addEventListener('click', sendSummary);
+  // In combined mode, Enter or Tab on the business income moves on to the salary instead of calculating.
+  $('income').addEventListener('keydown', event => {
+    if (!active()) return;
+    if ((event.key === 'Tab' && !event.shiftKey && !event.ctrlKey && !event.altKey && !event.metaKey) || (event.key === 'Enter' && !event.isComposing)) {
+      event.preventDefault(); event.stopImmediatePropagation(); $('cb-salary').focus();
+    }
+  }, true);
+  syncMode(); syncPeriod(); syncToggles();
+  window.CombinedUI = { active, submit, reset };
+})();
