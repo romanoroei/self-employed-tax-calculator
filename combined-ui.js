@@ -185,24 +185,35 @@
       lines('cb-duty-lines', [['חובה לפני קיזוז', money(d.rawRounded)], d.offset > 0 && ['מקוזז: הפקדות לפנסיה מהמשכורת', minus(d.offset)], Math.min(n.paidPension, d.afterOffset) > 0 && ['כבר הפקדתם כעצמאים', minus(Math.min(n.paidPension, d.afterOffset))]]);
       set('cb-duty-note', 'החובה מחושבת על ההכנסה מהעסק בלבד. לקרן השתלמות אין חובה.');
     }
-    // Card 2: maximizing the pension benefit, in plain words. Includes the duty, never added twice.
+    // Card 2: maximizing the pension benefit. Every line says which amount it is part of.
     const dutyPart = d.applies ? d.remaining : 0;
     const noBenefit = Math.max(0, r.pensionTotal - p.deduction - p.credit);
+    const ofTotal = n.paidPension > 0 ? `מתוך ${n0(r.pensionTotal)}: ` : '';
+    const morePension = Math.max(0, p.saving - r.current.pension.saving);
     set('cb-max-big', money(r.pensionAdditional));
-    set('cb-max-sub', r.pensionAdditional > 0 ? (n.paidPension > 0 ? 'עוד להפקיד השנה, כדי לקבל את מלוא הטבת המס' : 'להפקיד השנה כדי לקבל את מלוא הטבת המס') : 'כבר מיציתם את הטבת המס בפנסיה');
+    set('cb-max-sub', r.pensionAdditional > 0 ? (n.paidPension > 0 ? 'השלמה עד 31.12' : 'להפקדה עד 31.12') : 'כבר מיציתם את הטבת המס בפנסיה');
     lines('cb-max-lines', [
-      n.paidPension > 0 && ['סך ההפקדה כעצמאים השנה', money(r.pensionTotal)],
+      n.paidPension > 0 && ['ההפקדה השנתית שממצה את ההטבה', money(r.pensionTotal)],
       n.paidPension > 0 && ['כבר הפקדתם', minus(n.paidPension)],
-      ['מקטין את ההכנסה שעליה משלמים מס', money(p.deduction)],
-      ['מזכה בהחזר של 35% ממנו', money(p.credit)],
-      noBenefit >= 1 && ['בלי הטבה, נדרש כדי לפתוח את ההטבה המלאה', money(noBenefit)],
-      ['החיסכון במס השנה', money(p.saving)]
+      [ofTotal + 'מוכר כניכוי מההכנסה', money(p.deduction)],
+      [ofTotal + 'מזכה בזיכוי של 35%', money(p.credit)],
+      noBenefit >= 1 && [ofTotal + 'בלי הטבה, נדרש לסף עמית מוטב', money(noBenefit)],
+      [n.paidPension > 0 ? `החיסכון במס על ${n0(r.pensionTotal)}` : 'החיסכון במס', money(p.saving)],
+      n.paidPension > 0 && r.pensionAdditional > 0 && ['מתוכו בזכות ההשלמה', money(morePension)]
     ]);
-    set('cb-max-note', 'הטבת המס בפנסיה מגיעה בשתי דרכים: חלק מההפקדה מקטין את ההכנסה שעליה מחושב המס, וחלק אחר מחזיר לכם 35% ממנו ישירות. המחשבון מחלק את ההפקדה כך שתחסכו הכי הרבה, וכל שקל נספר בדרך אחת בלבד.' + (noBenefit >= 1 ? ' החלק בלי ההטבה נדרש כי ההטבה הנוספת נפתחת רק מעל סכום הפקדה מסוים בשנה (עמית מוטב).' : '') + (dutyPart > 0 && r.pensionAdditional > 0 ? ` הסכום כולל את ה־${money(Math.min(dutyPart, r.pensionAdditional))} של חובת ההפקדה.` : ''));
+    const deductionBase = p.route === 'mutav' ? r.bases.A + r.bases.E : r.bases.regular;
+    const cap = p.creditCap;
+    const explain = [];
+    if (p.deduction > 0) explain.push(`ניכוי: עד 11% מ־${n0(deductionBase)} ₪ הכנסה שלא מבוטחת בפנסיה דרך העבודה. הוא מקטין את ההכנסה, והחיסכון לפי מדרגת המס שלכם.`);
+    else if (n.insured >= s.additionalIncomeCeiling) explain.push('ניכוי: אין, כי המשכורת המבוטחת גבוהה מ־291,000 ₪ בשנה.');
+    if (p.credit > 0) explain.push(`זיכוי: עד ${n0(cap.cap)} ₪ (${[cap.otherBase > 0 && `5% מ־${n0(cap.otherBase)}`, cap.insuredRoom > 0 && `השלמה של ${n0(cap.insuredRoom)} ל־7% מהמשכורת`, cap.extraBase > 0 && `0.5% מ־${n0(cap.extraBase)}`].filter(Boolean).join(', ')}), ו־35% ממנו יורדים מהמס.`);
+    if (noBenefit >= 1) explain.push('החלק בלי הטבה נדרש כי ההטבה המלאה נפתחת רק מעל סכום הפקדה שנתי מסוים (עמית מוטב).');
+    if (dutyPart > 0 && r.pensionAdditional > 0) explain.push(`הסכום כולל את ה־${money(Math.min(dutyPart, r.pensionAdditional))} של חובת ההפקדה.`);
+    set('cb-max-note', explain.join(' '));
     // Card 3: the study fund. Like the pension cards, the big number is what is left to deposit after what was paid.
     const paidStudy = n.paidStudy > 0;
     set('cb-study-big', money(r.studyAdditional));
-    set('cb-study-sub', !paidStudy ? 'פטור ממס על הרווחים' : r.studyAdditional > 0 ? 'עוד להפקיד השנה, פטור ממס על הרווחים' : 'מיציתם את תקרת הפטור ממס על הרווחים');
+    set('cb-study-sub', !paidStudy ? 'פטור ממס על הרווחים' : r.studyAdditional > 0 ? 'השלמה עד 31.12, פטור ממס על הרווחים' : 'מיציתם את תקרת הפטור ממס על הרווחים');
     lines('cb-study-lines', [
       paidStudy && ['סך ההפקדה כעצמאים השנה', money(r.studyTotal)],
       paidStudy && ['כבר הפקדתם', minus(n.paidStudy)],
@@ -287,7 +298,7 @@
       ['חיסכון בזכות הזיכוי', `${n0(p.credit)} × 35%, עד המס שנשאר`, money(p.creditSaving)]
     ]));
     parts.push(table('סיכום', [
-      ['עוד להפקיד', `${n0(r.pensionAdditional)} פנסיה + ${n0(r.studyAdditional)} השתלמות`, money(r.summary.additional)],
+      ['להשלמה עד 31.12', `${n0(r.pensionAdditional)} פנסיה + ${n0(r.studyAdditional)} השתלמות`, money(r.summary.additional)],
       ['חיסכון במס הכנסה', `${n0(st.saving)} + ${n0(p.saving)}`, money(r.summary.taxSaving)],
       ['עלות בפועל', `${n0(r.summary.selfDeposits)} − ${n0(r.summary.taxSaving)}`, money(Math.max(0, r.summary.effectiveCost))]
     ]));
@@ -313,8 +324,8 @@
       'שלום רועי, הגעתי ממחשבון ההטבות (עצמאי וגם שכיר). זה הסיכום שלי לשנת ' + r.year + ':',
       'הכנסה מהעסק ' + money(n.business) + ', משכורת ' + money(n.salary) + ' בשנה',
       'פנסיה, חובת הפקדה שנשארה: ' + money(r.duty.applies ? r.duty.remaining : 0),
-      'פנסיה, עוד להפקיד למיצוי ההטבות: ' + money(r.pensionAdditional),
-      'קרן השתלמות, עוד להפקיד: ' + money(r.studyAdditional) + ' (מוכר כהוצאה ' + money(r.study.deduction) + ')',
+      'פנסיה, השלמה עד 31.12 למיצוי ההטבות: ' + money(r.pensionAdditional),
+      'קרן השתלמות, השלמה עד 31.12: ' + money(r.studyAdditional) + ' (מוכר כהוצאה ' + money(r.study.deduction) + ')',
       'חיסכון משוער במס הכנסה: ' + money(r.summary.taxSaving),
       'אשמח לתאם שיחת התאמה.'
     ].join('\n').replace(/[⁦-⁩]/g, '');
