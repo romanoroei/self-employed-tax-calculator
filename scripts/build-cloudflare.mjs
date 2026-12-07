@@ -30,7 +30,9 @@ const expectedRoot = ['404.html','search-index.json','_redirects','robots.txt','
 await mkdir(calc, { recursive: true });
 // Refuse an output tree containing unexpected files rather than uploading them.
 assert.deepEqual((await readdir(output)).filter(n=>!expectedRoot.includes(n)), [], 'Unexpected file in dist; review before publishing');
-assert.deepEqual((await readdir(calc)).filter(n=>!['index.html','analytics.js',...assets].includes(n)), [], 'Unexpected calculator output file');
+// "Self-employed and salaried": tax-year settings, engine and UI, each versioned by its content.
+const combinedScripts = [['tax-settings.js','@@SETTINGS@@'],['combined-engine.js','@@ENGINE@@'],['combined-ui.js','@@UI@@']];
+assert.deepEqual((await readdir(calc)).filter(n=>!['index.html','analytics.js',...combinedScripts.map(([file])=>file),...assets].includes(n)), [], 'Unexpected calculator output file');
 const analytics = await readFile(path.join(root, 'analytics.js'), 'utf8');
 let html = await readFile(path.join(root, 'index.html'), 'utf8');
 assert(html.includes(oldUrl) || html.includes(siteUrl), 'Missing calculator canonical URL');
@@ -40,6 +42,13 @@ html = html.replace(/src="analytics\.js(?:\?[^" ]*)?"/, `src="analytics.js?v=${v
 assert(html.includes(`src="analytics.js?v=${version}"`), 'Missing analytics script');
 assert(!html.includes(oldUrl) && !html.includes(encodeURIComponent(oldUrl)), 'Old calculator URL remains');
 html = html.replaceAll('https://romanoroei.github.io/roei-romano-landing-page/', '/').replaceAll('רועי רומנו — לדף הנחיתה', 'רועי רומנו — לדף הבית');
+for (const [file, marker] of combinedScripts) {
+  const source = await readFile(path.join(root, file), 'utf8');
+  assert(html.includes(`src="${file}?v=${marker}"`), 'Missing script ' + file);
+  html = html.replace(`src="${file}?v=${marker}"`, `src="${file}?v=${createHash('sha256').update(source).digest('hex').slice(0, 12)}"`);
+  await writeFile(path.join(calc, file), source);
+}
+assert(!html.includes('@@'), 'Unresolved script version');
 await writeFile(path.join(calc, 'index.html'), html);
 await writeFile(path.join(calc, 'analytics.js'), analytics);
 for (const asset of assets) await cp(path.join(root, asset), path.join(calc, asset));
@@ -92,7 +101,7 @@ const siteCheck = spawnSync(process.execPath, ['scripts/check-site.mjs'], {cwd:r
 if (siteCheck.error) throw siteCheck.error;
 if (siteCheck.status !== 0) process.exit(siteCheck.status || 1);
 // A failed financial, consent or compass test fails the build and prevents publication.
-const result = spawnSync(process.execPath, ['--test','tests/analytics.test.cjs','tests/pension.test.cjs','tests/compass.test.cjs','tests/reviews.test.cjs','tests/fcheck.test.cjs','tests/questionnaire.test.cjs','tests/contact.test.cjs','tests/booking.test.cjs'], {
+const result = spawnSync(process.execPath, ['--test','tests/analytics.test.cjs','tests/pension.test.cjs','tests/combined.test.cjs','tests/compass.test.cjs','tests/reviews.test.cjs','tests/fcheck.test.cjs','tests/questionnaire.test.cjs','tests/contact.test.cjs','tests/booking.test.cjs'], {
   cwd: root, stdio: 'inherit', env: {...process.env, CALCULATOR_TEST_ROOT: calc}
 });
 if (result.error) throw result.error;
