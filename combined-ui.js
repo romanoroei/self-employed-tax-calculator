@@ -226,6 +226,9 @@
     $('cb-alt-why').hidden = !alt;
     $('cb-max-label').hidden = !alt;
     $('cb-max-main').parentElement.classList.toggle('has-alt', !!alt);
+    // With two options, the card title already says "as self-employed": the deadline line is kept only for a top-up after a deposit.
+    $('cb-max-sub').hidden = !!alt && !(n.paidPension > 0);
+    $('cb-alt-sub').hidden = !(n.paidPension > 0);
     if (alt) {
       const altSaving = alt.result.saving + alt.niPension, fullSaving = p.saving + pensionNi;
       const extra = r.pensionTotal - alt.deposit, extraSaving = Math.max(0, fullSaving - altSaving);
