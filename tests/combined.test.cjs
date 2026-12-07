@@ -128,6 +128,29 @@ test('comparison with pensuni.com/?p=7291: salary 300,000 insured, business 100,
   near(total(E.insurance(n, 100000)), 16874, 1); near(total(E.insurance(n, 100000 - 5280)), 15983, 1);
 });
 
+test('lower alternative: every shekel gets a benefit (pensuni scenario: salary 120,000, 96,000 insured, business 150,000)', () => {
+  // Full benefit 27,300 (pensuni's "maximum" 27,301) needs a part with no direct benefit to pass the threshold.
+  // The alternative keeps the 10,392 deduction (pensuni: 10,392) and the credit; NI and health 1,754 as pensuni.
+  const r = run({ business: 150000, salary: 120000, insuredSalary: 96000 });
+  assert.equal(r.pensionTotal, 27300);
+  assert.ok(r.alternative); near(r.alternative.result.deduction, 10392);
+  near(r.alternative.deposit, r.alternative.result.deduction + r.alternative.result.credit, 0.5);
+  near(r.alternative.niPension, 1754, 1); near(r.ni.pension, 2540, 1);
+  // No alternative when the full benefit has no part without one.
+  assert.equal(run({ business: 50000, salary: 180000 }).alternative, null);
+});
+
+test('where to deposit: pension only or study fund only, as in the self-employed calculation', () => {
+  const both = run({ business: 100000, salary: 150000 });
+  const pension = run({ business: 100000, salary: 150000, scope: 'pension' });
+  const study = run({ business: 100000, salary: 150000, scope: 'study' });
+  assert.equal(pension.studyTotal, 0); assert.equal(pension.studyAdditional, 0); assert.ok(pension.pensionTotal > 0);
+  // Without the study-fund expense the pension base is larger.
+  assert.ok(pension.bases.N > both.bases.N);
+  assert.equal(study.pensionTotal, 0); assert.equal(study.pensionAdditional, 0); assert.equal(study.studyTotal, 20566);
+  assert.equal(study.summary.additional, 20566); assert.equal(study.alternative, null);
+});
+
 test('4. salaried who still has to complete the duty', () => {
   // Salary 60,000 insured, deposits 3,600 + 3,900 + 3,600 = 11,100. Business 150,000.
   // Duty 82,614 × 4.45% + 67,386 × 12.55% = 3,676.32 + 8,456.94 = 12,133.26; less 11,100 = 1,033.26 -> 1,034.

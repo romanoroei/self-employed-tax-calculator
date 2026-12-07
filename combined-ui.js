@@ -126,7 +126,8 @@
       year, business, salary, pensionFromSalary, insuredSalary: insured, studyFromSalary, studySalary,
       employeeDeposit: payroll('cb-employee'), employerDeposit: payroll('cb-employer'), severanceDeposit: payroll('cb-severance'),
       creditPoints: points, birthYear, paidPension: paidYes() ? read['cb-paid-pension'] ?? 0 : 0, paidStudy: paidYes() ? read['cb-paid-study'] ?? 0 : 0,
-      disability: $('disability-deduction').checked
+      disability: $('disability-deduction').checked,
+      scope: document.querySelector('input[name="maximum-scope"]:checked')?.value || 'both'
     };
     const result = Engine.calculate(input);
     if (!result.ok) { fail(null, 'אחד הנתונים אינו תקין. בדקו את השדות המסומנים.'); return; }
@@ -185,6 +186,10 @@
       lines('cb-duty-lines', [['חובה לפני קיזוז', money(d.rawRounded)], d.offset > 0 && ['מקוזז: הפקדות לפנסיה מהמשכורת', minus(d.offset)], Math.min(n.paidPension, d.afterOffset) > 0 && ['כבר הפקדתם כעצמאים', minus(Math.min(n.paidPension, d.afterOffset))]]);
       set('cb-duty-note', 'החובה מחושבת על ההכנסה מהעסק בלבד. לקרן השתלמות אין חובה.');
     }
+    // Where to deposit: the pension card is hidden for "study fund only", the study card for "pension only".
+    const maxCard = $('cb-max-title').closest('article'), studyCard = $('cb-study-title').closest('article');
+    maxCard.hidden = r.scope === 'study'; studyCard.hidden = r.scope === 'pension';
+    maxCard.parentElement.classList.toggle('cb-two', r.scope !== 'both');
     // Card 2: maximizing the pension benefit. Every line says which amount it is part of.
     const dutyPart = d.applies ? d.remaining : 0;
     const noBenefit = Math.max(0, r.pensionTotal - p.deduction - p.credit);
@@ -215,6 +220,22 @@
     if (noBenefit >= 1) explain.push('החלק בלי הטבה נדרש כי ההטבה המלאה נפתחת רק מעל סכום הפקדה שנתי מסוים (עמית מוטב).');
     if (dutyPart > 0 && r.pensionAdditional > 0) explain.push(`הסכום כולל את ה־${money(Math.min(dutyPart, r.pensionAdditional))} של חובת ההפקדה.`);
     set('cb-max-note', explain.join(' '));
+    // A lower deposit in which every shekel gets a deduction or a credit, when the full benefit needs a part without one.
+    const alt = r.alternative;
+    $('cb-max-alt').hidden = !alt;
+    if (alt) {
+      const altSaving = alt.result.saving + alt.niPension, fullSaving = p.saving + pensionNi;
+      const extra = r.pensionTotal - alt.deposit, extraSaving = Math.max(0, fullSaving - altSaving);
+      set('cb-alt-head', n.paidPension > 0 ? `אפשרות נמוכה יותר: השלמה של ${n0(alt.additional)} ₪` : `אפשרות נמוכה יותר: ${n0(alt.deposit)} ₪`);
+      lines('cb-alt-lines', [
+        n.paidPension > 0 && ['ההפקדה השנתית', money(alt.deposit)],
+        ['מוכר כניכוי מההכנסה', money(alt.result.deduction)],
+        ['מזכה בזיכוי של 35%', money(alt.result.credit)],
+        ['החיסכון במס הכנסה', money(alt.result.saving)],
+        alt.niPension >= 1 && ['החיסכון בביטוח לאומי ובריאות', money(alt.niPension)]
+      ]);
+      set('cb-alt-note', `בהפקדה הזו כל שקל מקבל ניכוי או זיכוי. ההפקדה המלאה גבוהה ב־${n0(extra)} ₪, ו־${n0(noBenefit)} ₪ מתוכם לא מקבלים הטבה בעצמם: הם נדרשים כדי לעבור את סף עמית מוטב או את סף ה־12%, ורק אז נפתח הניכוי הנוסף. התוספת חוסכת עוד ${n0(extraSaving)} ₪, כלומר כ־${Math.round(extra > 0 ? extraSaving / extra * 100 : 0)}% ממנה. כדאי לבחור לפי היכולת להפקיד, לא רק לפי המס.`);
+    }
     // Card 3: the study fund. Like the pension cards, the big number is what is left to deposit after what was paid.
     const paidStudy = n.paidStudy > 0;
     set('cb-study-big', money(r.studyAdditional));
@@ -338,12 +359,13 @@
       'שלום רועי, הגעתי ממחשבון ההטבות (עצמאי וגם שכיר). זה הסיכום שלי לשנת ' + r.year + ':',
       'הכנסה מהעסק ' + money(n.business) + ', משכורת ' + money(n.salary) + ' בשנה',
       'פנסיה, חובת הפקדה שנשארה: ' + money(r.duty.applies ? r.duty.remaining : 0),
-      'פנסיה, השלמה כעצמאים עד 31.12 למיצוי ההטבות: ' + money(r.pensionAdditional),
-      'קרן השתלמות, השלמה כעצמאים עד 31.12: ' + money(r.studyAdditional) + ' (מוכר כהוצאה ' + money(r.study.deduction) + ')',
+      r.scope !== 'study' && 'פנסיה, השלמה כעצמאים עד 31.12 למיצוי ההטבות: ' + money(r.pensionAdditional),
+      r.scope !== 'study' && r.alternative && 'או אפשרות נמוכה יותר, שבה כל שקל מקבל הטבה: ' + money(r.alternative.additional),
+      r.scope !== 'pension' && 'קרן השתלמות, השלמה כעצמאים עד 31.12: ' + money(r.studyAdditional) + ' (מוכר כהוצאה ' + money(r.study.deduction) + ')',
       'חיסכון משוער במס הכנסה: ' + money(r.summary.taxSaving),
       'חיסכון משוער בביטוח לאומי ובריאות: ' + money(r.summary.niSaving),
       'אשמח לתאם שיחת התאמה.'
-    ].join('\n').replace(/[⁦-⁩]/g, '');
+    ].filter(Boolean).join('\n').replace(/[⁦-⁩]/g, '');
     const address = 'https://wa.me/972528089808?text=' + encodeURIComponent(message);
     const opened = window.open(address, '_blank');
     if (opened) opened.opener = null; else window.location.href = address;
@@ -362,6 +384,7 @@
   }
   for (const id of ['cb-birth', 'cb-points']) $(id).addEventListener('input', () => { $(id).removeAttribute('aria-invalid'); hideResults(); set('error', ''); });
   $('disability-deduction').addEventListener('change', () => { if (active()) hideResults(); });
+  document.querySelectorAll('input[name="maximum-scope"]').forEach(input => input.addEventListener('change', () => { if (active()) hideResults(); }));
   $('income').addEventListener('input', () => { if (active()) hideResults(); });
   document.querySelectorAll('#salary-panel .cb-info').forEach(button => button.addEventListener('click', () => {
     const help = $(button.getAttribute('aria-controls')), open = button.getAttribute('aria-expanded') !== 'true';

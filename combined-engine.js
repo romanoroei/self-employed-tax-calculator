@@ -54,7 +54,8 @@
       s, errors, year: raw.year, business, salary, pensionFromSalary, insured, uninsuredSalary: salary - insured,
       studyFromSalary, studySalaryInput, studySalary, studySalaryCapped: studySalaryInput > studyCap + EPS,
       employee, employer, severance, salaryDeposits: employee + employer + severance,
-      creditPoints, paidPension, paidStudy, birthYear, disability: Boolean(raw.disability), defaults
+      creditPoints, paidPension, paidStudy, birthYear, disability: Boolean(raw.disability), defaults,
+      scope: ['pension', 'study'].includes(raw.scope) ? raw.scope : 'both'
     };
   }
 
@@ -206,17 +207,41 @@
     return { study: total(before) - total(afterStudy), pension: total(afterStudy) - total(after), before, after };
   }
 
+  // The most a deposit can have attributed to a deduction or a credit, over both routes.
+  function attributable(n, b, deposit) {
+    let best = 0;
+    for (const route of ['mutav', 'regular']) {
+      const lim = deductionLimit(n, b, deposit, route);
+      if (lim) best = Math.max(best, Math.min(deposit, lim.limit + creditCap(n, b, route, deposit).cap));
+    }
+    return best;
+  }
+  // When the full benefit needs a part with no direct benefit (to reach the preferred-member threshold or the 12%
+  // that opens the second-tier extra), the highest lower deposit in which every shekel gets a deduction or a credit.
+  function lowerAlternative(n, ctx, b, pension, pensionTotal, duty) {
+    if (pensionTotal - pension.deduction - pension.credit < 1) return null;
+    let best = -1;
+    for (let d = 0; d < pensionTotal; d += 1) if (d - attributable(n, b, d) < 0.5) best = d;
+    const floor = Math.max(duty.afterOffset, n.paidPension);
+    if (best < floor || best >= pensionTotal - 0.5 || best <= 0) return null;
+    const result = evaluate(n, ctx, b, best);
+    const ni = insuranceSaving(n, n.business + n.salary - b.T, result.deduction);
+    return { deposit: best, result, niPension: ni.pension, additional: Math.max(0, best - n.paidPension) };
+  }
+
   function calculate(raw) {
     const n = normalize(raw);
     if (n.errors.length) return { ok: false, errors: n.errors };
     const s = n.s, ctx = taxContext(n);
     const duty = mandatory(n);
-    const studyTotal = Math.max(n.paidStudy, n.business > 0 ? s.studyExemptCeiling : 0);
+    // Where to deposit: both (default), pension only or study fund only, as in the self-employed calculation.
+    const studyTotal = Math.max(n.paidStudy, n.business > 0 && n.scope !== 'pension' ? s.studyExemptCeiling : 0);
     const study = studyFund(n, ctx, studyTotal);
     const bases = pensionBases(n, study.deduction);
     const full = n.business > 0 ? fullBenefit(n, ctx, bases) : { deposit: 0, result: evaluate(n, ctx, bases, 0) };
     // The recommendation covers the full benefit and the remaining duty together: the duty is never added twice.
-    const pensionTotal = Math.max(full.deposit, duty.afterOffset, n.paidPension);
+    // Study fund only: no pension recommendation; the duty card still shows what the law requires.
+    const pensionTotal = n.scope === 'study' ? n.paidPension : Math.max(full.deposit, duty.afterOffset, n.paidPension);
     const pension = evaluate(n, ctx, bases, pensionTotal);
     const pensionAdditional = Math.max(0, pensionTotal - n.paidPension);
     const studyAdditional = Math.max(0, studyTotal - n.paidStudy);
@@ -230,6 +255,7 @@
       const cni = insuranceSaving(n, st.deduction, pe.deduction);
       return { study: st, pension: pe, ni: cni, saving: st.saving + pe.saving + cni.study + cni.pension };
     })();
+    const alternative = lowerAlternative(n, ctx, bases, pension, pensionTotal, duty);
     const warnings = [];
     if (n.insured > 0 && n.salaryDeposits > .3 * n.insured) warnings.push('salary-deposits-high');
     if (n.insured >= s.additionalIncomeCeiling && pension.deduction < 0.5) warnings.push('insured-above-additional-ceiling');
@@ -243,7 +269,7 @@
     return {
       ok: true, input: n, year: n.year, settings: s, personalCredits: ctx.personalCredits,
       taxWithoutDeposits: ctx.netTax(n.business + n.salary), grossTax: bracketTax(n.business + n.salary, s),
-      duty, study, bases, full, pension, pensionTotal, pensionAdditional, studyTotal, studyAdditional, ni,
+      duty, study, bases, full, pension, pensionTotal, pensionAdditional, studyTotal, studyAdditional, ni, alternative, scope: n.scope,
       summary: { additional: pensionAdditional + studyAdditional, selfDeposits, taxSaving, niSaving, totalSaving: taxSaving + niSaving, effectiveCost: selfDeposits - taxSaving - niSaving, toSavings: selfDeposits, alreadySaving: current.saving, moreSaving: Math.max(0, taxSaving + niSaving - current.saving) },
       current, warnings
     };
