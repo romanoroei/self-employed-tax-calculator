@@ -15,10 +15,13 @@
 !tests/questionnaire.test.cjs
 !tests/contact.test.cjs
 !tests/booking.test.cjs
+!tests/salaried.test.cjs
 !tests/fixtures/
 !tests/fixtures/market-review-sample.json
 
 !analytics.js
+!salaried-self-employed-calculator/
+!salaried-self-employed-calculator/index.html
 !tests/analytics.test.cjs
 
 !scripts/

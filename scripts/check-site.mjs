@@ -11,7 +11,7 @@ const published=await files(root);
 assert(consentJs.includes("const GA = 'G-9GFDYS61G9'")&&consentJs.includes("if (b.dataset.consent === 'all') startAnalytics(); else stopAnalytics();")&&consentJs.includes("if (choice === 'all') startAnalytics();"),'The cookie notice starts Google Analytics only after consent');
 assert(consentJs.includes("['romanoinvest.co.il', 'www.romanoinvest.co.il'].includes(location.hostname)")&&consentJs.includes('allow_google_signals: false'),'Google Analytics runs only on the live site, without ads signals');
 for(const file of published.filter(p=>p.endsWith('.html'))){const rel=path.relative(root,file);if(rel==='404.html')continue;const t=await readFile(file,'utf8');
-  if(rel.startsWith('self-employed-tax-calculator'))assert(/src="analytics\.js/.test(t),'The calculator loads analytics.js');
+  if(rel.startsWith('self-employed-tax-calculator')||rel.startsWith('salaried-self-employed-calculator'))assert(/src="analytics\.js/.test(t),'The calculator loads analytics.js');
   else assert(/src="(?:\.\.\/|\/)?js\/consent\.js/.test(t),'Google Analytics (js/consent.js) missing on '+rel);}}
 assert(!published.some(p=>/[/\\](?:\.git|tools|content|tests|scripts|\.impeccable|\.playwright-mcp|\.taste-skill)(?:[/\\]|$)/.test(p)),'Internal working files must not be published');
 let pageCount=0;
@@ -74,7 +74,7 @@ const robots=await readFile(path.join(root,'robots.txt'),'utf8');
 assert(robots.includes('Allow: /')&&!robots.includes('Disallow: /'),'Production crawling blocked');
 const sitemap=await readFile(path.join(root,'sitemap.xml'),'utf8');
 const reviewPages=(await readdir(path.join(root,'market-reviews'))).filter(n=>n.endsWith('.html'));
-assert.equal([...sitemap.matchAll(/<loc>/g)].length,29+reviewPages.length,'Sitemap must include all twenty-nine canonical pages and every published review');
+assert.equal([...sitemap.matchAll(/<loc>/g)].length,30+reviewPages.length,'Sitemap must include all thirty canonical pages and every published review');
 for(const p of reviewPages)assert(sitemap.includes('<loc>https://romanoinvest.co.il/market-reviews/'+p.replace(/\.html$/,'')+'</loc>'),'Review missing from the sitemap: '+p);
 assert(!sitemap.includes('<loc>https://romanoinvest.co.il/market-reviews</loc>'),'The reviews hub stays out of the sitemap');
 // /financial-check (the campaign page): not in the sitemap, linked from no page; Google Analytics only through the shared cookie notice.
@@ -155,7 +155,7 @@ assert(g.some(x=>x['@type']==='FinancialService'&&x.address.addressLocality==='×
 const about=await readFile(path.join(root,'about.html'),'utf8');assert(about.includes('"@type":"ProfilePage"')&&about.includes('"mainEntity":{"@type":"Person","@id":"https://romanoinvest.co.il/#roei"')&&/"@type":"ProfilePage"[^]*?"dateModified":"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d[+-]\d\d:\d\d"/.test(about)&&home.includes('href="/about"'),'The about page is the profile page, linked from home');}
 // Site search: every page with the top bar loads it, and the index covers the guides, tools and reviews (Roei, 27.11.2026).
 {const idx=JSON.parse(await readFile(path.join(root,'search-index.json'),'utf8'));const urls=idx.pages.map(p=>p.u);
-for(const u of ['/','/management-fees','/self-employed','/severance','/self-employed-tax-calculator/','/compass','/market-data',...reviewPages.map(p=>'/market-reviews/'+p.replace(/\.html$/,''))])assert(urls.includes(u),'Search index misses '+u);
+for(const u of ['/','/management-fees','/self-employed','/severance','/self-employed-tax-calculator/','/salaried-self-employed-calculator/','/compass','/market-data',...reviewPages.map(p=>'/market-reviews/'+p.replace(/\.html$/,''))])assert(urls.includes(u),'Search index misses '+u);
 assert(!urls.some(u=>/privacy|terms|financial-check|\/meet$|\/check$|\/booking$|\/book$|questionnaire/.test(u)),'Search index must leave out legal pages and the questionnaires');
 for(const p of idx.pages)assert(p.t&&p.k&&Array.isArray(p.s),'Search index entry incomplete: '+p.u);
 for(const file of published.filter(p=>p.endsWith('.html'))){const t=await readFile(file,'utf8');const rel=path.relative(root,file).replaceAll('\\','/');

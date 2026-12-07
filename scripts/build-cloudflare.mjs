@@ -26,7 +26,8 @@ const siteUrl = 'https://romanoinvest.co.il/self-employed-tax-calculator/';
 // Earlier share images stay published so links shared before keep their preview; v5 is the current one.
 const assets = ['brand-logo.png', 'whatsapp-share-v2.jpg', 'whatsapp-share-v3.jpg', 'whatsapp-share-v4.jpg', 'whatsapp-share-v5.jpg'];
 const publicSiteEntries = ['index.html','about.html','pension-check.html','financial-planning.html','givatayim.html','management-fees.html','pension-fund-or-managers-insurance.html','old-pension-funds.html','cash-in-bank-account.html','study-fund-withdraw.html','pension-monthly-amount.html','self-employed.html','savings-policy.html','investment-fund.html','severance.html','hachshara-policy.html','phoenix-apollo.html','senior-financial-planning.html','knowledge.html','market-data.html','compass.html','study-fund.html','financial-check.html','meet.html','check.html','booking.html','book.html','accessibility.html','disclosure.html','privacy.html','terms.html','favicon.svg','assets','css','js','magazine','questionnaire'];
-const expectedRoot = ['404.html','search-index.json','_redirects','robots.txt','self-employed-tax-calculator','sitemap.xml','market-reviews.html','market-reviews',...publicSiteEntries];
+const salariedDir = 'salaried-self-employed-calculator';
+const expectedRoot = ['404.html','search-index.json','_redirects','robots.txt','self-employed-tax-calculator',salariedDir,'sitemap.xml','market-reviews.html','market-reviews',...publicSiteEntries];
 await mkdir(calc, { recursive: true });
 // Refuse an output tree containing unexpected files rather than uploading them.
 assert.deepEqual((await readdir(output)).filter(n=>!expectedRoot.includes(n)), [], 'Unexpected file in dist; review before publishing');
@@ -43,6 +44,20 @@ html = html.replaceAll('https://romanoroei.github.io/roei-romano-landing-page/',
 await writeFile(path.join(calc, 'index.html'), html);
 await writeFile(path.join(calc, 'analytics.js'), analytics);
 for (const asset of assets) await cp(path.join(root, asset), path.join(calc, asset));
+// The calculator for salaried people with business income: its own page and its own copy of the measurement script,
+// whose cookies and page address are limited to its own path.
+{
+  const dir = path.join(output, salariedDir);
+  await mkdir(dir, { recursive: true });
+  let page = await readFile(path.join(root, salariedDir, 'index.html'), 'utf8');
+  const salariedAnalytics = analytics.replace("const PATH = '/self-employed-tax-calculator/';", `const PATH = '/${salariedDir}/';`);
+  assert(salariedAnalytics.includes(`const PATH = '/${salariedDir}/';`), 'Salaried calculator analytics path');
+  const v = createHash('sha256').update(salariedAnalytics).digest('hex').slice(0, 12);
+  page = page.replace(/src="analytics\.js(?:\?[^" ]*)?"/, `src="analytics.js?v=${v}"`);
+  assert(page.includes(`src="analytics.js?v=${v}"`) && page.includes(`https://romanoinvest.co.il/${salariedDir}/`), 'Salaried calculator page');
+  await writeFile(path.join(dir, 'index.html'), page);
+  await writeFile(path.join(dir, 'analytics.js'), salariedAnalytics);
+}
 for (const entry of publicSiteEntries) await cp(path.join(root, 'business-site', entry), path.join(output, entry), {recursive:true});
 // Calendar apps subscribe to this address, so it must keep its name.
 await writeFile(path.join(output, 'magazine', 'financial-calendar.ics'), calendarFeed());
@@ -84,7 +99,7 @@ for (const page of businessPages) {
 await writeFile(path.join(output,'_redirects'), ['# Homepage is served directly; calculator retains its existing path.', '# Market review short links: one per review and channel, to the review with that channel\'s measuring parameters.', ...reviewBuild.redirects].join('\n') + '\n');
 await writeFile(path.join(output,'404.html'), '<!doctype html><html lang="he" dir="rtl"><meta charset="utf-8"><title>העמוד לא נמצא</title><h1>העמוד לא נמצא</h1><a href="/">חזרה לאתר</a></html>');
 await writeFile(path.join(output,'robots.txt'), 'User-agent: *\nAllow: /\nSitemap: https://romanoinvest.co.il/sitemap.xml\n');
-const sitePages = ['', 'about', 'pension-check', 'financial-planning', 'givatayim', 'management-fees', 'pension-fund-or-managers-insurance', 'old-pension-funds', 'cash-in-bank-account', 'study-fund-withdraw', 'pension-monthly-amount', 'self-employed', 'savings-policy', 'investment-fund', 'severance', 'hachshara-policy', 'phoenix-apollo', 'senior-financial-planning', 'knowledge', 'market-data', 'compass', 'study-fund', 'accessibility','disclosure','privacy','terms','magazine/tides-and-waves','magazine/financial-calendar',...reviewBuild.sitemap,'self-employed-tax-calculator/'];
+const sitePages = ['', 'about', 'pension-check', 'financial-planning', 'givatayim', 'management-fees', 'pension-fund-or-managers-insurance', 'old-pension-funds', 'cash-in-bank-account', 'study-fund-withdraw', 'pension-monthly-amount', 'self-employed', 'savings-policy', 'investment-fund', 'severance', 'hachshara-policy', 'phoenix-apollo', 'senior-financial-planning', 'knowledge', 'market-data', 'compass', 'study-fund', 'accessibility','disclosure','privacy','terms','magazine/tides-and-waves','magazine/financial-calendar',...reviewBuild.sitemap,'self-employed-tax-calculator/',salariedDir+'/'];
 await writeFile(path.join(output,'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${sitePages.map(p=>`<url><loc>https://romanoinvest.co.il/${p}</loc></url>`).join('')}</urlset>`);
 // The site search reads one index of every public page, written from the pages as published.
 await writeFile(path.join(output,'search-index.json'), JSON.stringify(await buildSearchIndex(output, sitePages)));
@@ -92,8 +107,8 @@ const siteCheck = spawnSync(process.execPath, ['scripts/check-site.mjs'], {cwd:r
 if (siteCheck.error) throw siteCheck.error;
 if (siteCheck.status !== 0) process.exit(siteCheck.status || 1);
 // A failed financial, consent or compass test fails the build and prevents publication.
-const result = spawnSync(process.execPath, ['--test','tests/analytics.test.cjs','tests/pension.test.cjs','tests/compass.test.cjs','tests/reviews.test.cjs','tests/fcheck.test.cjs','tests/questionnaire.test.cjs','tests/contact.test.cjs','tests/booking.test.cjs'], {
-  cwd: root, stdio: 'inherit', env: {...process.env, CALCULATOR_TEST_ROOT: calc}
+const result = spawnSync(process.execPath, ['--test','tests/analytics.test.cjs','tests/pension.test.cjs','tests/compass.test.cjs','tests/reviews.test.cjs','tests/fcheck.test.cjs','tests/questionnaire.test.cjs','tests/contact.test.cjs','tests/booking.test.cjs','tests/salaried.test.cjs'], {
+  cwd: root, stdio: 'inherit', env: {...process.env, CALCULATOR_TEST_ROOT: calc, SALARIED_TEST_ROOT: path.join(output, salariedDir)}
 });
 if (result.error) throw result.error;
 if (result.status !== 0) process.exit(result.status || 1);
