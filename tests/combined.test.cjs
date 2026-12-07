@@ -290,3 +290,18 @@ test('invalid input is refused, never turned into a negative or misleading resul
   const r = run({ business: 0, salary: 100000, employeeDeposit: 6000, employerDeposit: 6500, severanceDeposit: 6000 });
   assert.equal(r.summary.additional, 0); assert.equal(r.duty.applies, false);
 });
+
+test('single route: 5% deduction on salary not insured for pension (pensuni.com/?p=7291, study fund and 0.5% aligned)', () => {
+  // pensuni, salary 250,000, insured 120,000, business 120,000: deduction 11,100 = 11% × (164,400 − 116,400) + 5% × 116,400.
+  // Salary 200,000 with the same insured salary: 9,280. Insured 100,000: deduction 11,100 and credit 7,640.
+  const one = (salary, insuredSalary) => run({ business: 120000, salary, insuredSalary, scope: 'pension', disability: true,
+    employeeDeposit: insuredSalary * .06, employerDeposit: insuredSalary * .065, severanceDeposit: insuredSalary * .0833 });
+  // pensuni's recommended deposit is our lower alternative (every shekel gets a benefit).
+  const alt = (salary, insuredSalary) => one(salary, insuredSalary).alternative;
+  const a = alt(250000, 120000);
+  assert.equal(a.result.route, 'regular'); near(a.result.deduction, 11100, 1); assert.equal(a.deposit, 17868);
+  const b = alt(200000, 120000); near(b.result.deduction, 9280, 1); assert.equal(b.deposit, 16048);
+  const c = alt(250000, 100000); near(c.result.deduction, 11100, 1); near(c.result.credit, 7640, 1); assert.equal(c.deposit, 18740);
+  // Insured salary at or above 291,000: no salary part.
+  const d = one(320000, 300000); assert.equal(d.bases.regularSalary, 0);
+});

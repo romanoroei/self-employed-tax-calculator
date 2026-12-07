@@ -166,7 +166,7 @@
   const WARNINGS = {
     'salary-deposits-high': 'ההפקדות מהשכר שהוזנו גבוהות מ־30% מהשכר המבוטח. כדאי לבדוק את המספרים בתלוש.',
     'insured-above-additional-ceiling': 'השכר המבוטח גבוה מ־291,000 ₪ בשנה, ולכן אין ניכוי לפי סעיף 47 על הפקדה כעצמאים. נשאר רק הזיכוי.',
-    'regular-route-estimate': r => `הניכוי חושב במסלול "יחיד": תקרה של ${n0(r.settings.regularCeiling)} ₪, פחות ${n0(Math.min(r.input.insured, r.settings.firstTier))} ₪ מהמשכורת המבוטחת שכבר מנוצלים ברובד הראשון. זו פרשנות מקובלת, וכדאי לאמת אותה מול רו"ח.`,
+    'regular-route-estimate': r => `הניכוי חושב במסלול "יחיד": 11% מההכנסה מהעסק עד ${n0(r.bases.regular)} ₪ (תקרה של ${n0(r.settings.regularCeiling)} ₪ פחות ${n0(Math.min(r.input.salary, r.settings.firstTier))} ₪ שהמשכורת כבר מנצלת)${r.bases.regularSalary > 0 ? `, ועוד 5% מהמשכורת שלא מבוטחת, עד ${n0(r.bases.regularSalary)} ₪` : ''}. זו פרשנות מקובלת, וכדאי לאמת אותה מול רו"ח.`,
     'age-unknown': 'לא הוזנה שנת לידה, ולכן המחשבון מניח שחובת ההפקדה חלה עליכם.',
     'study-salary-capped': 'השכר לקרן השתלמות הוגבל לתקרה של 15,712 ₪ לחודש.',
     'severance-counted': r => `הפקדות המעסיק לפיצויים, ${money(r.input.severance)} בשנה (${pct(r.input.severance / r.input.insured)} מהשכר המבוטח), נספרות לקיזוז חובת ההפקדה ולסף עמית מוטב. כך כותבים חשבים 360 לגבי הסף; לגבי החובה סעיף 2ב לא מזכיר פיצויים במפורש, ולכן כדאי לאמת מול רו"ח. הפיצויים עצמם לא נותנים זיכוי או ניכוי.`,
@@ -215,7 +215,7 @@
     const explain = [];
     if (p.deduction > 0) explain.push(p.route === 'mutav'
       ? `ניכוי: עד 11% מ־${n0(deductionBase)} ₪ הכנסה שלא מבוטחת בפנסיה דרך העבודה.`
-      : `ניכוי: עד 11% מ־${n0(deductionBase)} ₪, שהם ${n0(s.regularCeiling)} פחות ${n0(Math.min(n.insured, s.firstTier))} של המשכורת המבוטחת.`);
+      : `ניכוי: עד 11% מ־${n0(deductionBase)} ₪ מההכנסה מהעסק${r.bases.regularSalary > 0 ? ` ועד 5% מ־${n0(r.bases.regularSalary)} ₪ משכורת שלא מבוטחת בפנסיה` : ''}.`);
     else if (n.insured >= s.additionalIncomeCeiling) explain.push('ניכוי: אין, כי המשכורת המבוטחת גבוהה מ־291,000 ₪ בשנה.');
     if (p.credit > 0) explain.push(`זיכוי: עד ${n0(cap.cap)} ₪, ו־35% ממנו יורדים מהמס.`);
     if (dutyPart > 0 && r.pensionAdditional > 0) explain.push(`הסכום כולל את ה־${money(Math.min(dutyPart, r.pensionAdditional))} של חובת ההפקדה.`);
@@ -313,6 +313,7 @@
       ['מסלול', p.route === 'mutav' ? 'עמית מוטב' : 'עמית שאינו מוטב (אומדן)', ''],
       p.route === 'mutav' && ['ניכוי ברובד הראשון', `min(${n0(r.pensionTotal)}, ${n0(b.A)} × 11%)`, money(lim.first)],
       ['ניכוי ברובד השני', `${n0(p.route === 'mutav' ? b.E : b.regular)} × 7% + עד 4% מעל 12%`, money(lim.second)],
+      p.route === 'regular' && b.regularSalary > 0 && ['ניכוי על משכורת לא מבוטחת', `${n0(b.regularSalary)} × 5%`, money(lim.salaryPart)],
       ['תקרת הניכוי בהפקדה הזו', '', money(lim.limit)],
       ['ניכוי שנבחר', 'החלוקה שנותנת את החיסכון הגדול ביותר', money(p.deduction)],
       ['חיסכון בזכות הניכוי', `${n0(p.taxBefore)} − ${n0(p.taxBefore - p.deductionSaving)}`, money(p.deductionSaving)]
