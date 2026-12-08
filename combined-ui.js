@@ -439,6 +439,11 @@
       window.scrollTo({ top: Math.max(0, box.top + window.scrollY - offset - 16), behavior: 'smooth' });
     }, 300);
   });
+  // A link to ?mode=combined (from the guides page) opens straight on "עצמאי וגם שכיר".
+  if (new URLSearchParams(location.search).get('mode') === 'combined' || location.hash === '#combined') {
+    const combined = modeInputs.find(input => input.value === 'combined');
+    if (combined) combined.checked = true;
+  }
   syncMode(); syncPeriod(); syncToggles();
   window.CombinedUI = { active, submit, reset };
 })();

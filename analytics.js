@@ -119,6 +119,8 @@
       track('contact_email_open', { cta_location: location, contact_channel: 'email' });
     } else if (target.id === 'summary-send-button') {
       track('contact_summary_send', { cta_location: location, contact_channel: 'whatsapp' });
+    } else if (target.matches('.wa-float')) {
+      track('contact_click', { cta_location: 'float', contact_channel: 'whatsapp' });
     } else if (target.matches('.advisor-primary') || target.matches('.deposit-cta-action')) {
       track('contact_click', { cta_location: location, contact_channel: 'whatsapp' });
     } else if (target.matches('a[href^="mailto:"]')) {
