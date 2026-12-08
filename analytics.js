@@ -99,7 +99,7 @@
   }
   document.getElementById('analytics-allow').addEventListener('click', () => choose(true));
   document.getElementById('analytics-deny').addEventListener('click', () => choose(false));
-  for (const id of ['cookie-settings', 'cookie-settings-intro']) document.getElementById(id)?.addEventListener('click', () => {
+  for (const id of ['cookie-settings', 'cookie-settings-intro', 'cookie-settings-cb']) document.getElementById(id)?.addEventListener('click', () => {
     banner.hidden = false;
     document.getElementById(consent ? 'analytics-allow' : 'analytics-deny').focus();
   });
