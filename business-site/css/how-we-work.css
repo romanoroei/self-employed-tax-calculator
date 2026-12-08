@@ -78,9 +78,14 @@
 @media (hover: hover) and (pointer: fine) { .hw-contact a:hover { text-decoration: underline; text-underline-offset: .2em; } }
 .hw-ltr { direction: ltr; unicode-bidi: isolate; }
 
+/* a single quiet line instead of the site footer: the closing above already carries the contact details (Roei, 8.12) */
+.hw-foot { padding: 0 var(--margin) 48px; text-align: center; font-size: 13.5px; color: var(--ink-soft); }
+.hw-foot a { color: inherit; }
+
 /* phone */
 @media (max-width: 720px) {
   .hw-page { padding: 0; }
+  .hw-foot { padding: 20px 18px 96px; background: #fff; border-top: 1px solid #D9DAD5; line-height: 1.9; }
   .hw { padding: 26px 18px 36px; font-size: 16px; }
   .hw-title { padding-bottom: 20px; }
   .hw-title h1 { font-size: 27px; }
@@ -105,7 +110,7 @@
 @media print {
   @page { size: A4; margin: 14mm 15mm; }
   body { zoom: 1; background: #fff; }
-  .topbar, .foot, .a11y, .cookie, .site-menu, .wa-float, .to-top, .skip-link { display: none !important; }
+  .topbar, .foot, .hw-foot, .a11y, .cookie, .site-menu, .wa-float, .to-top, .skip-link { display: none !important; }
   .hw-page { padding: 0; }
   .hw { padding: 0; max-width: none; font-size: 13px; line-height: 1.58; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   .hw-title h1 { font-size: 26px; }
