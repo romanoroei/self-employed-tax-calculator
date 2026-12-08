@@ -153,7 +153,7 @@
     $(id).replaceChildren(...rows.filter(Boolean).map(([label, value]) => {
       const div = document.createElement('div'), dt = document.createElement('dt'), dd = document.createElement('dd'), b = document.createElement('bdi');
       // Saving rows are highlighted (gold on the dark cards, a navy band on the gold card).
-      if (/חיסכון/.test(label)) div.className = 'cb-save';
+      if (/חיסכון/.test(label)) div.className = label.startsWith('סך החיסכון') ? 'cb-save cb-total' : 'cb-save';
       dt.textContent = label; b.textContent = value; dd.append(b); div.append(dt, dd); return div;
     }));
   }
@@ -208,6 +208,7 @@
       noBenefit >= 1 && [ofTotal + 'סכום ללא הטבה שנדרש לעמית מוטב', money(noBenefit)],
       [n.paidPension > 0 ? `החיסכון במס הכנסה על ${n0(r.pensionTotal)}` : 'החיסכון במס הכנסה', money(p.saving)],
       pensionNi >= 1 && ['החיסכון בביטוח לאומי ובריאות', money(pensionNi)],
+      ['סך החיסכון', money(p.saving + pensionNi)],
       n.paidPension > 0 && r.pensionAdditional > 0 && ['מהחיסכון, בזכות ההשלמה', money(morePension)]
     ]);
     const deductionBase = p.route === 'mutav' ? r.bases.A + r.bases.E : r.bases.regular;
@@ -241,7 +242,8 @@
         ['מוכר כניכוי מההכנסה', money(alt.result.deduction)],
         ['מזכה בזיכוי של 35%', money(alt.result.credit)],
         ['החיסכון במס הכנסה', money(alt.result.saving)],
-        alt.niPension >= 1 && ['החיסכון בביטוח לאומי ובריאות', money(alt.niPension)]
+        alt.niPension >= 1 && ['החיסכון בביטוח לאומי ובריאות', money(alt.niPension)],
+        ['סך החיסכון', money(alt.result.saving + alt.niPension)]
       ]);
       set('cb-alt-why', `יש לכם שתי אפשרויות. באפשרות 1 כל שקל שתפקידו מוריד לכם מס. באפשרות 2 מפקידים יותר וחוסכים יותר בסך הכול, אבל ${n0(noBenefit)} ₪ ממנה לא מורידים מס בעצמם. הם רק פותחים את ההטבה הגדולה.`);
       set('cb-alt-note', `ההפרש בין האפשרויות הוא ${n0(extra)} ₪ הפקדה, והוא חוסך עוד ${n0(extraSaving)} ₪, כלומר כ־${Math.round(extra > 0 ? extraSaving / extra * 100 : 0)}% ממנו. כדאי לבחור לפי היכולת להפקיד, לא רק לפי המס.`);
@@ -251,17 +253,19 @@
     set('cb-study-big', money(r.studyAdditional));
     set('cb-study-sub', !paidStudy ? 'פטור ממס על הרווחים' : r.studyAdditional > 0 ? 'השלמה כעצמאים עד 31.12, פטור ממס על הרווחים' : 'מיציתם את תקרת הפטור ממס על הרווחים');
     lines('cb-study-lines', [
-      paidStudy && ['סך ההפקדה כעצמאים השנה', money(r.studyTotal)],
+      paidStudy && ['תקרת הפקדה פטורה ממס', money(Math.min(r.studyTotal, st.exemptCeiling))],
       paidStudy && ['כבר הפקדתם', minus(n.paidStudy)],
-      [paidStudy ? 'מתוך הסך, מוכרים כהוצאה' : 'מתוכם מוכרים כהוצאה', money(st.deduction)],
+      [paidStudy ? 'מתוך ההפקדה, מוכרים כהוצאה' : 'מתוכם מוכרים כהוצאה', money(st.deduction)],
       ['חיסכון במס הכנסה בזכות ההוצאה', money(st.saving)],
       r.ni.study >= 1 && ['חיסכון בביטוח לאומי ובריאות', money(r.ni.study)],
+      ['סך החיסכון', money(st.saving + r.ni.study)],
       st.aboveCeiling > 0 && ['מעבר לתקרה, בלי הטבה', money(st.aboveCeiling)]
     ]);
     // The deduction alone: depositing only the recognized expense keeps the same tax benefit, but not the exemption on the rest.
-    const studyOnly = st.deduction >= 1 && r.studyTotal - st.deduction >= 1;
+    // Not shown once what was already deposited covers the whole recognized expense.
+    const studyOnly = st.deduction >= 1 && r.studyTotal - st.deduction >= 1 && n.paidStudy < st.deduction;
     $('cb-study-only').hidden = !studyOnly;
-    if (studyOnly) set('cb-study-only', `אפשר להפקיד רק ${n0(st.deduction)} ₪ ולקבל את אותה הטבת מס, אבל אז הפטור על הרווחים יחול רק עליהם ולא על כל ${n0(Math.min(r.studyTotal, st.exemptCeiling))}.`);
+    if (studyOnly) set('cb-study-only', `רוצים רק את הטבת המס? מספיק להפקיד ${money(st.deduction)}${paidStudy ? ' בסך הכול' : ''}. הפטור ממס על הרווחים יחול אז רק על הסכום הזה, ולא על כל ${money(Math.min(r.studyTotal, st.exemptCeiling))}.`);
     set('cb-study-note', st.base <= 0 && n.business > 0 ? 'אין הוצאה מוכרת: המשכורת שעליה המעסיק מפקיד לקרן כבר ממצה את תקרת ההכנסה. הפטור על הרווחים עד ' + money(st.exemptCeiling) + ' נשאר, בנפרד מהקרן כשכירים.' : 'תקרת הפטור של ' + money(st.exemptCeiling) + ' כעצמאים נפרדת מקרן ההשתלמות שלכם כשכירים.');
     // Summary
     set('cb-sum-additional', money(r.summary.additional));
@@ -384,7 +388,8 @@
     if (opened) opened.opener = null; else window.location.href = address;
   }
 
-  modeInputs.forEach(input => input.addEventListener('change', syncMode));
+  // Switching mode puts the cursor back in the income field, as when the page opens.
+  modeInputs.forEach(input => input.addEventListener('change', () => { syncMode(); $('income').focus({ preventScroll: true }); }));
   periodInputs.forEach(input => input.addEventListener('change', () => { syncPeriod(); hideResults(); }));
   depUnitInputs.forEach(input => input.addEventListener('change', () => { for (const id of payrollIds) $(id).value = ''; syncPeriod(); hideResults(); }));
   $('cb-months').addEventListener('change', () => { syncPeriod(); hideResults(); });
