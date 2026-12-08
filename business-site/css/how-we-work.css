@@ -71,11 +71,16 @@
 .hw-sign { margin-top: 22px; }
 .hw-sign strong { display: block; font-size: 20px; font-weight: 800; }
 .hw-sign span { display: block; font-size: 15px; color: var(--hw-soft); }
-.hw-contact { margin-top: 22px; background: var(--navy); color: #fff; display: grid; grid-template-columns: repeat(4, auto); justify-content: space-between; gap: 12px 24px; padding: 18px 22px; break-inside: avoid; }
-.hw-contact div { display: flex; flex-direction: column; gap: 2px; }
-.hw-contact small { font-size: 12px; font-weight: 700; color: var(--gold); letter-spacing: .03em; }
-.hw-contact a { font-size: 16px; font-weight: 500; text-decoration: none; color: #fff; }
-@media (hover: hover) and (pointer: fine) { .hw-contact a:hover { text-decoration: underline; text-underline-offset: .2em; } }
+/* contact: the site's own tiles, as in its footer (Roei, 8.12): gold phone, navy WhatsApp, slate e-mail */
+.hw-reach { margin-top: 24px; grid-template-columns: minmax(0, 5fr) minmax(0, 4fr) minmax(0, 4fr); break-inside: avoid; }
+.hw-reach-phone { padding: 22px 24px; display: flex; flex-direction: column; justify-content: space-between; gap: 14px; min-height: 124px; }
+.hw-reach-phone span { font-size: 34px; font-weight: 800; line-height: 1; text-align: right; }
+.hw-reach-phone small { font-size: 15px; font-weight: 700; }
+.hw-reach-tile { padding: 22px 24px; display: flex; flex-direction: column; justify-content: space-between; gap: 14px; }
+.hw-reach-tile small { font-size: 13px; font-weight: 700; color: var(--gold); }
+.hw-reach-tile strong { font-size: 18px; font-weight: 700; line-height: 1.3; overflow-wrap: anywhere; }
+.hw-reach-tile strong[dir="ltr"] { text-align: right; }
+@media (hover: hover) and (pointer: fine) { .hw-reach-tile:hover .arrow { transform: translateX(-4px); } }
 .hw-ltr { direction: ltr; unicode-bidi: isolate; }
 
 /* a single quiet line instead of the site footer: the closing above already carries the contact details (Roei, 8.12) */
@@ -103,7 +108,10 @@
   .hw-compare thead th { font-size: 13.5px; }
   .hw-compare tbody th { width: 32%; }
   .hw-yes, .hw-no { gap: 7px; }
-  .hw-contact { grid-template-columns: 1fr 1fr; padding: 16px; }
+  .hw-reach { grid-template-columns: minmax(0, 1fr); }
+  .hw-reach-phone, .hw-reach-tile { padding: 18px 20px; min-height: 0; flex-direction: row; align-items: baseline; justify-content: space-between; }
+  .hw-reach-phone span { font-size: 28px; }
+  .hw-reach-tile { flex-direction: column; gap: 6px; }
 }
 
 /* print / save as PDF from the browser */
@@ -123,5 +131,7 @@
   .hw-option h3 { font-size: 15.5px; }
   .hw-compare th, .hw-compare td { padding: 7px 10px; }
   .hw-page-break { break-before: page; margin-top: 0; }
-  .hw-contact a { font-size: 13px; }
+  .hw-reach-phone, .hw-reach-tile { padding: 14px 16px; min-height: 0; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .hw-reach-phone span { font-size: 24px; }
+  .hw-reach-tile strong { font-size: 14px; }
 }
