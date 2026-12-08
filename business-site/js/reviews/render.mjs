@@ -94,7 +94,7 @@ function foot(root, page) {
 
 <script src="${root}js/site.js" defer></script>
 <script src="${root}js/toc.js" defer></script>
-<script src="${root}js/search.js" defer></script>
+<script src="${root}js/search.js?v=20261209" defer></script>
 <script src="${root}js/consent.js" data-root="${root}" defer></script>
 <script src="${root}js/year-end.js" defer></script>
 <script src="${root}js/reviews.js" data-review-page="${esc(page)}" defer></script>
