@@ -77,10 +77,11 @@
 .hw-reach-phone span { font-size: 34px; font-weight: 800; line-height: 1; text-align: right; }
 .hw-reach-phone small { font-size: 15px; font-weight: 700; }
 .hw-reach-tile { padding: 22px 24px; display: flex; flex-direction: column; justify-content: space-between; gap: 14px; }
-.hw-reach-tile small { font-size: 13px; font-weight: 700; color: var(--gold); }
+.hw-reach-tile small { font-size: 15px; font-weight: 700; color: var(--gold); }
+.hw-wa-icon { width: 26px; height: 26px; fill: var(--gold); align-self: flex-end; flex: none; }
 .hw-reach-tile strong { font-size: 18px; font-weight: 700; line-height: 1.3; overflow-wrap: anywhere; }
 .hw-reach-tile strong[dir="ltr"] { text-align: right; }
-@media (hover: hover) and (pointer: fine) { .hw-reach-tile:hover .arrow { transform: translateX(-4px); } }
+.hw-reach-tile small, .hw-reach-phone small { align-self: flex-end; }
 .hw-ltr { direction: ltr; unicode-bidi: isolate; }
 
 /* a single quiet line instead of the site footer: the closing above already carries the contact details (Roei, 8.12) */
@@ -111,7 +112,9 @@
   .hw-reach { grid-template-columns: minmax(0, 1fr); }
   .hw-reach-phone, .hw-reach-tile { padding: 18px 20px; min-height: 0; flex-direction: row; align-items: baseline; justify-content: space-between; }
   .hw-reach-phone span { font-size: 28px; }
-  .hw-reach-tile { flex-direction: column; gap: 6px; }
+  .hw-reach-tile { align-items: center; }
+  .hw-reach-phone { align-items: center; }
+  .hw-reach-tile small, .hw-reach-phone small, .hw-wa-icon { align-self: center; }
 }
 
 /* print / save as PDF from the browser */
@@ -134,4 +137,5 @@
   .hw-reach-phone, .hw-reach-tile { padding: 14px 16px; min-height: 0; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   .hw-reach-phone span { font-size: 24px; }
   .hw-reach-tile strong { font-size: 14px; }
+  .hw-wa-icon { width: 20px; height: 20px; }
 }
