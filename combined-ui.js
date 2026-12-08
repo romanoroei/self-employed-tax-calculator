@@ -459,6 +459,8 @@
       if (Math.abs(shift) > 4) window.scrollTo({ top: Math.max(0, window.scrollY + shift), behavior: 'smooth' });
     }, 350);
   });
+  // "מכירים עצמאי..." comes before the notes and the footer, as in the self-employed results.
+  $('share-calculator').after($('cb-notes'));
   // A link to ?mode=combined (from the guides page) opens straight on "עצמאי וגם שכיר".
   if (new URLSearchParams(location.search).get('mode') === 'combined' || location.hash === '#combined') {
     const combined = modeInputs.find(input => input.value === 'combined');
