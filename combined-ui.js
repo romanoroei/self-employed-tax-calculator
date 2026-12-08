@@ -34,6 +34,7 @@
 
   function hideResults() {
     $('combined-results').hidden = true;
+    $('cb-notes').hidden = true;
   }
   function syncMode() {
     const on = active();
@@ -89,7 +90,7 @@
   }
   function fail(id, message) {
     set('error', message);
-    if (id) { $(id).setAttribute('aria-invalid', 'true'); $(id).focus(); }
+    if (id) { const details = $(id).closest('details'); if (details) details.open = true; $(id).setAttribute('aria-invalid', 'true'); $(id).focus(); }
     hideResults();
   }
 
@@ -137,6 +138,7 @@
     document.body.classList.add('has-calculation');
     $('results').hidden = true;
     $('combined-results').hidden = false;
+    $('cb-notes').hidden = false;
     for (const id of ['contact-card', 'closing-cta', 'share-calculator']) $(id).hidden = true;
     $('share-calculator').hidden = false;
     // The same event as the self-employed calculation, without any amount.
@@ -373,6 +375,7 @@
   function reset() {
     hideResults(); last = null;
     $('cb-detail').open = false;
+    $('cb-optional').open = false;
     for (const id of [...moneyIds, 'cb-birth', 'cb-points']) $(id)?.removeAttribute('aria-invalid');
     setTimeout(() => { syncMode(); syncPeriod(); syncToggles(); });
   }
@@ -425,6 +428,17 @@
       event.preventDefault(); event.stopImmediatePropagation(); $('cb-salary').focus();
     }
   }, true);
+  // Phones: when a field gets the focus, bring it up near the top so the keyboard does not cover it.
+  $('calculator').addEventListener('focusin', event => {
+    const input = event.target;
+    if (!input.matches('input[type="text"], select') || !window.matchMedia('(pointer: coarse)').matches) return;
+    setTimeout(() => {
+      const bar = document.querySelector('.topbar');
+      const offset = bar ? bar.offsetHeight : 0;
+      const box = (input.closest('.cb-field, .field-tile') || input).getBoundingClientRect();
+      window.scrollTo({ top: Math.max(0, box.top + window.scrollY - offset - 16), behavior: 'smooth' });
+    }, 300);
+  });
   syncMode(); syncPeriod(); syncToggles();
   window.CombinedUI = { active, submit, reset };
 })();
