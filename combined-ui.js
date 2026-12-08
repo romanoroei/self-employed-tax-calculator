@@ -149,6 +149,15 @@
     }
   }
 
+  // Next to each big amount, the monthly equivalent in small print: (כ־1,155 ₪ לחודש).
+  function monthly(id, amount) {
+    const big = $(id).parentElement;
+    let note = big.querySelector('.cb-month');
+    if (!note) { note = document.createElement('span'); note.className = 'cb-month'; big.append(note); }
+    const month = Math.round(amount / 12);
+    note.hidden = !(month >= 1);
+    note.textContent = month >= 1 ? `(כ־${money(month)} לחודש)` : '';
+  }
   function lines(id, rows) {
     $(id).replaceChildren(...rows.filter(Boolean).map(([label, value]) => {
       const div = document.createElement('div'), dt = document.createElement('dt'), dd = document.createElement('dd'), b = document.createElement('bdi');
@@ -180,10 +189,10 @@
     set('cb-meta', `הכנסה מהעסק ${money(n.business)} · משכורת ${money(n.salary)} בשנה · שנת מס ${r.year}`);
     // Card 1: the duty
     if (!d.applies) {
-      set('cb-duty-big', 'אין חובה'); set('cb-duty-sub', ''); lines('cb-duty-lines', []);
+      set('cb-duty-big', 'אין חובה'); monthly('cb-duty-big', 0); set('cb-duty-sub', ''); lines('cb-duty-lines', []);
       set('cb-duty-note', EXEMPT[d.exemptReason] || '');
     } else {
-      set('cb-duty-big', d.remaining > 0 ? money(d.remaining) : money(0));
+      set('cb-duty-big', d.remaining > 0 ? money(d.remaining) : money(0)); monthly('cb-duty-big', d.remaining);
       set('cb-duty-sub', d.remaining > 0 ? 'נשאר להפקיד עד 31 בדצמבר' : d.coveredBySalary ? 'ההפקדות מהמשכורת מכסות את החובה' : 'החובה כבר מולאה');
       lines('cb-duty-lines', [['חובה לפני קיזוז', money(d.rawRounded)], d.offset > 0 && ['מקוזז: הפקדות לפנסיה מהמשכורת', minus(d.offset)], Math.min(n.paidPension, d.afterOffset) > 0 && ['כבר הפקדתם כעצמאים', minus(Math.min(n.paidPension, d.afterOffset))]]);
       set('cb-duty-note', 'החובה מחושבת על ההכנסה מהעסק בלבד. לקרן השתלמות אין חובה.');
@@ -198,7 +207,7 @@
     const ofTotal = n.paidPension > 0 ? `מתוך ${n0(r.pensionTotal)}: ` : '';
     const pensionNi = r.ni.pension, curPension = r.current.pension.saving + r.current.ni.pension;
     const morePension = Math.max(0, p.saving + pensionNi - curPension);
-    set('cb-max-big', money(r.pensionAdditional));
+    set('cb-max-big', money(r.pensionAdditional)); monthly('cb-max-big', r.pensionAdditional);
     set('cb-max-sub', r.pensionAdditional > 0 ? (n.paidPension > 0 ? 'השלמה כעצמאים עד 31.12' : 'להפקדה כעצמאים עד 31.12') : 'כבר מיציתם את הטבת המס בפנסיה');
     lines('cb-max-lines', [
       n.paidPension > 0 && ['ההפקדה השנתית שממצה את ההטבה', money(r.pensionTotal)],
@@ -235,7 +244,7 @@
       const extra = r.pensionTotal - alt.deposit, extraSaving = Math.max(0, fullSaving - altSaving);
       set('cb-alt-head', 'אפשרות 1: כל שקל מוריד מס');
       set('cb-max-label', 'אפשרות 2: מיצוי מלא של ההטבה');
-      set('cb-alt-big', money(alt.additional));
+      set('cb-alt-big', money(alt.additional)); monthly('cb-alt-big', alt.additional);
       set('cb-alt-sub', n.paidPension > 0 ? 'השלמה כעצמאים עד 31.12' : 'להפקדה כעצמאים עד 31.12');
       lines('cb-alt-lines', [
         n.paidPension > 0 && ['ההפקדה השנתית', money(alt.deposit)],
@@ -250,7 +259,7 @@
     }
     // Card 3: the study fund. Like the pension cards, the big number is what is left to deposit after what was paid.
     const paidStudy = n.paidStudy > 0;
-    set('cb-study-big', money(r.studyAdditional));
+    set('cb-study-big', money(r.studyAdditional)); monthly('cb-study-big', r.studyAdditional);
     set('cb-study-sub', !paidStudy ? 'פטור ממס על הרווחים' : r.studyAdditional > 0 ? 'השלמה כעצמאים עד 31.12, פטור ממס על הרווחים' : 'מיציתם את תקרת הפטור ממס על הרווחים');
     lines('cb-study-lines', [
       paidStudy && ['תקרת הפקדה פטורה ממס', money(Math.min(r.studyTotal, st.exemptCeiling))],
