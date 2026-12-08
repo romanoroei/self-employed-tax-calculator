@@ -10,10 +10,10 @@ import { buildReviews } from './market-reviews.mjs';
 import { buildSearchIndex } from './search-index.mjs';
 
 const plain = (html) => html.replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/&quot;/g, '"').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim();
-// Every <details class="fold faq-item"> on a page: the <h3> in its summary is the question, the rest is the answer.
+// Every <details class="fold faq-item"> on a page: the <h3> (or <h4> under a group heading) in its summary is the question, the rest is the answer.
 function faqPage(html) {
-  const items = [...html.matchAll(/<details class="fold faq-item"[^>]*><summary><h3>([\s\S]*?)<\/h3>[\s\S]*?<\/summary>([\s\S]*?)<\/details>/g)]
-    .map(([, q, a]) => ({ '@type': 'Question', name: plain(q), acceptedAnswer: { '@type': 'Answer', text: plain(a) } }))
+  const items = [...html.matchAll(/<details class="fold faq-item"[^>]*><summary><h([34])>([\s\S]*?)<\/h\1>[\s\S]*?<\/summary>([\s\S]*?)<\/details>/g)]
+    .map(([, , q, a]) => ({ '@type': 'Question', name: plain(q), acceptedAnswer: { '@type': 'Answer', text: plain(a) } }))
     .filter(q => q.name && q.acceptedAnswer.text);
   return items.length ? { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: items } : null;
 }

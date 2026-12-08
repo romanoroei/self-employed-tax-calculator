@@ -354,3 +354,25 @@
 }
 .ap-compare tbody td:last-child { font-weight: 500; color: var(--on-dark-soft); }
 .ap-compare tbody td:nth-child(2) { font-size: var(--t-4); font-weight: 800; }
+
+/* the planning page FAQ: four topic groups, each answer opens under its question (Roei, 2026-12) */
+.prose .art-faq-group { margin-top: 36px; }
+.prose .art-faq-group-title { font-size: var(--t-5); font-weight: 800; letter-spacing: .01em; }
+.prose .art-faq-group-title::after { content: ""; display: block; width: 40px; height: 3px; margin-top: 8px; background: var(--gold-deep); }
+.prose .art-faq-group .art-faq { margin-bottom: 0; }
+.prose .art-faq .faq-item { padding-block: 0; }
+.prose .art-faq .faq-item:last-child { border-bottom: 1px solid rgba(12, 33, 52, .18); }
+.prose .art-faq .faq-item > summary { min-height: 48px; padding-block: 14px; }
+.prose .art-faq .faq-item h4 { margin: 0; font-size: 19px; font-weight: 700; line-height: 1.45; }
+.prose .art-faq .faq-item > summary:focus-visible { outline: 2px solid var(--navy); outline-offset: 4px; }
+.prose .faq-a { padding-bottom: 18px; }
+.prose .faq-a p { font-size: 17px; margin-bottom: 8px; }
+.prose .faq-a p:last-child { margin-bottom: 0; }
+.art-cta-faq .statement { font-weight: 800; }
+.art-cta-faq p[data-reveal] { margin-top: 14px; max-width: 62ch; font-size: 18px; line-height: 1.65; }
+.art-cta-faq .art-cta-small { margin-top: 10px; font-size: var(--t-5); color: var(--ink-soft); }
+@media (max-width: 700px) {
+  .prose .art-faq .faq-item h4 { font-size: 17px; }
+  .prose .art-faq .faq-item > summary { padding-block: 12px; }
+  .art-cta-faq .art-cta-btn { width: 100%; }
+}
