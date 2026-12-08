@@ -117,7 +117,8 @@
     // ceiling (291,000). As in pensuni's calculator and TheMarker's summary of section 47 for 2026.
     const business = Math.max(0, n.business - studyDeduction);
     const regular = Math.min(business, Math.max(0, s.regularCeiling - Math.min(n.salary, s.firstTier)));
-    const regularSalary = I < s.additionalIncomeCeiling ? Math.min(n.uninsuredSalary, s.firstTier) : 0;
+    // 5% on salary not insured for pension, only on income up to the 291,000 ceiling (insured + this part).
+  const regularSalary = Math.max(0, Math.min(n.uninsuredSalary, s.firstTier, s.additionalIncomeCeiling - I));
     return { T, I, N, A, E, regular, regularSalary, business };
   }
 
