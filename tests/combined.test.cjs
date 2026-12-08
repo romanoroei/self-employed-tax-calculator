@@ -302,6 +302,11 @@ test('single route: 5% deduction on salary not insured for pension (pensuni.com/
   assert.equal(a.result.route, 'regular'); near(a.result.deduction, 11100, 1); assert.equal(a.deposit, 17868);
   const b = alt(200000, 120000); near(b.result.deduction, 9280, 1); assert.equal(b.deposit, 16048);
   const c = alt(250000, 100000); near(c.result.deduction, 11100, 1); near(c.result.credit, 7640, 1); assert.equal(c.deposit, 18740);
+  // The 5% part only covers income up to 291,000: salary 350,000 with 200,000 insured leaves 91,000, so the
+  // mutav route (91,000 × 11% = 10,010) wins, as in pensuni: deposit 15,830. With 220,000 insured: 14,650.
+  const e = one(350000, 200000); assert.equal(e.alternative, null);
+  assert.equal(e.pension.route, 'mutav'); near(e.pension.deduction, 10010, 1); assert.equal(e.pensionTotal, 15830);
+  const f = one(350000, 220000); assert.equal(f.alternative ? f.alternative.deposit : f.pensionTotal, 14650);
   // Insured salary at or above 291,000: no salary part.
   const d = one(320000, 300000); assert.equal(d.bases.regularSalary, 0);
 });

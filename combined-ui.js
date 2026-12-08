@@ -258,6 +258,10 @@
       r.ni.study >= 1 && ['חיסכון בביטוח לאומי ובריאות', money(r.ni.study)],
       st.aboveCeiling > 0 && ['מעבר לתקרה, בלי הטבה', money(st.aboveCeiling)]
     ]);
+    // The deduction alone: depositing only the recognized expense keeps the same tax benefit, but not the exemption on the rest.
+    const studyOnly = st.deduction >= 1 && r.studyTotal - st.deduction >= 1;
+    $('cb-study-only').hidden = !studyOnly;
+    if (studyOnly) set('cb-study-only', `אפשר להפקיד רק ${n0(st.deduction)} ₪ ולקבל את אותה הטבת מס, אבל אז הפטור על הרווחים יחול רק עליהם ולא על כל ${n0(Math.min(r.studyTotal, st.exemptCeiling))}.`);
     set('cb-study-note', st.base <= 0 && n.business > 0 ? 'אין הוצאה מוכרת: המשכורת שעליה המעסיק מפקיד לקרן כבר ממצה את תקרת ההכנסה. הפטור על הרווחים עד ' + money(st.exemptCeiling) + ' נשאר, בנפרד מהקרן כשכירים.' : 'תקרת הפטור של ' + money(st.exemptCeiling) + ' כעצמאים נפרדת מקרן ההשתלמות שלכם כשכירים.');
     // Summary
     set('cb-sum-additional', money(r.summary.additional));
