@@ -363,7 +363,7 @@
 .prose .art-faq .faq-item { padding-block: 0; }
 .prose .art-faq .faq-item:last-child { border-bottom: 1px solid rgba(12, 33, 52, .18); }
 .prose .art-faq .faq-item > summary { min-height: 48px; padding-block: 14px; }
-.prose .art-faq .faq-item h4 { margin: 0; font-size: 19px; font-weight: 700; line-height: 1.45; }
+.prose .art-faq .faq-item h3, .prose .art-faq .faq-item h4 { margin: 0; font-size: 19px; font-weight: 700; line-height: 1.45; }
 .prose .art-faq .faq-item > summary:focus-visible { outline: 2px solid var(--navy); outline-offset: 4px; }
 .prose .faq-a { padding-bottom: 18px; }
 .prose .faq-a p { font-size: 17px; margin-bottom: 8px; }
@@ -372,7 +372,7 @@
 .art-cta-faq p[data-reveal] { margin-top: 14px; max-width: 62ch; font-size: 18px; line-height: 1.65; }
 .art-cta-faq .art-cta-small { margin-top: 10px; font-size: var(--t-5); color: var(--ink-soft); }
 @media (max-width: 700px) {
-  .prose .art-faq .faq-item h4 { font-size: 17px; }
+  .prose .art-faq .faq-item h3, .prose .art-faq .faq-item h4 { font-size: 17px; }
   .prose .art-faq-group { margin-top: 40px; }
   .prose .art-faq-group-title { font-size: 21px; }
   .prose .art-faq .faq-item > summary { padding-block: 12px; }
