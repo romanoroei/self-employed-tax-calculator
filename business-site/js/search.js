@@ -171,15 +171,19 @@
   let open = () => {};
   if (bar) {
     bar.classList.add('has-search');
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.className = 'bar-search';
-    btn.setAttribute('aria-haspopup', 'dialog');
-    btn.setAttribute('aria-controls', 'site-search');
-    btn.setAttribute('aria-label', 'חיפוש באתר');
-    btn.innerHTML = ICON + '<span>חיפוש</span>';
-    const tools = bar.querySelector('.bar-tools');
-    if (tools) tools.after(btn); else bar.append(btn);
+    // Pages carry the button in their markup, so the top bar does not shift when this script runs; build it only if missing.
+    let btn = bar.querySelector('.bar-search');
+    if (!btn) {
+      btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'bar-search';
+      btn.setAttribute('aria-haspopup', 'dialog');
+      btn.setAttribute('aria-controls', 'site-search');
+      btn.setAttribute('aria-label', 'חיפוש באתר');
+      btn.innerHTML = ICON + '<span>חיפוש</span>';
+      const tools = bar.querySelector('.bar-tools');
+      if (tools) tools.after(btn); else bar.append(btn);
+    }
 
     const box = document.createElement('div');
     box.className = 'ss';
