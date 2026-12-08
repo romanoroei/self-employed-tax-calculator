@@ -265,7 +265,7 @@
     // Not shown once what was already deposited covers the whole recognized expense.
     const studyOnly = st.deduction >= 1 && r.studyTotal - st.deduction >= 1 && n.paidStudy < st.deduction;
     $('cb-study-only').hidden = !studyOnly;
-    if (studyOnly) set('cb-study-only', `רוצים רק את הטבת המס? מספיק להפקיד ${money(st.deduction)}${paidStudy ? ' בסך הכול' : ''}. הפטור ממס על הרווחים יחול אז רק על הסכום הזה, ולא על כל ${money(Math.min(r.studyTotal, st.exemptCeiling))}.`);
+    if (studyOnly) set('cb-study-only', `רוצים רק את הטבת המס של הוצאה מוכרת? מספיק להפקיד ${money(st.deduction)}${paidStudy ? ' בסך הכול' : ''}. רוצים למקסם את כל תקרת הפטור ממס על הרווחים העתידיים? תפקידו ${money(Math.min(r.studyTotal, st.exemptCeiling))}${paidStudy ? ' בסך הכול' : ''}.`);
     set('cb-study-note', st.base <= 0 && n.business > 0 ? 'אין הוצאה מוכרת: המשכורת שעליה המעסיק מפקיד לקרן כבר ממצה את תקרת ההכנסה. הפטור על הרווחים עד ' + money(st.exemptCeiling) + ' נשאר, בנפרד מהקרן כשכירים.' : 'תקרת הפטור של ' + money(st.exemptCeiling) + ' כעצמאים נפרדת מקרן ההשתלמות שלכם כשכירים.');
     // Summary
     set('cb-sum-additional', money(r.summary.additional));
