@@ -425,9 +425,16 @@
   $('income').addEventListener('keydown', event => {
     if (!active()) return;
     if ((event.key === 'Tab' && !event.shiftKey && !event.ctrlKey && !event.altKey && !event.metaKey) || (event.key === 'Enter' && !event.isComposing)) {
-      event.preventDefault(); event.stopImmediatePropagation(); $('cb-salary').focus();
+      event.preventDefault(); event.stopImmediatePropagation(); $('cb-salary').focus({ preventScroll: window.matchMedia('(pointer: coarse)').matches });
     }
   }, true);
+  // Tab on the salary calculates, as the "חשבו את ההטבה" button does (the payslip boxes stay optional).
+  $('cb-salary').addEventListener('keydown', event => {
+    if (!active() || event.key !== 'Tab' || event.shiftKey || event.ctrlKey || event.altKey || event.metaKey) return;
+    event.preventDefault();
+    const form = $('calculator');
+    if (form.requestSubmit) form.requestSubmit(); else form.querySelector('button[type="submit"]').click();
+  });
   // Phones: when a field gets the focus, bring it up near the top so the keyboard does not cover it.
   $('calculator').addEventListener('focusin', event => {
     const input = event.target;
@@ -442,8 +449,13 @@
       if (visible > window.innerHeight * 0.8) visible = window.innerHeight * 0.55;
       const box = (input.closest('.cb-field, .field-tile') || input).getBoundingClientRect();
       let shift = 0;
-      if (box.bottom > visible - 20) shift = box.bottom - (visible - 20);
-      if (box.top - shift < top) shift = box.top - top;
+      if (input.id === 'cb-salary') {
+        // the salary opens its section: "המשכורת שלי" sits at the top of the window, the field under it
+        shift = $('salary-panel').getBoundingClientRect().top - top;
+      } else {
+        if (box.bottom > visible - 20) shift = box.bottom - (visible - 20);
+        if (box.top - shift < top) shift = box.top - top;
+      }
       if (Math.abs(shift) > 4) window.scrollTo({ top: Math.max(0, window.scrollY + shift), behavior: 'smooth' });
     }, 350);
   });
