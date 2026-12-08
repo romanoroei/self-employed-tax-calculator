@@ -432,12 +432,20 @@
   $('calculator').addEventListener('focusin', event => {
     const input = event.target;
     if (!input.matches('input[type="text"], select') || !window.matchMedia('(pointer: coarse)').matches) return;
+    // Move only as far as needed: the field and its label stay just above the keyboard, the rest of the form in view.
     setTimeout(() => {
       const bar = document.querySelector('.topbar');
-      const offset = bar ? bar.offsetHeight : 0;
+      const top = (bar ? bar.offsetHeight : 0) + 12;
+      const vv = window.visualViewport;
+      let visible = vv ? vv.height : window.innerHeight;
+      // no keyboard measured (some phones report it late): assume it takes the lower ~45% of the screen
+      if (visible > window.innerHeight * 0.8) visible = window.innerHeight * 0.55;
       const box = (input.closest('.cb-field, .field-tile') || input).getBoundingClientRect();
-      window.scrollTo({ top: Math.max(0, box.top + window.scrollY - offset - 16), behavior: 'smooth' });
-    }, 300);
+      let shift = 0;
+      if (box.bottom > visible - 20) shift = box.bottom - (visible - 20);
+      if (box.top - shift < top) shift = box.top - top;
+      if (Math.abs(shift) > 4) window.scrollTo({ top: Math.max(0, window.scrollY + shift), behavior: 'smooth' });
+    }, 350);
   });
   // A link to ?mode=combined (from the guides page) opens straight on "עצמאי וגם שכיר".
   if (new URLSearchParams(location.search).get('mode') === 'combined' || location.hash === '#combined') {
