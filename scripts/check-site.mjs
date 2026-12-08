@@ -48,7 +48,7 @@ for(const file of published){
   else assert(!/noindex|http-equiv="refresh"/.test(text),'Production page must not be hidden or redirected: '+rel);
   assert(!/0011716(?!\d)/.test(text),'Outdated license number: '+rel);
   if(/^(?:self-employed|savings-policy|investment-fund|severance|hachshara-policy|phoenix-apollo|senior-financial-planning|magazine\/[^/]+|market-reviews\/[^/]+)\.html$/.test(rel))assert(text.includes('class="art-share"')&&text.includes(encodeURIComponent(expected)),'Article needs a WhatsApp share of its own address: '+rel);
-  if(/^(?:self-employed|savings-policy|investment-fund|severance|hachshara-policy|phoenix-apollo|senior-financial-planning|management-fees|old-pension-funds|pension-fund-or-managers-insurance|cash-in-bank-account|study-fund-withdraw|pension-monthly-amount|magazine\/[^/]+|market-reviews\/[^/]+)\.html$/.test(rel))assert(/href="(?:\.\.\/|\/)?css\/toc\.css[?"]/.test(text)&&/src="(?:\.\.\/|\/)?js\/toc\.js[?"]/.test(text),'Every guide, magazine article and market review needs the table of contents (css/toc.css + js/toc.js): '+rel);
+  if(/^(?:self-employed|savings-policy|investment-fund|severance|hachshara-policy|phoenix-apollo|senior-financial-planning|financial-planning|management-fees|old-pension-funds|pension-fund-or-managers-insurance|cash-in-bank-account|study-fund-withdraw|pension-monthly-amount|magazine\/[^/]+|market-reviews\/[^/]+)\.html$/.test(rel))assert(/href="(?:\.\.\/|\/)?css\/toc\.css[?"]/.test(text)&&/src="(?:\.\.\/|\/)?js\/toc\.js[?"]/.test(text),'Every guide, magazine article and market review needs the table of contents (css/toc.css + js/toc.js): '+rel);
  }
 }
 const home=await readFile(path.join(root,'index.html'),'utf8');
