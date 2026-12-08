@@ -44,6 +44,7 @@ for(const file of published){
   else if(rel==='meet.html')assert(/<meta name="robots" content="noindex, nofollow">/.test(text)&&!/http-equiv="refresh"/.test(text),'The community page must stay out of search results');
   else if(rel==='booking.html')assert(/<meta name="robots" content="noindex, nofollow">/.test(text)&&/<meta name="referrer" content="no-referrer">/.test(text),'The page to move or cancel a call is personal: out of search results, no referrer');
   else if(rel==='book.html')assert(/<meta name="robots" content="noindex, nofollow">/.test(text)&&/data-home-booking="wa"/.test(text),'The WhatsApp booking link page stays out of search results and books with ref=wa');
+  else if(rel==='how-we-work.html')assert(/<meta name="robots" content="noindex, nofollow">/.test(text)&&text.includes('css/how-we-work.css'),'The client document Roei sends after the fit call stays out of search results');
   else if(rel==='financial-check.html')assert(/<meta name="robots" content="noindex, nofollow">/.test(text)&&!/http-equiv="refresh"/.test(text),'The campaign page must stay out of search results');
   else assert(!/noindex|http-equiv="refresh"/.test(text),'Production page must not be hidden or redirected: '+rel);
   assert(!/0011716(?!\d)/.test(text),'Outdated license number: '+rel);
@@ -156,7 +157,7 @@ const about=await readFile(path.join(root,'about.html'),'utf8');assert(about.inc
 // Site search: every page with the top bar loads it, and the index covers the guides, tools and reviews (Roei, 27.11.2026).
 {const idx=JSON.parse(await readFile(path.join(root,'search-index.json'),'utf8'));const urls=idx.pages.map(p=>p.u);
 for(const u of ['/','/management-fees','/self-employed','/severance','/self-employed-tax-calculator/','/compass','/market-data',...reviewPages.map(p=>'/market-reviews/'+p.replace(/\.html$/,''))])assert(urls.includes(u),'Search index misses '+u);
-assert(!urls.some(u=>/privacy|terms|financial-check|\/meet$|\/check$|\/booking$|\/book$|questionnaire/.test(u)),'Search index must leave out legal pages and the questionnaires');
+assert(!urls.some(u=>/privacy|terms|financial-check|\/meet$|\/check$|\/booking$|\/book$|how-we-work|questionnaire/.test(u)),'Search index must leave out legal pages and the questionnaires');
 for(const p of idx.pages)assert(p.t&&p.k&&Array.isArray(p.s),'Search index entry incomplete: '+p.u);
 for(const file of published.filter(p=>p.endsWith('.html'))){const t=await readFile(file,'utf8');const rel=path.relative(root,file).replaceAll('\\','/');
   if(!t.includes('class="topbar"')||/^(?:check|booking|book|financial-check|meet|questionnaire\/.*)\.html$/.test(rel))continue;
