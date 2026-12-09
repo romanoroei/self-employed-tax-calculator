@@ -108,8 +108,8 @@ const KIND = {
   check: { page: '/check', kicker: 'שיחה שנקבעה מהשאלון באתר (/check)', sheets: 'שאלון האתר /check – שיחה נקבעה', title: 'שיחת התאמה (שאלון)', short: 'שיחה מהשאלון', organizer: 'שאלון האתר', from: 'נקבע מהשאלון romanoinvest.co.il/check', you: 'אליכם', summary: 'ניתוח פנימי (לא הוצג ללקוח)' },
   // the link Roei sends a client on WhatsApp (/book, 6.12): the home booking with ref=wa, told apart in the e-mails and Sheets
   wa: { page: '/book', kicker: 'שיחה שנקבעה מהקישור בוואטסאפ (/book)', sheets: 'קישור וואטסאפ /book – שיחה נקבעה', title: 'שיחת התאמה (וואטסאפ)', short: 'שיחה מקישור וואטסאפ', organizer: 'קישור הוואטסאפ', from: 'נקבע מהקישור romanoinvest.co.il/book', you: 'אליכם' },
-  // the link Roei sends an existing client (/book?client=1, 6.12): no questions, only the calendar and the contact details
-  client: { page: '/book', kicker: 'שיחה שקבע לקוח קיים (קישור ללקוחות)', sheets: 'לקוח קיים, קישור /book – שיחה נקבעה', title: 'שיחה עם לקוח קיים', short: 'שיחה עם לקוח קיים', organizer: 'קישור ללקוחות', from: 'נקבע מהקישור ללקוחות קיימים romanoinvest.co.il/book?client=1', you: 'אליכם' },
+  // the link Roei sends an existing client (/book-a-meeting since 9.12; /book?client=1 from 6.12 still works): no questions, only the calendar and the contact details
+  client: { page: '/book-a-meeting', kicker: 'שיחה שקבע לקוח קיים (קישור ללקוחות)', sheets: 'לקוח קיים, קישור /book-a-meeting – שיחה נקבעה', title: 'שיחה עם לקוח קיים', short: 'שיחה עם לקוח קיים', organizer: 'קישור ללקוחות', from: 'נקבע מהקישור ללקוחות קיימים romanoinvest.co.il/book-a-meeting', you: 'אליכם' },
   compass: { page: '/compass', kicker: 'שיחה שנקבעה מהמצפן הפיננסי (/compass)', sheets: 'המצפן הפיננסי – שיחה נקבעה', title: 'שיחת התאמה (מצפן)', short: 'שיחה מהמצפן', organizer: 'המצפן הפיננסי', from: 'נקבע מהמצפן romanoinvest.co.il/compass', you: 'אליכם', summary: 'סיכום המצפן (דיווח עצמי)' },
 };
 // when it suits the visitor to be called back, for "no time fits"
@@ -584,7 +584,7 @@ export function cancelInvite(b, from, owner, now = Date.now()) {
 const REBOOK = { meet: '/meet', home: '/#contact', check: '/check', compass: '/compass' };
 export function rebookUrl(b) {
   const f = b.form || 'meet';
-  if (forClient(b)) return (b.site || SITE) + '/book?client=1';
+  if (forClient(b)) return (b.site || SITE) + '/book-a-meeting';
   if (viaWa(b)) return (b.site || SITE) + '/book';
   if (f === 'meet' && b.source && b.source.ref) return `${b.site || SITE}/meet?ref=${encodeURIComponent(b.source.ref)}`;
   return (b.site || SITE) + REBOOK[f];

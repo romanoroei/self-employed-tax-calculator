@@ -244,9 +244,9 @@ test('an existing client (/book?client=1, ref=client) books with no questions, t
   assert(m.invite(b, 'meet@romanoinvest.co.il', 'roeir@ar-fo.co.il').includes('לקוח קיים'));
   const confirm = m.clientMails(b, now)[0].html;
   assert(!confirm.includes('התשובות שלכם') && !confirm.includes('מה כדאי להכין'), 'no talk of answers or preparation');
-  assert(m.rebookUrl(b).endsWith('/book?client=1'));
+  assert(m.rebookUrl(b).endsWith('/book-a-meeting'));
   const r = m.buildBooking({ ...base, request: true, callback: 'any', slot: undefined, answers: {} }, now);
-  assert.equal(m.requestSource(r), 'לקוח קיים, קישור /book – לא מצא שעה ביומן, לחזור לתיאום');
+  assert.equal(m.requestSource(r), 'לקוח קיים, קישור /book-a-meeting – לא מצא שעה ביומן, לחזור לתיאום');
 });
 
 test('the home page books into the same calendar: its three questions, ref=home, plural wording, the newsletter consent', async () => {
