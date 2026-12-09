@@ -57,7 +57,7 @@
     const go = document.createElement('a');
     go.className = 'site-menu-cta';
     go.href = cta.getAttribute('href');
-    go.textContent = cta.dataset.menuLabel || 'לשיחת התאמה ללא עלות'; // a page can name its own (the questionnaire: מילוי שאלון)
+    go.textContent = cta.dataset.menuLabel || 'לתיאום שיחת התאמה'; // a page can name its own (the questionnaire: מילוי שאלון)
     list.append(go);
   }
   document.body.append(panel);
@@ -313,6 +313,19 @@ const visitEngine = (() => {
   return hit[0];
 })();
 const countLead = () => { if (visitEngine) countClick(`lead:${visitEngine}`); };
+// Which page and which button led to the call booking (9.12.2026): a link to the home #contact remembers its place for the
+// visit (page slug and button, never anything about the visitor), counted once as contact-link:<place> when it carries no
+// data-cta of its own, and sent with the booking so the e-mail and the sheet say where it came from.
+const pageSlug = () => (location.pathname.replace(/\.html$/, '').replace(/^\/+|\/+$/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 30)) || 'home';
+document.addEventListener('click', (e) => {
+  const a = e.target.closest('a[href$="#contact"]');
+  if (!a) return;
+  const href = a.getAttribute('href');
+  if (href !== '#contact' && href !== '/#contact') return;
+  const place = (a.dataset.cta || `${pageSlug()}-${a.classList.contains('bar-cta') ? 'bar' : a.classList.contains('site-menu-cta') ? 'menu' : 'link'}`).replace(/[^a-z0-9-]/g, '').slice(0, 50);
+  try { sessionStorage.setItem('contact-from', place); } catch { /* storage blocked */ }
+  if (!a.dataset.cta && !a.dataset.count) countClick(`contact-link:${place}`);
+});
 document.addEventListener('click', (e) => {
   const a = e.target.closest('a[href^="tel:"], a[href^="mailto:"], a[href*="wa.me/"], a[data-count], a[data-subscribe], a[data-cta]');
   if (!a) return;
@@ -497,6 +510,10 @@ document.addEventListener('click', (e) => {
   const VIA = box.dataset.homeBooking === 'wa' ? (params.get('client') === '1' ? 'client' : 'wa') : 'home';
   const CLIENT = VIA === 'client';
   const REF = VIA === 'home' ? {} : { ref: VIA };
+  // the button that brought the visitor here (see contact-link above), only for the home page booking
+  const FROM = (() => { if (VIA !== 'home') return ''; try { return (sessionStorage.getItem('contact-from') || '').replace(/[^a-z0-9-]/g, '').slice(0, 50); } catch { return ''; } })();
+  const fromTag = FROM ? { from: FROM } : {};
+  const countFrom = () => { if (FROM) countClick(`from:${FROM}`); };
   const count = (label) => countClick(VIA + ':' + label);
 
   const st = { q: 0, answers: {}, slots: null, day: null, more: false, slot: null, booked: null, started: false, request: false };
@@ -648,8 +665,8 @@ document.addEventListener('click', (e) => {
   function request() {
     return window.bookingRequest({
       voice: 'pl', real: REAL, title: 'h3',
-      payload: () => ({ form: 'home', answers: Object.fromEntries(flow().map((q) => [q.key, st.answers[q.key]]).filter(([, v]) => v)), ...REF, ...utmTags() }),
-      count: (label) => { count(label); if (label === 'request-sent') { st.sent = true; stage.style.minHeight = ''; countLead(); if (LIVE && window.dataLayer) (function () { window.dataLayer.push(arguments); })('event', 'generate_lead', { lead_source: VIA + '_request' }); } },
+      payload: () => ({ form: 'home', answers: Object.fromEntries(flow().map((q) => [q.key, st.answers[q.key]]).filter(([, v]) => v)), ...REF, ...fromTag, ...utmTags() }),
+      count: (label) => { count(label); if (label === 'request-sent') { st.sent = true; stage.style.minHeight = ''; countLead(); countFrom(); if (LIVE && window.dataLayer) (function () { window.dataLayer.push(arguments); })('event', 'generate_lead', { lead_source: VIA + '_request', ...(FROM ? { lead_from: FROM } : {}) }); } },
       onBack: () => { st.request = false; paint(); focusIn('.hb-title'); },
     });
   }
@@ -689,7 +706,7 @@ document.addEventListener('click', (e) => {
       submit.textContent = 'קובע ביומן…';
       const src = {};
       ['utm_source', 'utm_medium', 'utm_campaign'].forEach((k) => { const v = (params.get(k) || '').replace(/[^A-Za-z0-9_.\-]/g, '').slice(0, 60); if (v) src[k] = v; });
-      const payload = { form: 'home', slot: st.slot, contact: { name, phone, email }, answers: Object.fromEntries(flow().map((q) => [q.key, st.answers[q.key]]).filter(([, v]) => v)), note: el.note.value.trim(), consent: true, marketing: el.marketing.checked, website: el.website.value, ...REF, ...src };
+      const payload = { form: 'home', slot: st.slot, contact: { name, phone, email }, answers: Object.fromEntries(flow().map((q) => [q.key, st.answers[q.key]]).filter(([, v]) => v)), note: el.note.value.trim(), consent: true, marketing: el.marketing.checked, website: el.website.value, ...REF, ...fromTag, ...src };
       const send = REAL
         ? fetch('/api/booking', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) }).then((r) => r.json().catch(() => ({ ok: false })))
         : new Promise((ok) => setTimeout(() => ok({ ok: true, start: st.slot, preview: true }), 600));
@@ -700,7 +717,8 @@ document.addEventListener('click', (e) => {
           if (window.keepContact) window.keepContact({ name, phone, email });
           count('booked');
           countLead();
-          if (LIVE && window.dataLayer) (function () { window.dataLayer.push(arguments); })('event', 'generate_lead', { lead_source: VIA + '_booking' });
+          countFrom();
+          if (LIVE && window.dataLayer) (function () { window.dataLayer.push(arguments); })('event', 'generate_lead', { lead_source: VIA + '_booking', ...(FROM ? { lead_from: FROM } : {}) });
           paint();
           focusIn('.hb-title');
           return;

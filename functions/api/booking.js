@@ -229,7 +229,8 @@ function buildCore(body, now, request) {
   const note = line(body.note, 400);
   // the home booking is always ref=home, or ref=wa / ref=client from the links Roei sends (/book, /book?client=1)
   const source = home ? { ref: existing ? 'client' : body.ref === 'wa' ? 'wa' : 'home' } : {};
-  for (const k of [...(home ? [] : ['ref']), 'utm_source', 'utm_medium', 'utm_campaign']) {
+  // from: the page and button that led to the home booking (site.js contact-link), e.g. self-employed-bar
+  for (const k of [...(home ? ['from'] : ['ref']), 'utm_source', 'utm_medium', 'utm_campaign']) {
     const v = line(body[k], 60).replace(/[^A-Za-z0-9_.\-]/g, '');
     if (v) source[k] = v;
   }
