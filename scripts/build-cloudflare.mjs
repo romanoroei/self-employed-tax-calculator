@@ -25,8 +25,11 @@ const siteUrl = 'https://romanoinvest.co.il/self-employed-tax-calculator/';
 // Publish an explicit file list so source, tests and working files stay private.
 // Earlier share images stay published so links shared before keep their preview; v5 is the current one.
 const assets = ['brand-logo.png', 'whatsapp-share-v2.jpg', 'whatsapp-share-v3.jpg', 'whatsapp-share-v4.jpg', 'whatsapp-share-v5.jpg'];
+// The booking link Roei sends existing clients (9.12.2026): romanoinvest.co.il/book-a-meeting, written from book.html with no questions
+// (ref=client, counters client:*). The older /book?client=1 keeps working.
+const CLIENT_PAGE = 'book-a-meeting';
 const publicSiteEntries = ['index.html','about.html','pension-check.html','financial-planning.html','givatayim.html','management-fees.html','pension-fund-or-managers-insurance.html','old-pension-funds.html','cash-in-bank-account.html','study-fund-withdraw.html','pension-monthly-amount.html','self-employed.html','savings-policy.html','investment-fund.html','severance.html','hachshara-policy.html','phoenix-apollo.html','senior-financial-planning.html','knowledge.html','market-data.html','compass.html','study-fund.html','financial-check.html','meet.html','check.html','booking.html','book.html','how-we-work.html','accessibility.html','disclosure.html','privacy.html','terms.html','favicon.svg','assets','css','js','magazine','questionnaire'];
-const expectedRoot = ['404.html','search-index.json','_redirects','robots.txt','self-employed-tax-calculator','sitemap.xml','market-reviews.html','market-reviews',...publicSiteEntries];
+const expectedRoot = ['404.html',CLIENT_PAGE+'.html','search-index.json','_redirects','robots.txt','self-employed-tax-calculator','sitemap.xml','market-reviews.html','market-reviews',...publicSiteEntries];
 await mkdir(calc, { recursive: true });
 // Refuse an output tree containing unexpected files rather than uploading them.
 assert.deepEqual((await readdir(output)).filter(n=>!expectedRoot.includes(n)), [], 'Unexpected file in dist; review before publishing');
@@ -53,6 +56,14 @@ await writeFile(path.join(calc, 'index.html'), html);
 await writeFile(path.join(calc, 'analytics.js'), analytics);
 for (const asset of assets) await cp(path.join(root, asset), path.join(calc, asset));
 for (const entry of publicSiteEntries) await cp(path.join(root, 'business-site', entry), path.join(output, entry), {recursive:true});
+{
+  const book = await readFile(path.join(output, 'book.html'), 'utf8');
+  const page = book.replace('data-home-booking="wa" hidden>', 'data-home-booking="client" hidden>')
+    .replaceAll('https://romanoinvest.co.il/book"', `https://romanoinvest.co.il/${CLIENT_PAGE}"`)
+    .replace(/<meta name="description" content="[^"]*">/, '<meta name="description" content="בוחרים שעה פנויה ביומן של רועי רומנו לשיחה של חצי שעה.">');
+  assert(page.includes('data-home-booking="client"') && page.includes(`canonical" href="https://romanoinvest.co.il/${CLIENT_PAGE}"`), 'Client booking page not written');
+  await writeFile(path.join(output, CLIENT_PAGE + '.html'), page);
+}
 // Calendar apps subscribe to this address, so it must keep its name.
 await writeFile(path.join(output, 'magazine', 'financial-calendar.ics'), calendarFeed());
 // The yields tile is plain HTML, written from the figures that scripts/update-yields.mjs refreshes.
@@ -74,7 +85,7 @@ await writeFile(marketFile, marketSource.replace('<!-- market-tile -->', marketH
 // Content versions ensure browsers pick up stylesheet and script updates together.
 // Monthly market reviews: written from business-site/content/market-reviews, published ones only.
 const reviewBuild = await buildReviews(root, output);
-const businessPages = publicSiteEntries.filter(p=>p.endsWith('.html')).concat('magazine/tides-and-waves.html', 'magazine/financial-calendar.html', 'questionnaire/index.html', ...reviewBuild.pages);
+const businessPages = publicSiteEntries.filter(p=>p.endsWith('.html')).concat(CLIENT_PAGE + '.html', 'magazine/tides-and-waves.html', 'magazine/financial-calendar.html', 'questionnaire/index.html', ...reviewBuild.pages);
 for (const page of businessPages) {
   const file = path.join(output, page);
   let document = await readFile(file, 'utf8');

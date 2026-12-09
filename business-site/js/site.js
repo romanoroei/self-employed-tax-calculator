@@ -493,8 +493,9 @@ document.addEventListener('click', (e) => {
   const timeOf = (iso) => fmt(iso, { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
   const whenText = (iso) => `${fmt(iso, { weekday: 'long' })} ${fmt(iso, { day: 'numeric', month: 'numeric' })} בשעה ${timeOf(iso)}`;
   // the same card on /book, the link Roei sends a client on WhatsApp (6.12): its own counters (wa:*) and ref=wa
-  // ?client=1 on /book (6.12): an existing client goes straight to the calendar, no questions (ref=client, client:*)
-  const VIA = box.dataset.homeBooking === 'wa' ? (params.get('client') === '1' ? 'client' : 'wa') : 'home';
+  // existing clients (6.12): /book-a-meeting (data-home-booking="client", 9.12) or the older /book?client=1 go straight to the
+  // calendar, no questions (ref=client, client:*)
+  const VIA = box.dataset.homeBooking === 'client' ? 'client' : box.dataset.homeBooking === 'wa' ? (params.get('client') === '1' ? 'client' : 'wa') : 'home';
   const CLIENT = VIA === 'client';
   const REF = VIA === 'home' ? {} : { ref: VIA };
   const count = (label) => countClick(VIA + ':' + label);
