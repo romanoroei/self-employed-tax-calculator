@@ -529,8 +529,7 @@ function start() {
       st.slot = keep.slot || st.slots[0];
       const b = measure(details);
       Object.assign(st, keep);
-      const c = window.bookingRequest ? measure(request) : 0;
-      calHeight = Math.max(a, b, c);
+      calHeight = Math.max(a, b); // "no time fits" grows the card when opened, so it does not reserve empty space (Roei, 9.12)
       stage.style.minHeight = calHeight + 'px';
     }
 

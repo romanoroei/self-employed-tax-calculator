@@ -236,25 +236,25 @@
 .js .cp-intro:not(.is-open) { display: none; }
 
 /* ---------- booking a call in Roei's calendar, inside the invitation tile (2026-12-05) ---------- */
-.cp-book { display: grid; gap: 12px; padding: 18px; background: var(--slate); }
+.cp-book { display: grid; gap: 10px; padding: 16px; background: var(--slate); }
 .cp-book-title { color: var(--on-dark) !important; font-weight: 800; font-size: var(--t-4, 19px); }
 .cp-book-loading, .cp-book-note { font-size: var(--t-5); }
 .cp-days { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 6px; scrollbar-width: thin; }
-.cp-day { appearance: none; border: 0; flex: none; display: grid; justify-items: center; min-width: 70px; padding: 9px 8px; background: var(--navy); color: var(--on-dark); font: inherit; cursor: pointer; box-shadow: inset 0 0 0 1px rgba(241, 241, 238, .18); }
+.cp-day { appearance: none; border: 0; flex: none; display: grid; justify-items: center; min-width: 70px; padding: 6px 8px; background: var(--navy); color: var(--on-dark); font: inherit; cursor: pointer; box-shadow: inset 0 0 0 1px rgba(241, 241, 238, .18); }
 .cp-day b { font-size: 14px; font-weight: 500; color: var(--on-dark-soft); }
 .cp-day span { font-size: 20px; font-weight: 800; line-height: 1.2; font-variant-numeric: tabular-nums; }
 .cp-day[aria-pressed="true"] { background: var(--gold); color: var(--navy-deep); box-shadow: none; }
 .cp-day[aria-pressed="true"] b { color: var(--navy-deep); }
 .cp-times { display: grid; grid-template-columns: repeat(auto-fill, minmax(86px, 1fr)); gap: 8px; }
-.cp-time { appearance: none; border: 0; min-height: 48px; background: transparent; color: var(--on-dark); font: inherit; font-size: 18px; font-weight: 800; font-variant-numeric: tabular-nums; cursor: pointer; box-shadow: inset 0 0 0 1.5px rgba(241, 241, 238, .35); }
+.cp-time { appearance: none; border: 0; min-height: 42px; background: transparent; color: var(--on-dark); font: inherit; font-size: 18px; font-weight: 800; font-variant-numeric: tabular-nums; cursor: pointer; box-shadow: inset 0 0 0 1.5px rgba(241, 241, 238, .35); }
 @media (hover: hover) and (pointer: fine) { .cp-time:hover, .cp-day:hover { box-shadow: inset 0 0 0 2px var(--gold); } }
 .cp-time:focus-visible, .cp-day:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
-.cp-book-form { display: grid; gap: 14px; }
+.cp-book-form { display: grid; gap: 10px; }
 .cp-chosen { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; color: var(--on-dark) !important; }
 .cp-chosen b { font-size: var(--t-3); font-weight: 800; color: var(--gold); }
 .cp-chosen .cp-link-btn { color: var(--on-dark-soft); }
-.cp-book-fields { display: grid; gap: 12px; }
-.cp-book-form input:not([type="checkbox"]) { width: 100%; min-height: 48px; padding: 10px 12px; border: 0; background: var(--paper); color: var(--ink); font: inherit; }
+.cp-book-fields { display: grid; gap: 8px; }
+.cp-book-form input:not([type="checkbox"]) { width: 100%; min-height: 44px; padding: 8px 12px; border: 0; background: var(--paper); color: var(--ink); font: inherit; }
 .cp-book-form input[aria-invalid="true"] { box-shadow: inset 0 0 0 2px #E0796B; }
 .cp-book-form .coupon-consent { color: var(--on-dark-soft); font-size: var(--t-5); }
 .cp-book-form .coupon-consent a { color: var(--on-dark); }
@@ -267,7 +267,7 @@
 .cp-booked-when { font-size: var(--t-3); font-weight: 800; color: var(--on-dark) !important; }
 .cp-book-alt { display: grid; gap: 12px; }
 @media (min-width: 760px) {
-  .cp-book { padding: 24px 26px; }
+  .cp-book { padding: 20px 24px; }
   .cp-book-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .cp-book-fields label:last-child { grid-column: 1 / -1; }
 }
@@ -289,7 +289,7 @@
   .cp-day b { font-size: 13px; }
   .cp-day-more { grid-column: 1 / -1; display: flex; justify-content: center; gap: 6px; padding: 10px; }
 }
-.cp-nofit { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; padding-top: 14px; border-top: 1px solid rgba(241, 241, 238, .16); }
+.cp-nofit { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding-top: 10px; border-top: 1px solid rgba(241, 241, 238, .16); }
 .cp-nofit p { color: var(--on-dark) !important; font-weight: 700; }
 .cp-nofit .button { gap: 10px; min-height: 46px; }
 .cp-nofit svg { width: 20px; height: 20px; fill: currentColor; flex: none; }

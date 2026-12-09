@@ -602,8 +602,7 @@ document.addEventListener('click', (e) => {
     st.slot = keep.slot || st.slots[0];
     const b = measure([details]);
     Object.assign(st, keep);
-    const c = window.bookingRequest ? measure([request]) : 0;
-    calHeight = Math.max(a, b, c);
+    calHeight = Math.max(a, b); // "no time fits" grows the card when opened, so it does not reserve empty space (Roei, 9.12)
   }
   function fixHeight() {
     if (st.booked || st.sent) return; // after sending, the card keeps the height of its content
@@ -757,8 +756,6 @@ document.addEventListener('click', (e) => {
   if (CLIENT) {
     const say = document.querySelector('[data-say-booking]');
     if (say) say.textContent = 'בוחרים שעה פנויה ביומן שלי והאישור והתזכורת מגיעים במייל.';
-    const call = document.querySelector('[data-say-call]');
-    if (call) call.hidden = true; // an existing client already has the number (Roei, 6.12)
     const title = document.getElementById('contact-title');
     if (title) title.textContent = 'קובעים שיחה';
     document.title = 'קובעים שיחה עם רועי רומנו';
