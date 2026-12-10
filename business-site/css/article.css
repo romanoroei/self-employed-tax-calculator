@@ -69,7 +69,6 @@
 .sp-compare tbody th { width: 19%; padding: 14px 16px 14px 12px; text-align: start; vertical-align: top; font-weight: 700; color: var(--ink-soft); }
 .sp-compare tbody td { padding: 14px 16px; vertical-align: top; border-inline-start: 8px solid var(--paper); background: var(--paper-2); }
 .sp-compare tbody tr + tr > * { border-top: 1px solid rgba(12, 33, 52, .12); }
-.sp-compare tbody td:first-of-type { font-weight: 700; color: var(--ink); }
 .sp-compare thead th { border-inline-start: 8px solid var(--paper); }
 
 /* digital joining: two insurer tiles, then the commission line */
@@ -128,7 +127,6 @@
   .sp-compare tbody td { border-inline-start: 0; padding: 10px 14px; display: grid; grid-template-columns: 9.5em minmax(0, 1fr); gap: 10px; }
   .sp-compare tbody td + td { border-top: 1px solid rgba(12, 33, 52, .12); }
   .sp-compare tbody td::before { content: attr(data-label); font-weight: 700; color: var(--ink-soft); }
-  .sp-compare tbody td:first-of-type { font-weight: 400; }
 }
 @media (max-width: 900px) { .sp-join { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 420px) {
