@@ -475,7 +475,7 @@ document.addEventListener('click', (e) => {
   const DETAIL = {
     cash: { key: 'amount', title: 'על איזה סכום מדובר?', opts: AMOUNTS },
     pension: { key: 'focus', title: 'מה הכי חשוב לכם לבדוק?', opts: [['fees', 'דמי ניהול ותשואות'], ['cover', 'הכיסויים הביטוחיים'], ['monthly', 'כמה פנסיה אקבל'], ['unknown', 'לא בטוחים מה יש לנו']] },
-    study: { key: 'study', title: 'מה המצב עם קרן ההשתלמות?', opts: [['check', 'יש קרן, רוצים לבדוק אותה'], ['liquid', 'הקרן נזילה, מה עושים איתה'], ['none', 'עצמאי/ת בלי קרן'], ['track', 'לבחור מסלול השקעה']] },
+    study: { key: 'study', title: 'מה הסטטוס של קרן ההשתלמות?', opts: [['check', 'יש קרן, רוצים לבדוק אותה'], ['liquid', 'הקרן נזילה, מה עושים איתה'], ['none', 'עצמאי/ת בלי קרן'], ['track', 'לבחור מסלול השקעה']] },
     employer: { key: 'staff', title: 'כמה עובדים יש בעסק?', opts: [['s1', 'עד 5'], ['s2', '6 עד 20'], ['s3', '21 עד 50'], ['s4', 'מעל 50']] },
     retire: { key: 'retire', title: 'מתי הפרישה?', opts: [['done', 'כבר פרשתי'], ['y1', 'בשנה הקרובה'], ['y1to3', 'בעוד שנה עד שלוש שנים'], ['y3plus', 'בעוד יותר משלוש שנים'], ['unknown', 'עדיין לא החלטתי']] },
     all: { key: 'total', title: 'מה סדר הגודל של החסכונות?', opts: AMOUNTS },
@@ -577,6 +577,21 @@ document.addEventListener('click', (e) => {
     topic.classList.toggle('is-empty', !opt || (st.q === 0 && !st.booked));
     topic.hidden = CLIENT;
   }
+  // the chosen topic rises from its button into the line on top (Roei, 11.12)
+  function riseTopic(from) {
+    const still = matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.classList.contains('a11y-still');
+    if (still || topic.classList.contains('is-empty') || !topic.animate) return;
+    const to = topic.getBoundingClientRect();
+    const z = pageZoom(); // screen pixels to page pixels on the zoomed desktop
+    const dy = (from.top + from.height / 2 - (to.top + to.height / 2)) / z;
+    const dx = (from.right - to.right) / z;
+    topic.animate([
+      { transform: `translate(${dx}px, ${dy}px)`, opacity: 0.2, boxShadow: '0 0 0 2px #C9B772' },
+      { opacity: 1, offset: 0.35 },
+      { transform: 'translate(0, 0)', opacity: 1, boxShadow: '0 0 0 2px rgba(201, 183, 114, 0)' },
+    ], { duration: 650, easing: 'cubic-bezier(.2, .8, .2, 1)' });
+    topicText.animate([{ color: '#F1F1EE' }, { color: '#F1F1EE', offset: 0.6 }, { color: '#C9B772' }], { duration: 900, easing: 'ease-out' });
+  }
   const focusIn = (sel) => { const el = stage.querySelector(sel); if (el) { el.setAttribute('tabindex', '-1'); el.focus({ preventScroll: true }); } };
 
   function question(i) {
@@ -589,13 +604,15 @@ document.addEventListener('click', (e) => {
       h('h3', { class: 'hb-title', text: q.title }),
       h('div', { class: 'hb-opts' + (q.opts.length > 5 ? ' hb-opts-2' : ''), role: 'group', 'aria-label': q.title },
         q.opts.map(([v, label]) => h('button', { type: 'button', class: 'hb-opt', 'aria-pressed': String(st.answers[q.key] === v),
-          onclick: () => {
+          onclick: (e) => {
             if (!st.started) { st.started = true; count('start'); }
             if (q.key === 'need' && st.answers.need !== v) st.answers = {}; // another topic: its own follow-up
             st.answers[q.key] = v;
             count('q-' + q.key);
             st.q = qs.indexOf(q) + 1;
+            const from = q.key === 'need' ? e.currentTarget.getBoundingClientRect() : null;
             paint();
+            if (from) riseTopic(from);
             focusIn('.hb-title');
           } }, label))));
   }

@@ -743,7 +743,7 @@ html:not(.js) .panel + .panel { margin-top: 32px; }
 /* the label in white like the question, so it is seen (Roei, 11.12) */
 .hb-topic > span { color: var(--on-dark); font-weight: 700; }
 .hb-topic, .hb-topic b { line-height: 22px; }
-.hb-topic { align-items: center; height: 34px; }
+.hb-topic { align-items: center; height: 34px; position: relative; z-index: 2; background: #23333B; }
 .hb-topic.is-empty { visibility: hidden; }
 .hb-stage { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; }
 .hb-probe { position: absolute; inset: 0 0 auto; visibility: hidden; pointer-events: none; }
