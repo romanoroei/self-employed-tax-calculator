@@ -667,8 +667,9 @@ document.addEventListener('click', (e) => {
         h('span', { text: '+' }), h('b', { text: `עוד ${Math.min(DAYS_MORE, all.length - DAYS_FIRST)} ימים` })) : null);
     paintTimes();
     return h('div', { class: 'hb-cal' },
-      h('p', { class: 'hb-step' }, h('span', { text: 'בוחרים יום ושעה' }),
-        CLIENT ? null : h('button', { type: 'button', class: 'hb-link', onclick: () => { st.q = flow().length - 1; paint(); focusIn('.hb-title'); } }, 'חזרה')),
+      // no "בוחרים יום ושעה" over the title: the title says it (Roei, 11.12); the row keeps "חזרה" in its place
+      CLIENT ? null : h('p', { class: 'hb-step' }, h('span'),
+        h('button', { type: 'button', class: 'hb-link', onclick: () => { st.q = flow().length - 1; paint(); focusIn('.hb-title'); } }, 'חזרה')),
       h('h3', { class: 'hb-title', text: CLIENT ? 'בחרו מועד לשיחה' : 'בחרו מועד לשיחת התאמה' }),
       row, times,
       h('p', { class: 'hb-note', text: 'השעות הפנויות ביומן שלי, לפי שעון ישראל.' }),
