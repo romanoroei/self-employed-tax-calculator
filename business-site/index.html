@@ -45,7 +45,7 @@
     <a href="#approach">הגישה שלי</a>
     <a href="#faq">שאלות נפוצות</a>
   </nav>
-  <a class="tile tile-gold bar-cta" href="#contact">לשיחת התאמה</a>
+  <a class="tile tile-gold bar-cta" href="#contact"><span class="bar-cta-full">לתיאום שיחת התאמה</span><span class="bar-cta-short">לשיחת התאמה</span></a>
 </header>
 
 <main>
@@ -329,18 +329,23 @@
 <!-- ===== How it works ===== -->
 <section class="how" id="how" aria-labelledby="how-title">
   <div class="wrap">
-    <h2 id="how-title" class="h-1" data-reveal>מבלגן לתוכנית אחת</h2>
-    <p class="lead" data-reveal>רוב האנשים מגיעים עם כמה קופות, כמה פוליסות ודוחות שנתיים שאף אחד לא קרא. התהליך אוסף הכול לתמונה אחת, ואז הופך אותה לסדר שנשאר.</p>
+    <h2 id="how-title" class="h-1" data-reveal>תכנון פיננסי שמתחיל בהיכרות איתך</h2>
+    <p class="lead" data-reveal>אני לא מתחיל מבחירת מוצר או בית השקעות. אני מתחיל מהבנת המטרות, הצרכים והמצב הפיננסי שלך.</p>
     <picture class="how-figure" data-reveal>
       <source media="(max-width: 700px)" srcset="assets/order-tall.svg" data-still="assets/order-tall-still.svg" width="300" height="480">
       <img src="assets/order-wide.svg" data-still="assets/order-wide-still.svg" width="1350" height="300" alt="ריבועים מפוזרים מימין נאספים לסרט צפוף באמצע ויוצאים משמאל בשורות מסודרות" loading="lazy">
     </picture>
-    <div class="how-steps">
-      <div data-reveal><h3>איסוף וניתוח</h3><p>כל המידע מהמסלקה הפנסיונית ומהגופים, וניתוח של התיק הקיים.</p></div>
-      <div data-reveal><h3>תוכנית ויישום</h3><p>תוכנית אחת לפי המטרות, הטווח ורמת הסיכון שלכם, עם המלצות ברורות.</p></div>
-      <div data-reveal><h3>ליווי ובקרה</h3><p>בקרה קבועה לאורך השנים, ועדכון כשהחיים משתנים.</p></div>
+    <ol class="steps4" aria-label="ארבעת שלבי העבודה">
+      <li data-reveal><span class="steps4-n">01</span><h3>היכרות ומיפוי</h3><p>הבנת הצרכים והמטרות, איסוף מידע וריכוז התמונה הפיננסית והפנסיונית.</p></li>
+      <li data-reveal><span class="steps4-n">02</span><h3>ניתוח ובחינת חלופות</h3><p>בחינת התוכניות הקיימות, מסלולי ההשקעה, העלויות והסיכונים וגיבוש דרך פעולה מותאמת.</p></li>
+      <li data-reveal><span class="steps4-n">03</span><h3>קבלת החלטות ויישום</h3><p>הצגת ההמלצות וההיגיון שמאחוריהן, וקידום הפעולות בהתאם לאישור הלקוח ולמסלול השירות שנבחר.</p></li>
+      <li data-reveal><span class="steps4-n">04</span><h3>ליווי ובקרה לאורך זמן</h3><p>במסגרת ליווי מתמשך, בחינת ההתאמה לצרכים המשתנים ומתן מענה מקצועי בנוגע לתוכניות שבטיפולי.</p></li>
+    </ol>
+    <div class="how-go" data-reveal>
+      <a class="button" href="#contact" data-cta="home-how-contact">לתיאום שיחת התאמה</a>
+      <p>בסוף השיחה ברור אם יש התאמה. ההחלטה להמשיך שלכם.</p>
     </div>
-    <p class="how-more" data-reveal><a class="link" href="/financial-planning">מה כולל תכנון פיננסי ←</a> &nbsp; <a class="link" href="/pension-check">מה בודקים בתיק הפנסיוני ←</a></p>
+    <p class="how-more" data-reveal><a class="link" href="/financial-planning#sample">איך נראית בדיקה, בדוגמה ←</a> &nbsp; <a class="link" href="/financial-planning">מה כולל תכנון פיננסי ←</a> &nbsp; <a class="link" href="/pension-check">מה בודקים בתיק הפנסיוני ←</a></p>
     <p class="how-cost" data-reveal>שיחת ההתאמה הראשונה לא עולה כסף. בהמשך, לפי הצורך, חלק משירותי הבדיקה והתכנון ניתנים בתשלום, ועל כך נסכם מראש. על עמלות ותגמולים אפשר לקרוא ב<a class="link" href="/disclosure">גילוי הנאות</a>.</p>
   </div>
 </section>
@@ -512,23 +517,20 @@
       </div>
     </div>
 
-    <div class="pillars board board-light">
-      <details class="tile tile-ink pillar pillar-wide fold" data-reveal>
-        <summary><h3>הנגשת ידע</h3><span class="fold-icon" aria-hidden="true"></span></summary>
-        <p>הסברים בגובה העיניים, מאמרים וכלים, כדי שתבינו מה יש לכם, למה, ומה האפשרויות.</p>
-      </details>
-      <details class="tile tile-gold pillar fold" data-reveal>
-        <summary><h3>ליווי אישי</h3><span class="fold-icon" aria-hidden="true"></span></summary>
-        <p>אותו איש מקצוע לאורך שנים, שמכיר את התמונה המלאה ומעדכן אותה כשהחיים משתנים. לא רק ביום החתימה.</p>
-      </details>
-      <details class="tile tile-paper2 pillar fold" data-reveal>
-        <summary><h3>שירות זמין</h3><span class="fold-icon" aria-hidden="true"></span></summary>
-        <p>שאלה על הדוח השנתי, על משיכה או על שינוי מסלול מקבלת תשובה ברורה, בטלפון או בוואטסאפ.</p>
-      </details>
-      <details class="tile tile-slate pillar pillar-wide fold" data-reveal>
-        <summary><h3>מקצועיות</h3><span class="fold-icon" aria-hidden="true"></span></summary>
-        <p>רישיון סוכן פנסיוני ויותר מחמש עשרה שנים בשוק ההון. כל המלצה נשענת על ניתוח של הנתונים שלכם.</p>
-      </details>
+    <div class="value" id="value" data-reveal>
+      <h3 class="value-title">מה מקבלים מעבר לפתיחת תוכנית?</h3>
+      <ol class="value-list">
+        <li><strong>כתובת מקצועית אחת שמכירה את התמונה שלך.</strong> לא צריך להסביר מחדש בכל שיחה איפה כל קופה ולמה נבחר כל מסלול.</li>
+        <li><strong>הסתכלות רחבה, לא מוצר בודד.</strong> פנסיה, השתלמות, גמל, ביטוחים וכסף פנוי נבחנים יחד, כדי שהחלטה אחת לא תסתור אחרת.</li>
+        <li><strong>חלופות אצל כמה גופים מוסדיים.</strong> השוואה בין חברות הביטוח ובתי ההשקעות שאני עובד איתם, ולא רק ההצעה של גוף אחד.</li>
+        <li><strong>החלטות לפי המטרות, הצרכים ורמת הסיכון.</strong> המסלול נבחר לפי מתי תצטרך את הכסף ואיזו תנודתיות מתאימה לך בדרך.</li>
+        <li><strong>בדיקת עלויות ודמי ניהול.</strong> כמה אתה משלם היום, על מה, והאם אפשר לקבל תנאים טובים יותר.</li>
+        <li><strong>ההיגיון מאחורי כל המלצה.</strong> מה מומלץ, למה, ומה החלופות. כך ההחלטה נשענת על הבנה שלך ולא רק על המילה שלי.</li>
+        <li><strong>טיפול מול הגופים המוסדיים.</strong> טפסים, ניודים ופניות לחברות במסגרת השירות.</li>
+        <li><strong>ליווי לאורך זמן, בהתאם למסלול ההתקשרות.</strong> כשמשהו משתנה, יש למי לפנות ויש מי שבוחן מחדש את ההתאמה.</li>
+      </ol>
+      <p class="value-note">אלה עיקרי הדברים בלבד. תכנון וליווי פיננסי אישי מקיפים גם תחומים נוספים, כמו התאמת הכיסויים הביטוחיים ובדיקת המוטבים בתוכניות, לפי הצרכים שלך ומסלול השירות.</p>
+      <p class="value-more"><a class="link" href="/financial-planning#compare">פנייה ישירה לגוף מוסדי או עבודה איתי: ההבדלים ←</a></p>
     </div>
   </div>
 </section>
