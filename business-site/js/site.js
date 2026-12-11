@@ -216,6 +216,8 @@ function pageTop(element) {
   return y;
 }
 function landingPoint(section) {
+  // a part inside a section (like "מה מקבלים", #value) lands on its own top
+  if (section.tagName !== 'SECTION') return section;
   // the photo starts with this tile, above "נעים להכיר" on phones and beside it on desktop: show all of it
   if (section.id === 'about') return section.querySelector('.about-text');
   // a section with a small label over its heading lands on the label (the approach, Roei 2026-11-13)
@@ -233,7 +235,8 @@ function sectionTop(section) {
     const room = window.innerHeight / pageZoom() - bar;
     const coupon = section.querySelector('.coupon');
     if (coupon.offsetHeight > room || window.innerWidth <= 700) return pageTop(coupon) - bar - 12;
-    return pageTop(coupon) - bar - Math.max(16, (room - coupon.offsetHeight) / 2);
+    // never above the section itself: on a tall screen the grey strip of the section before stayed in view (Roei, 11.12)
+    return Math.max(pageTop(section) - bar, pageTop(coupon) - bar - Math.max(16, (room - coupon.offsetHeight) / 2));
   }
   return pageTop(landingPoint(section)) - bar - 16;
 }
@@ -259,7 +262,7 @@ function goToSection(section, instant) {
 }
 const sectionOf = (hash) => {
   const target = hash.length > 1 && document.getElementById(hash.slice(1));
-  return target && target.tagName === 'SECTION' ? target : null;
+  return target && (target.tagName === 'SECTION' || target.hasAttribute('data-nav-part')) ? target : null;
 };
 document.addEventListener('click', (e) => {
   const link = e.target.closest('a[href="#top"]');

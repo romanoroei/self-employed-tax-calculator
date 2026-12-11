@@ -143,8 +143,40 @@ a.tile { transition: background-color 180ms ease; }
 }
 .bar-tools-kicker { font-size: 11.5px; font-weight: 700; color: var(--gold); }
 .bar-tools-name { font-size: 16px; font-weight: 800; color: var(--on-dark); }
-.bar-tools-toggle[aria-current="page"] { background: var(--slate); }
-@media (hover: hover) and (pointer: fine) { .bar-tools-toggle:hover { background: var(--slate); } }
+/* visitors missed it (Roei, 11.12): a book on computers, and a slow gold light that crosses it in a loop:
+   3 times, 5 seconds still, 3 times, 10 seconds still */
+.bar-tools-toggle { position: relative; overflow: hidden; }
+.bar-tools-toggle::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(100deg, transparent 30%, rgba(227, 214, 163, .55) 50%, transparent 70%);
+  transform: translateX(110%); animation: tools-shine 28.6s 1.6s infinite;
+}
+@keyframes tools-shine {
+  0.00% { transform: translateX(110%); animation-timing-function: ease-in-out; }
+  7.69% { transform: translateX(-110%); animation-timing-function: step-end; }
+  8.04% { transform: translateX(110%); animation-timing-function: ease-in-out; }
+  15.73% { transform: translateX(-110%); animation-timing-function: step-end; }
+  16.08% { transform: translateX(110%); animation-timing-function: ease-in-out; }
+  23.78% { transform: translateX(-110%); animation-timing-function: step-end; }
+  41.26% { transform: translateX(110%); animation-timing-function: ease-in-out; }
+  48.95% { transform: translateX(-110%); animation-timing-function: step-end; }
+  49.30% { transform: translateX(110%); animation-timing-function: ease-in-out; }
+  56.99% { transform: translateX(-110%); animation-timing-function: step-end; }
+  57.34% { transform: translateX(110%); animation-timing-function: ease-in-out; }
+  65.03% { transform: translateX(-110%); animation-timing-function: step-end; }
+  100% { transform: translateX(-110%); }
+}
+@media (prefers-reduced-motion: reduce) { .bar-tools-toggle::after { animation: none; display: none; } }
+.a11y-still .bar-tools-toggle::after { animation: none; display: none; }
+@media (min-width: 901px) {
+  .bar-tools-toggle {
+    padding-inline-end: 54px;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23C9B772' stroke-width='1.8' stroke-linejoin='round'%3E%3Cpath d='M12 6.5C10 5 7 4.5 3 5v13c4-.5 7 0 9 1.5 2-1.5 5-2 9-1.5V5c-4-.5-7 0-9 1.5z'/%3E%3Cpath d='M12 6.5v13'/%3E%3C/svg%3E");
+    background-repeat: no-repeat; background-size: 26px; background-position: left 18px center;
+  }
+}
+.bar-tools-toggle[aria-current="page"] { background-color: var(--slate); }
+@media (hover: hover) and (pointer: fine) { .bar-tools-toggle:hover { background-color: var(--slate); } }
 /* the tools tile takes room from the links: the last two go earlier than before */
 @media (max-width: 1280px) { .bar-nav a:nth-child(n+5) { display: none; } }
 /* just above the phone layout the bar is tight: keep the links on one line */
@@ -946,6 +978,16 @@ html:not(.js) .panel + .panel { margin-top: 32px; }
   .mag-table .v { grid-area: v; }
   .mag-table .t { grid-area: t; }
   .coupon-say, .coupon-form { padding: 24px 20px; }
+  /* "על מה נדבר?" opens on the first screen after the bar button (Roei, 11.12): a short top part, one line of hours */
+  .contact .coupon-say { padding: 18px 20px 22px; gap: 8px; }
+  .contact .coupon-say h2 { max-width: none; font-size: 22px; }
+  .contact .coupon-say p { font-size: 15px; line-height: 1.5; }
+  .contact .coupon-say .hours-days { display: none; }
+  .contact .coupon-say .hours { margin: 0; }
+  .contact .hb { padding: 20px 16px 22px; }
+  .contact .hb-topic.is-empty { display: none; }
+  .contact .hb-title { margin-bottom: 10px; }
+  .contact .hb-opt { min-height: 46px; padding: 8px 12px; font-size: 15px; }
   .foot-board { grid-template-columns: minmax(0, 1fr); }
   .foot-name, .foot-phone, .foot-links { padding: 24px; }
   .foot-meta { padding-inline: calc(var(--gap) + 24px); }
