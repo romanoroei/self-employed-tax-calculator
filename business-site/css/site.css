@@ -1818,7 +1818,8 @@ main:has(> .hero) { --section: clamp(52px, 5.5vw, 84px); }
 .value-list li { counter-increment: v; position: relative; padding: 18px 0 18px; padding-inline-start: 48px; border-top: 1px solid rgba(12, 33, 52, .14); font-size: 17px; line-height: 1.6; color: var(--ink-soft); }
 .value-list li::before { content: counter(v, decimal-leading-zero); position: absolute; inset-inline-start: 0; top: 19px; font-size: 14px; font-weight: 800; color: var(--gold-deep); letter-spacing: .04em; }
 .value-list strong { display: block; color: var(--ink); font-weight: 800; font-size: 18px; margin-bottom: 2px; }
-.value-more { margin-top: 24px; font-weight: 700; }
+.value-note { margin-top: 20px; padding-top: 16px; border-top: 1px solid rgba(12, 33, 52, .14); max-width: 72ch; font-size: 16px; line-height: 1.65; color: var(--ink-soft); }
+.value-more { margin-top: 16px; font-weight: 700; }
 @media (max-width: 860px) {
   .value { margin-top: 48px; }
   .value-list { grid-template-columns: minmax(0, 1fr); }
