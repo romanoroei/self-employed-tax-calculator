@@ -1278,19 +1278,8 @@ html:not(.js) .panel + .panel { margin-top: 32px; }
 /* the new order puts Wall Street right before the services, both on paper: one gap between them, not two */
 .street + .services { padding-top: 0; }
 
-.how-foot { display: flex; flex-wrap: wrap; align-items: baseline; gap: 12px 32px; margin-top: 26px; }
-.how-details[open] { flex-basis: 100%; }
-@media (max-width: 700px) { .how-foot { flex-direction: column; align-items: flex-start; } }
-.how-foot > .link { font-weight: 700; }
-.how-details summary { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; list-style: none; font-size: var(--t-5); color: var(--on-dark-soft); }
-.how-details summary::-webkit-details-marker { display: none; }
-.how-details summary::after { content: "+"; font-size: 18px; line-height: 1; color: var(--gold); }
-.how-details[open] summary::after { content: "−"; }
-@media (hover: hover) and (pointer: fine) { .how-details summary:hover { color: var(--on-dark); } }
-.how-details summary:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
-.how-details-body { display: grid; gap: 12px; margin-top: 12px; padding-top: 14px; border-top: 1px solid rgba(241, 241, 238, .16); }
-.how-cost { max-width: 70ch; font-size: var(--t-5); line-height: 1.6; color: var(--on-dark-soft); }
-.how-more { display: flex; flex-wrap: wrap; gap: 8px 28px; font-weight: 700; }
+.how-cost { max-width: 70ch; margin-top: 36px; padding-top: 20px; border-top: 1px solid rgba(241, 241, 238, .16); font-size: var(--t-5); line-height: 1.6; color: var(--on-dark-soft); }
+.how-more { margin-top: 28px; display: flex; flex-wrap: wrap; gap: 8px 28px; font-weight: 700; }
 
 /* /market-data: the home market tile on a page of its own (phones see it only there) */
 .market-page { padding-block: 8px 64px; }
