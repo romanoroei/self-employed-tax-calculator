@@ -740,6 +740,10 @@ html:not(.js) .panel + .panel { margin-top: 32px; }
 .hb { padding: 32px 36px; min-width: 0; }
 .hb-topic { display: flex; flex-wrap: wrap; gap: 0 6px; align-items: baseline; margin: 0 0 12px; padding: 6px 12px; border-inline-start: 4px solid var(--gold); background: rgba(201, 183, 114, .12); font-size: var(--t-5); color: var(--on-dark-soft); }
 .hb-topic b { color: var(--gold); font-size: 16px; }
+/* the label in white like the question, so it is seen (Roei, 11.12) */
+.hb-topic > span { color: var(--on-dark); font-weight: 700; }
+.hb-topic, .hb-topic b { line-height: 22px; }
+.hb-topic { align-items: center; height: 34px; position: relative; z-index: 2; background: #23333B; }
 .hb-topic.is-empty { visibility: hidden; }
 .hb-stage { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; }
 .hb-probe { position: absolute; inset: 0 0 auto; visibility: hidden; pointer-events: none; }
@@ -985,7 +989,10 @@ html:not(.js) .panel + .panel { margin-top: 32px; }
   .contact .coupon-say .hours-days { display: none; }
   .contact .coupon-say .hours { margin: 0; }
   .contact .hb { padding: 20px 16px 22px; }
-  .contact .hb-topic.is-empty { display: none; }
+  /* the line keeps its place on question 1 too, so the question does not move down on question 2 (Roei, 11.12);
+     one short line, a long topic is cut */
+  .contact .hb-topic { flex-wrap: nowrap; height: 30px; margin-bottom: 8px; padding: 4px 10px; white-space: nowrap; overflow: hidden; }
+  .contact .hb-topic b { font-size: 15px; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
   .contact .hb-title { margin-bottom: 10px; }
   .contact .hb-opt { min-height: 46px; padding: 8px 12px; font-size: 15px; }
   .foot-board { grid-template-columns: minmax(0, 1fr); }
