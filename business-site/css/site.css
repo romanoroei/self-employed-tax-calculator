@@ -143,15 +143,29 @@ a.tile { transition: background-color 180ms ease; }
 }
 .bar-tools-kicker { font-size: 11.5px; font-weight: 700; color: var(--gold); }
 .bar-tools-name { font-size: 16px; font-weight: 800; color: var(--on-dark); }
-/* visitors missed it (Roei, 11.12): a gold tint inside the frame, a book on computers, and a gold light that crosses it
-   three times after the page opens, then stays still */
-.bar-tools-toggle { position: relative; overflow: hidden; background-color: #1D2E37; }
+/* visitors missed it (Roei, 11.12): a book on computers, and a slow gold light that crosses it in a loop:
+   3 times, 5 seconds still, 3 times, 10 seconds still */
+.bar-tools-toggle { position: relative; overflow: hidden; }
 .bar-tools-toggle::after {
   content: ""; position: absolute; inset: 0; pointer-events: none;
   background: linear-gradient(100deg, transparent 30%, rgba(227, 214, 163, .55) 50%, transparent 70%);
-  transform: translateX(110%); animation: tools-shine 4.5s ease-in-out 1.6s 3;
+  transform: translateX(110%); animation: tools-shine 28.6s 1.6s infinite;
 }
-@keyframes tools-shine { 0% { transform: translateX(110%); } 30%, 100% { transform: translateX(-110%); } }
+@keyframes tools-shine {
+  0.00% { transform: translateX(110%); animation-timing-function: ease-in-out; }
+  7.69% { transform: translateX(-110%); animation-timing-function: step-end; }
+  8.04% { transform: translateX(110%); animation-timing-function: ease-in-out; }
+  15.73% { transform: translateX(-110%); animation-timing-function: step-end; }
+  16.08% { transform: translateX(110%); animation-timing-function: ease-in-out; }
+  23.78% { transform: translateX(-110%); animation-timing-function: step-end; }
+  41.26% { transform: translateX(110%); animation-timing-function: ease-in-out; }
+  48.95% { transform: translateX(-110%); animation-timing-function: step-end; }
+  49.30% { transform: translateX(110%); animation-timing-function: ease-in-out; }
+  56.99% { transform: translateX(-110%); animation-timing-function: step-end; }
+  57.34% { transform: translateX(110%); animation-timing-function: ease-in-out; }
+  65.03% { transform: translateX(-110%); animation-timing-function: step-end; }
+  100% { transform: translateX(-110%); }
+}
 @media (prefers-reduced-motion: reduce) { .bar-tools-toggle::after { animation: none; display: none; } }
 .a11y-still .bar-tools-toggle::after { animation: none; display: none; }
 @media (min-width: 901px) {
@@ -1264,8 +1278,19 @@ html:not(.js) .panel + .panel { margin-top: 32px; }
 /* the new order puts Wall Street right before the services, both on paper: one gap between them, not two */
 .street + .services { padding-top: 0; }
 
-.how-cost { max-width: 70ch; margin-top: 36px; padding-top: 20px; border-top: 1px solid rgba(241, 241, 238, .16); font-size: var(--t-5); line-height: 1.6; color: var(--on-dark-soft); }
-.how-more { margin-top: 28px; display: flex; flex-wrap: wrap; gap: 8px 28px; font-weight: 700; }
+.how-foot { display: flex; flex-wrap: wrap; align-items: baseline; gap: 12px 32px; margin-top: 26px; }
+.how-details[open] { flex-basis: 100%; }
+@media (max-width: 700px) { .how-foot { flex-direction: column; align-items: flex-start; } }
+.how-foot > .link { font-weight: 700; }
+.how-details summary { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; list-style: none; font-size: var(--t-5); color: var(--on-dark-soft); }
+.how-details summary::-webkit-details-marker { display: none; }
+.how-details summary::after { content: "+"; font-size: 18px; line-height: 1; color: var(--gold); }
+.how-details[open] summary::after { content: "−"; }
+@media (hover: hover) and (pointer: fine) { .how-details summary:hover { color: var(--on-dark); } }
+.how-details summary:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
+.how-details-body { display: grid; gap: 12px; margin-top: 12px; padding-top: 14px; border-top: 1px solid rgba(241, 241, 238, .16); }
+.how-cost { max-width: 70ch; font-size: var(--t-5); line-height: 1.6; color: var(--on-dark-soft); }
+.how-more { display: flex; flex-wrap: wrap; gap: 8px 28px; font-weight: 700; }
 
 /* /market-data: the home market tile on a page of its own (phones see it only there) */
 .market-page { padding-block: 8px 64px; }
