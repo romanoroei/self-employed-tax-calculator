@@ -338,7 +338,7 @@ export function renderHub(reviews) {
       { '@type': 'ListItem', position: 2, name: 'סקירות שוק ההון', item: url },
     ] },
   ];
-  return head({ back: ['/knowledge#market-reviews', 'חזרה למדריכים ולכלים'], title: 'סקירות שוק ההון: מה קרה בשווקים החודש | רועי רומנו מתכנן פיננסי', description, canonical: url, image: latest ? latest.cover.src : '/assets/tase-board.jpg', type: 'website', root, jsonLd }) + `
+  return head({ back: ['/knowledge', 'חזרה למדריכים ולכלים'], title: 'סקירות שוק ההון: מה קרה בשווקים החודש | רועי רומנו מתכנן פיננסי', description, canonical: url, image: latest ? latest.cover.src : '/assets/tase-board.jpg', type: 'website', root, jsonLd }) + `
 <main class="rv-hub">
   <header class="wrap art-head kn-head">
     <div class="art-col">
