@@ -1,9 +1,6 @@
 /* Monthly market reviews (/market-reviews and /market-reviews/<id>). Loaded after site.css and article.css,
    and built from their pieces: the reading column, kn-cards, the navy figure, the paper-2 boxes. */
 
-.rv-crumbs ol { display: flex; flex-wrap: wrap; gap: 4px 0; padding: 0; margin: 0 0 24px; list-style: none; font-size: var(--t-5); color: var(--ink-soft); }
-.rv-crumbs li + li::before { content: "‹"; margin-inline: 8px; color: var(--gold-deep); }
-.rv-crumbs [aria-current] { color: var(--ink); font-weight: 700; }
 .rv-kicker { font-size: var(--t-5); font-weight: 800; color: var(--gold-deep); margin-bottom: 10px; }
 .rv-title { font-size: var(--t-1); }
 .rv-head .art-standfirst { color: var(--ink); font-weight: 500; }

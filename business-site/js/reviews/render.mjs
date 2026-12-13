@@ -221,7 +221,6 @@ export function renderReviewPage(r, { prev = null, next = null, preview = false 
 <article class="rv">
   <header class="wrap art-head rv-head">
     <div class="art-col">
-      <nav class="rv-crumbs" aria-label="פירורי לחם"><ol><li><a class="link" href="/knowledge">ארביטראז' של ידע</a></li><li><a class="link" href="/knowledge#market-reviews">סקירות שוק ההון</a></li><li aria-current="page">${esc(month)}</li></ol></nav>
       <p class="rv-kicker">סקירה חודשית</p>
       <h1 class="art-title rv-title">${esc(h1)}</h1>
       <p class="art-standfirst">${esc(r.title)}</p>
@@ -342,7 +341,6 @@ export function renderHub(reviews) {
 <main class="rv-hub">
   <header class="wrap art-head kn-head">
     <div class="art-col">
-      <nav class="rv-crumbs" aria-label="פירורי לחם"><ol><li><a class="link" href="/knowledge">ארביטראז' של ידע</a></li><li aria-current="page">סקירות שוק ההון</li></ol></nav>
       <h1 class="art-title">סקירות שוק ההון</h1>
       <p class="art-standfirst">מדי חודש אני מרכז עבורכם את ההתפתחויות המרכזיות בשוקי ההון בישראל ובעולם, ומסביר מה חשוב לדעת על החסכונות וההשקעות שלנו.</p>
     </div>
