@@ -797,7 +797,7 @@ html:not(.js) .panel + .panel { margin-top: 32px; }
 .hb-form-home .hb-chosen .hb-link { color: var(--navy-deep); }
 .hb-form-home .hb-chosen .hb-link:focus-visible { outline-color: var(--navy-deep); }
 .hb-form-home .coupon-consent { margin-block: 0; }
-.hb-form-home .hb-quiet { color: var(--on-dark); font-weight: 700; }
+.hb-form-home .coupon-consent b { color: var(--on-dark); font-weight: 700; }
 .hb-form-home .button { min-height: 56px; font-size: 20px; font-weight: 800; }
 @media (max-width: 640px) {
   .hb-form-home .hb-field input { min-height: 44px; }

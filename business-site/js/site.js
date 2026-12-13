@@ -705,11 +705,9 @@ document.addEventListener('click', (e) => {
       field('name', 'שם מלא', 'text', 'name'),
       h('div', { class: 'hb-pair' }, field('phone', 'טלפון לשיחה', 'tel', 'tel'), field('email', 'אימייל לאישור ולתזכורות', 'email', 'email')),
       field('note', 'משהו שחשוב שאדע לפני השיחה? (לא חובה)', 'text', 'off', true),
-      // the same commitment as on /meet (Roei, 13.12)
-      h('label', { class: 'coupon-consent hb-quiet' }, h('input', { type: 'checkbox', name: 'quiet' }),
-        h('span', { text: 'אני מפנה חצי שעה שקטה לשיחה: לא מהאוטו, לא בין סידורים.' })),
+      // the commitment of /meet and the consent in one box: fewer boxes to tick (Roei, 13.12)
       h('label', { class: 'coupon-consent' }, h('input', { type: 'checkbox', name: 'consent' }),
-        h('span', {}, 'אני מאשר/ת שרועי רומנו יתקשר אליי בשעה שבחרתי, וקראתי את ', h('a', { class: 'link', href: '/privacy', target: '_blank', text: 'מדיניות הפרטיות' }), ' ואת ', h('a', { class: 'link', href: '/disclosure', target: '_blank', text: 'הגילוי הנאות' }), '.')),
+        h('span', {}, h('b', { text: 'אני מפנה חצי שעה שקטה לשיחה' }), ' ומאשר/ת שרועי רומנו יתקשר אליי בשעה שבחרתי. קראתי את ', h('a', { class: 'link', href: '/privacy', target: '_blank', text: 'מדיניות הפרטיות' }), ' ואת ', h('a', { class: 'link', href: '/disclosure', target: '_blank', text: 'הגילוי הנאות' }), '.')),
       h('label', { class: 'coupon-consent' }, h('input', { type: 'checkbox', name: 'marketing' }),
         h('span', { text: 'אשמח לקבל מדי פעם מאמרים ועדכונים במייל או בוואטסאפ (אפשר להסיר בכל עת).' })),
       h('div', { class: 'visually-hidden', 'aria-hidden': 'true' }, h('label', {}, 'אתר ', h('input', { name: 'website', tabindex: '-1', autocomplete: 'off' }))),
@@ -724,8 +722,7 @@ document.addEventListener('click', (e) => {
       const bad = (name.match(/\p{L}/gu) || []).length < 2 ? ['name', 'כתבו שם מלא, כדי שאדע למי אני מתקשר.']
         : !/^\+?[0-9\s\-()]{9,20}$/.test(phone) || digits.length < 9 || digits.length > 15 ? ['phone', 'מספר הטלפון לא תקין.']
           : !/^[^\s@<>"']+@[^\s@<>"']+\.[a-z]{2,}$/i.test(email) ? ['email', 'לכתובת הזו יישלחו האישור והתזכורות. בדקו שהיא נכונה.']
-            : !el.quiet.checked ? ['quiet', 'סמנו שתפנו חצי שעה שקטה לשיחה. כך היא שווה את הזמן של שנינו.']
-            : !el.consent.checked ? ['consent', 'סמנו את האישור כדי לקבוע את השיחה.'] : null;
+            : !el.consent.checked ? ['consent', 'סמנו שתפנו חצי שעה לשיחה ושאפשר להתקשר אליכם.'] : null;
       ['name', 'phone', 'email'].forEach((k) => { if (bad && bad[0] === k) el[k].setAttribute('aria-invalid', 'true'); else el[k].removeAttribute('aria-invalid'); });
       err.hidden = !bad;
       if (bad) { err.textContent = bad[1]; el[bad[0]].focus(); return; }
