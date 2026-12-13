@@ -325,7 +325,7 @@ document.addEventListener('click', (e) => {
   if (!a) return;
   const href = a.getAttribute('href');
   if (href !== '#contact' && href !== '/#contact') return;
-  const place = (a.dataset.cta || `${pageSlug()}-${a.classList.contains('bar-cta') ? 'bar' : a.classList.contains('site-menu-cta') ? 'menu' : 'link'}`).replace(/[^a-z0-9-]/g, '').slice(0, 50);
+  const place = (a.dataset.cta || `${pageSlug()}-${a.classList.contains('bar-cta') ? 'bar' : a.classList.contains('site-menu-cta') ? 'menu' : a.classList.contains('foot-book') ? 'footer' : 'link'}`).replace(/[^a-z0-9-]/g, '').slice(0, 50);
   try { sessionStorage.setItem('contact-from', place); } catch { /* storage blocked */ }
   if (!a.dataset.cta && !a.dataset.count) countClick(`contact-link:${place}`);
 });
