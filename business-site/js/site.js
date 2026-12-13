@@ -696,13 +696,18 @@ document.addEventListener('click', (e) => {
     const err = h('p', { class: 'hb-err', role: 'alert', hidden: true });
     const field = (name, label, type, auto, opt) => h('label', { class: 'hb-field' }, h('span', { class: 'visually-hidden', text: label }),
       h('input', { name, type, placeholder: label, autocomplete: auto, required: !opt, maxlength: name === 'note' ? '400' : type === 'tel' ? '20' : '100', dir: type === 'tel' || type === 'email' ? 'ltr' : null, inputmode: type === 'tel' ? 'tel' : null }));
-    const submit = h('button', { type: 'submit', class: 'button' }, 'לקביעת השיחה');
-    const f = h('form', { class: 'hb-form', novalidate: true },
+    // the button says what it does, with the time chosen; the time itself stands out on a light card (Roei, 13.12)
+    const cta = `כן, נדבר ב${fmt(st.slot, { weekday: 'long' })} ב-${timeOf(st.slot)}`;
+    const submit = h('button', { type: 'submit', class: 'button' }, cta);
+    const f = h('form', { class: 'hb-form hb-form-home', novalidate: true },
       h('p', { class: 'hb-chosen' }, h('span', { text: 'השיחה שלנו: ' }), h('b', { text: whenText(st.slot) }),
         h('button', { type: 'button', class: 'hb-link', onclick: () => { st.slot = null; st.slots = null; paint(); focusIn('.hb-title'); } }, 'להחליף שעה')),
       field('name', 'שם מלא', 'text', 'name'),
       h('div', { class: 'hb-pair' }, field('phone', 'טלפון לשיחה', 'tel', 'tel'), field('email', 'אימייל לאישור ולתזכורות', 'email', 'email')),
       field('note', 'משהו שחשוב שאדע לפני השיחה? (לא חובה)', 'text', 'off', true),
+      // the same commitment as on /meet (Roei, 13.12)
+      h('label', { class: 'coupon-consent hb-quiet' }, h('input', { type: 'checkbox', name: 'quiet' }),
+        h('span', { text: 'אני מפנה חצי שעה שקטה לשיחה: לא מהאוטו, לא בין סידורים.' })),
       h('label', { class: 'coupon-consent' }, h('input', { type: 'checkbox', name: 'consent' }),
         h('span', {}, 'אני מאשר/ת שרועי רומנו יתקשר אליי בשעה שבחרתי, וקראתי את ', h('a', { class: 'link', href: '/privacy', target: '_blank', text: 'מדיניות הפרטיות' }), ' ואת ', h('a', { class: 'link', href: '/disclosure', target: '_blank', text: 'הגילוי הנאות' }), '.')),
       h('label', { class: 'coupon-consent' }, h('input', { type: 'checkbox', name: 'marketing' }),
@@ -719,6 +724,7 @@ document.addEventListener('click', (e) => {
       const bad = (name.match(/\p{L}/gu) || []).length < 2 ? ['name', 'כתבו שם מלא, כדי שאדע למי אני מתקשר.']
         : !/^\+?[0-9\s\-()]{9,20}$/.test(phone) || digits.length < 9 || digits.length > 15 ? ['phone', 'מספר הטלפון לא תקין.']
           : !/^[^\s@<>"']+@[^\s@<>"']+\.[a-z]{2,}$/i.test(email) ? ['email', 'לכתובת הזו יישלחו האישור והתזכורות. בדקו שהיא נכונה.']
+            : !el.quiet.checked ? ['quiet', 'סמנו שתפנו חצי שעה שקטה לשיחה. כך היא שווה את הזמן של שנינו.']
             : !el.consent.checked ? ['consent', 'סמנו את האישור כדי לקבוע את השיחה.'] : null;
       ['name', 'phone', 'email'].forEach((k) => { if (bad && bad[0] === k) el[k].setAttribute('aria-invalid', 'true'); else el[k].removeAttribute('aria-invalid'); });
       err.hidden = !bad;
@@ -727,11 +733,11 @@ document.addEventListener('click', (e) => {
       submit.textContent = 'קובע ביומן…';
       const src = {};
       ['utm_source', 'utm_medium', 'utm_campaign'].forEach((k) => { const v = (params.get(k) || '').replace(/[^A-Za-z0-9_.\-]/g, '').slice(0, 60); if (v) src[k] = v; });
-      const payload = { form: 'home', slot: st.slot, contact: { name, phone, email }, answers: Object.fromEntries(flow().map((q) => [q.key, st.answers[q.key]]).filter(([, v]) => v)), note: el.note.value.trim(), consent: true, marketing: el.marketing.checked, website: el.website.value, ...REF, ...fromTag, ...src };
+      const payload = { form: 'home', slot: st.slot, contact: { name, phone, email }, answers: Object.fromEntries(flow().map((q) => [q.key, st.answers[q.key]]).filter(([, v]) => v)), note: el.note.value.trim(), quiet: true, consent: true, marketing: el.marketing.checked, website: el.website.value, ...REF, ...fromTag, ...src };
       const send = REAL
         ? fetch('/api/booking', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) }).then((r) => r.json().catch(() => ({ ok: false })))
         : new Promise((ok) => setTimeout(() => ok({ ok: true, start: st.slot, preview: true }), 600));
-      const again = (msg) => { submit.disabled = false; submit.textContent = 'לקביעת השיחה'; err.hidden = false; err.textContent = msg; };
+      const again = (msg) => { submit.disabled = false; submit.textContent = cta; err.hidden = false; err.textContent = msg; };
       send.then((j) => {
         if (j && j.ok) {
           st.booked = { start: j.start || st.slot, phone, email, preview: !!j.preview };
