@@ -394,7 +394,9 @@
       const field = (name, label, type, auto, hint) => h('label', { class: 'cp-field' }, h('span', { text: label }),
         h('input', { name, type, autocomplete: auto, required: true, maxlength: type === 'tel' ? '20' : '100', dir: type === 'text' ? null : 'ltr', inputmode: type === 'tel' ? 'tel' : null }),
         hint ? h('small', { class: 'cp-field-hint', text: hint }) : null);
-      const submit = h('button', { type: 'submit', class: 'button' }, 'לקביעת השיחה');
+      // as in the home booking (Roei, 14.12): the button carries the time, one box for the half hour and the consent
+      const cta = `כן, נדבר ב${fmt(slot, { weekday: 'long' })} ב-${timeOf(slot)}`;
+      const submit = h('button', { type: 'submit', class: 'button' }, cta);
       const f = h('form', { class: 'cp-book-form', novalidate: true },
         h('p', { class: 'cp-chosen' }, h('span', { text: 'השיחה שלנו: ' }), h('b', { text: whenText(slot) }),
           h('button', { type: 'button', class: 'cp-link-btn', onclick: () => { slot = null; slots = null; paint(); }, text: 'להחליף שעה' })),
@@ -404,7 +406,7 @@
           field('email', 'אימייל לאישור ולתזכורות', 'email', 'email')),
         h('details', { class: 'cp-sent' }, h('summary', { text: 'מה יישלח אליי יחד עם הפרטים?' }), h('p', { text: 'סיכום של התשובות שלכם במצפן, כדי שאגיע לשיחה מוכן. הוא מסומן כדיווח עצמי.' }), h('pre', { text: E.summary(state, {}) })),
         h('label', { class: 'coupon-consent' }, h('input', { type: 'checkbox', name: 'consent' }),
-          h('span', {}, 'אני מאשר/ת שרועי רומנו יתקשר אליי בשעה שבחרתי, ושיחד עם הפרטים יישלח אליו סיכום התשובות שלי במצפן. קראתי את ', h('a', { class: 'link', href: '/privacy', target: '_blank', text: 'מדיניות הפרטיות' }), ' ואת ', h('a', { class: 'link', href: '/disclosure', target: '_blank', text: 'הגילוי הנאות' }), '.')),
+          h('span', {}, h('b', { text: 'אני מפנה חצי שעה שקטה לשיחה' }), ' ומאשר/ת שרועי רומנו יתקשר אליי בשעה שבחרתי, ושיחד עם הפרטים יישלח אליו סיכום התשובות שלי במצפן. קראתי את ', h('a', { class: 'link', href: '/privacy', target: '_blank', text: 'מדיניות הפרטיות' }), ' ואת ', h('a', { class: 'link', href: '/disclosure', target: '_blank', text: 'הגילוי הנאות' }), '.')),
         h('label', { class: 'cp-hp', 'aria-hidden': 'true' }, 'אתר', h('input', { name: 'website', tabindex: '-1', autocomplete: 'off' })),
         err, submit);
       box.append(f);
@@ -417,7 +419,7 @@
         const bad = (name.match(/\p{L}/gu) || []).length < 2 ? ['name', 'כתבו שם מלא, כדי שאדע למי אני מתקשר.']
           : !/^\+?[0-9\s\-()]{9,20}$/.test(phone) || digits.length < 9 || digits.length > 15 ? ['phone', 'מספר הטלפון לא תקין.']
             : !/^[^\s@<>"']+@[^\s@<>"']+\.[a-z]{2,}$/i.test(email) ? ['email', 'לכתובת הזו יישלחו האישור והתזכורות. בדקו שהיא נכונה.']
-              : !el.consent.checked ? ['consent', 'סמנו את האישור כדי לקבוע את השיחה.'] : null;
+              : !el.consent.checked ? ['consent', 'סמנו שתפנו חצי שעה לשיחה ושאפשר להתקשר אליכם.'] : null;
         ['name', 'phone', 'email'].forEach((k) => { if (bad && bad[0] === k) el[k].setAttribute('aria-invalid', 'true'); else el[k].removeAttribute('aria-invalid'); });
         err.hidden = !bad;
         if (bad) { err.textContent = bad[1]; el[bad[0]].focus(); return; }
@@ -442,14 +444,14 @@
           const code = (j && j.error) || 'other';
           count(`compass:fail-${['taken', 'calendar', 'contact', 'rate'].includes(code) ? code : 'other'}`);
           submit.disabled = false;
-          submit.textContent = 'לקביעת השיחה';
+          submit.textContent = cta;
           err.hidden = false;
           if (code === 'taken') { err.textContent = 'השעה הזו נתפסה הרגע. בחרו שעה אחרת.'; slot = null; slots = null; setTimeout(paint, 1600); }
           else err.textContent = `הקביעה לא עברה. נסו שוב, או התקשרו: ${PHONE}.`;
         }).catch(() => {
           count('compass:fail-other');
           submit.disabled = false;
-          submit.textContent = 'לקביעת השיחה';
+          submit.textContent = cta;
           err.hidden = false;
           err.textContent = 'אין חיבור כרגע. נסו שוב בעוד רגע.';
         });

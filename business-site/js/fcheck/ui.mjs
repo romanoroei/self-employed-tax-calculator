@@ -430,9 +430,11 @@ function start() {
       const err = h('p', { class: 'hb-err', role: 'alert', hidden: true });
       const field = (name, label, type, auto, opt) => h('label', { class: 'hb-field' }, h('span', { class: 'visually-hidden', text: label }),
         h('input', { name, type, placeholder: label, autocomplete: auto, required: !opt, maxlength: name === 'note' ? '400' : type === 'tel' ? '20' : '100', dir: type === 'tel' || type === 'email' ? 'ltr' : null, inputmode: type === 'tel' ? 'tel' : null }));
-      const submit = h('button', { type: 'submit', class: 'button' }, 'לקביעת השיחה');
+      // as in the home booking (Roei, 14.12): the button carries the time, one box for the half hour and the consent
+      const cta = `כן, נדבר ב${fmt(st.slot, { weekday: 'long' })} ב-${timeOf(st.slot)}`;
+      const submit = h('button', { type: 'submit', class: 'button' }, cta);
       const preview = h('ul', {}, E.answersList(state).map((a) => h('li', { text: `${a.question} ${a.answer}` })));
-      const f = h('form', { class: 'hb-form', novalidate: true },
+      const f = h('form', { class: 'hb-form hb-form-home', novalidate: true },
         h('p', { class: 'hb-chosen' }, h('span', { text: 'השיחה שלנו: ' }), h('b', { text: whenText(st.slot) }),
           h('button', { type: 'button', class: 'hb-link', onclick: () => { st.slot = null; st.slots = null; paint(); focusIn('.hb-title'); } }, 'להחליף שעה')),
         field('name', 'שם מלא', 'text', 'name'),
@@ -441,7 +443,7 @@ function start() {
         h('details', { class: 'cp-sent' }, h('summary', { text: 'מה יגיע אליי יחד עם הפרטים?' }),
           h('p', { text: 'התשובות שלכם בשאלון, כדי שאגיע לשיחה מוכן:' }), preview),
         h('label', { class: 'coupon-consent' }, h('input', { type: 'checkbox', name: 'consent' }),
-          h('span', {}, 'אני מאשר/ת שרועי רומנו יתקשר אליי בשעה שבחרתי, ושהתשובות שלי בשאלון יישלחו אליו. קראתי את ', h('a', { class: 'link', href: '/privacy', target: '_blank', rel: 'noopener', text: 'מדיניות הפרטיות' }), ' ואת ', h('a', { class: 'link', href: '/disclosure', target: '_blank', rel: 'noopener', text: 'הגילוי הנאות' }), '.')),
+          h('span', {}, h('b', { text: 'אני מפנה חצי שעה שקטה לשיחה' }), ' ומאשר/ת שרועי רומנו יתקשר אליי בשעה שבחרתי, ושהתשובות שלי בשאלון יישלחו אליו. קראתי את ', h('a', { class: 'link', href: '/privacy', target: '_blank', rel: 'noopener', text: 'מדיניות הפרטיות' }), ' ואת ', h('a', { class: 'link', href: '/disclosure', target: '_blank', rel: 'noopener', text: 'הגילוי הנאות' }), '.')),
         h('label', { class: 'coupon-consent' }, h('input', { type: 'checkbox', name: 'marketing' }), h('span', { text: CONSENT.marketing })),
         h('div', { class: 'fc-hp', 'aria-hidden': 'true' }, h('label', {}, 'אתר', h('input', { name: 'website', tabindex: '-1', autocomplete: 'off' }))),
         err, submit);
@@ -455,7 +457,7 @@ function start() {
         const bad = (name.match(/\p{L}/gu) || []).length < 2 ? ['name', 'כתבו שם מלא, כדי שאדע למי אני מתקשר.']
           : !/^\+?[0-9\s\-()]{9,20}$/.test(phone) || digits.length < 9 || digits.length > 15 ? ['phone', 'מספר הטלפון לא תקין.']
             : !/^[^\s@<>"']+@[^\s@<>"']+\.[a-z]{2,}$/i.test(email) ? ['email', 'לכתובת הזו יישלחו האישור והתזכורות. בדקו שהיא נכונה.']
-              : !el.consent.checked ? ['consent', 'סמנו את האישור כדי לקבוע את השיחה.'] : null;
+              : !el.consent.checked ? ['consent', 'סמנו שתפנו חצי שעה לשיחה ושאפשר להתקשר אליכם.'] : null;
         ['name', 'phone', 'email'].forEach((k) => { if (bad && bad[0] === k) el[k].setAttribute('aria-invalid', 'true'); else el[k].removeAttribute('aria-invalid'); });
         err.hidden = !bad;
         if (bad) { err.textContent = bad[1]; el[bad[0]].focus(); return; }
@@ -467,7 +469,7 @@ function start() {
         const send = REAL
           ? fetch('/api/booking', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) }).then((r) => r.json().catch(() => ({ ok: false })))
           : new Promise((ok) => setTimeout(() => ok({ ok: true, start: st.slot, preview: true }), 600));
-        const again = (msg) => { submit.disabled = false; submit.textContent = 'לקביעת השיחה'; err.hidden = false; err.textContent = msg; };
+        const again = (msg) => { submit.disabled = false; submit.textContent = cta; err.hidden = false; err.textContent = msg; };
         send.then((j) => {
           if (j && j.ok) {
             st.booked = { start: j.start || st.slot, phone, email, preview: !!j.preview };

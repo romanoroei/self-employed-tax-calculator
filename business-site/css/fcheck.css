@@ -153,6 +153,10 @@
 .fc .fc-steps h3 { font-size: 16px; }
 .fc .fc-steps li { padding-block: 8px; font-size: 14.5px; grid-template-columns: 28px minmax(0, 1fr); }
 .fc .fc-steps li::before { width: 24px; height: 24px; font-size: 13px; }
+/* the details of the booking, as on the home page (Roei, 14.12; the rest is .hb-form-home in site.css) */
+.fc-form-tile .hb-form-home .coupon-consent { margin-block: 0; font-size: 14px; }
+.fc-form-tile .coupon-form .hb-form-home .button { width: 100%; min-height: 56px; margin-top: 0; font-size: 20px; }
+@media (max-width: 640px) { .fc-form-tile .coupon-form .hb-form-home input:not([type="checkbox"]) { height: 44px; } }
 @media (min-width: 760px) {
   .fc-form-tile .coupon-form { padding: 24px 28px 26px; max-width: none; }
   .fc-form-row { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
