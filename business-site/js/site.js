@@ -246,10 +246,26 @@ function goToPageTop() {
   window.scrollTo({ top: 0, behavior: still ? 'instant' : 'smooth' });
   if (location.hash) history.pushState(null, '', location.pathname + location.search);
 }
+// The booking card answers the click with a gold pulse (Roei, 14.12): at the foot of the home page the card is already
+// in view and the page cannot move, so without it a "קביעת שיחה" or "לתיאום שיחת התאמה" click looked broken.
+function callOutBooking(section) {
+  const coupon = section.id === 'contact' && section.querySelector('.coupon');
+  if (!coupon) return;
+  coupon.classList.remove('is-called');
+  void coupon.offsetWidth;
+  coupon.classList.add('is-called');
+  setTimeout(() => coupon.classList.remove('is-called'), 1900);
+}
 function goToSection(section, instant) {
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.classList.contains('a11y-still');
   const top = sectionTop(section) * pageZoom();
-  if (Math.abs(window.scrollY - top) < 2) return;
+  // how far the page can actually go: near the foot it stops short of the target
+  const reach = Math.min(top, document.documentElement.scrollHeight - window.innerHeight);
+  if (Math.abs(window.scrollY - reach) < 24) { if (!instant) callOutBooking(section); if (Math.abs(window.scrollY - top) < 2) return; }
+  else if (!instant) {
+    if (still || !('onscrollend' in window)) setTimeout(() => callOutBooking(section), still ? 0 : 700);
+    else window.addEventListener('scrollend', () => callOutBooking(section), { once: true });
+  }
   window.scrollTo({ top, behavior: instant || still ? 'instant' : 'smooth' });
   if (instant || still) return;
   // images loading on the way can move the page; a visitor who scrolled away on their own stays where they are
