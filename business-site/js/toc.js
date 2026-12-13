@@ -49,6 +49,7 @@
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape') setOpen(false); });
 
   const fill = meter.querySelector('span');
+  const isReview = article.classList.contains('rv');
   let active = -1;
   const update = () => {
     const line = innerHeight * (wide.matches ? 0.3 : 0.4);
@@ -64,9 +65,9 @@
     const box = article.getBoundingClientRect();
     const done = Math.min(1, Math.max(0, (line - box.top) / (box.height - line)));
     fill.style.width = (done * 100).toFixed(1) + '%';
-    // desktop: show while the guide's sections are on screen
+    // desktop: show while the guide's sections are on screen; in a market review, from the top of the page (Roei, 2026-12-13)
     const first = heads[0].getBoundingClientRect().top;
-    nav.classList.toggle('is-shown', first < innerHeight * 0.75 && box.bottom > innerHeight * 0.5);
+    nav.classList.toggle('is-shown', (isReview || first < innerHeight * 0.75) && box.bottom > innerHeight * 0.5);
   };
   let queued = false;
   const onScroll = () => { if (!queued) { queued = true; requestAnimationFrame(() => { queued = false; update(); }); } };
