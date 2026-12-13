@@ -215,7 +215,12 @@
   // after a few seconds or on the first scroll, whichever comes first (Roei, 5.12.2026)
   if (!choice) {
     let timer = 0;
+    // /meet on phones: while the opening button (data-notice-clear) sits where the notice would land, the notice
+    // waits for the scroll that moves the button clear of it (Roei, 13.12.2026). Analytics stay off until a choice either way.
+    const keepClear = document.querySelector('[data-notice-clear]');
+    const wouldCover = () => !!keepClear && matchMedia('(max-width: 700px)').matches && keepClear.getBoundingClientRect().bottom > window.innerHeight - 130;
     const arrive = () => {
+      if (wouldCover()) return;
       clearTimeout(timer);
       window.removeEventListener('scroll', onScroll);
       showBanner();

@@ -280,3 +280,13 @@ html { scroll-padding-top: calc(var(--m-top) + 20px); }
   .mt-check.is-quiet { padding: 9px 12px; font-size: 15px; }
   .mt-submit { min-height: 50px; padding-block: 12px; }
 }
+
+/* phones: the cookie notice is a low strip on the bottom edge, so it never covers the opening button (Roei, 13.12).
+   Same words and the same two equal choices; the corner buttons wait above it. css/consent.css loads later, hence the selectors. */
+@media (max-width: 700px) {
+  .mt ~ .cookie { inset-inline: 0; bottom: 0; max-width: none; border-width: 3px 0 0; border-radius: 0; padding: 10px 16px calc(10px + env(safe-area-inset-bottom)); gap: 8px; font-size: 14px; line-height: 1.4; }
+  .mt ~ .cookie .cookie-title { margin: 0; font-size: 16px; }
+  .mt ~ .cookie .cookie-actions button { min-height: 44px; padding-block: 6px; font-size: 15px; }
+  .has-cookie-notice > .a11y { bottom: calc(var(--cookie-notice-height, 120px) + 12px); }
+  .has-cookie-notice > .to-top { bottom: calc(var(--cookie-notice-height, 120px) + 72px); }
+}
