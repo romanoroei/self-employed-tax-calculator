@@ -178,8 +178,8 @@
   var moreDays = false;
   var DAYS_FIRST = 5, DAYS_MORE = 3; // five days at first, three more on request (Roei, 5.12)
 
-  function go(el) {
-    var y = el.getBoundingClientRect().top + scrollY - barH() - 16;
+  function go(el, gap) {
+    var y = el.getBoundingClientRect().top + scrollY - barH() - (gap || 16);
     if (Math.abs(scrollY - y) > 40) scrollTo({ top: Math.max(0, y), behavior: still() ? 'instant' : 'smooth' });
   }
   function focusTitle(sel) {
@@ -506,8 +506,11 @@
     if (!t || !root.contains(t)) return;
     e.preventDefault();
     // "קובעים שיחה" lands on the questionnaire itself, not on the section title above it (Roei, 5.12)
-    go(t === book ? flow : t);
+    // the opening button lands on the title of the questions, inside the section's own padding, so nothing of the reviews above shows (Roei, 13.12)
+    if (a.hasAttribute('data-learn')) go(t.querySelector('h2'), 40);
+    else go(t === book ? flow : t);
     if (a.hasAttribute('data-go')) step('go');
+    if (a.hasAttribute('data-learn')) step('learn'); // the opening button, to the questions about financial planning (Roei, 13.12)
   });
 
   renderFlow();

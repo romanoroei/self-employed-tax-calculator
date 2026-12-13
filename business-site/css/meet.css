@@ -149,6 +149,20 @@ html { scroll-padding-top: calc(var(--m-top) + 20px); }
 @media (min-width: 760px) { .mt-part .mt-wrap > .mt-needs { max-width: 52rem; grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .mt-needs li { display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: 10px; padding-block: 14px; border-bottom: 1px solid var(--m-line); font-size: 18px; font-weight: 500; line-height: 1.45; color: var(--m-ink); }
 .mt-need-cta { margin-top: 36px; }
+/* the questions about financial planning: one column of folds, the first one open */
+.mt-faq { margin-top: 26px; border-top: 1px solid var(--m-line); }
+.mt-faq .fold { border-bottom: 1px solid var(--m-line); }
+.mt-faq summary { min-height: 60px; padding-block: 16px; color: var(--m-white); }
+.mt-faq h3 { font-size: 19px; font-weight: 700; line-height: 1.4; }
+.mt-faq .fold-icon { color: var(--m-gold); opacity: 1; }
+.mt-faq-a { display: grid; gap: 12px; padding-bottom: 22px; color: var(--m-slate); }
+.mt-faq-a ul, .mt-faq-a ol { display: grid; gap: 8px; margin: 0; padding-inline-start: 1.2em; }
+.mt-faq-a ul { list-style: disc; }
+.mt-faq-a ol { list-style: decimal; }
+.mt-faq-a li::marker { color: var(--m-gold); }
+.mt-faq-a b { font-weight: 700; color: var(--m-ink); }
+.mt-part .mt-wrap > .mt-btn { justify-self: start; }
+@media (max-width: 759px) { .mt-part .mt-wrap > .mt-btn { justify-self: stretch; } }
 @media (max-width: 759px) { .mt-need-cta { width: 100%; } }
 .mt-needs li::before { content: ''; width: 14px; height: 2px; margin-top: .75em; background: var(--m-gold); }
 
