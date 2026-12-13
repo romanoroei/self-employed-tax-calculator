@@ -387,6 +387,8 @@
       var input = type === 'textarea' ? h('textarea', { name: name, maxlength: '400', placeholder: ph || null }) : h('input', { name: name, type: type, autocomplete: auto, required: true, dir: type === 'text' ? null : 'ltr', maxlength: '100', inputmode: type === 'tel' ? 'tel' : type === 'email' ? 'email' : null });
       return h('label', { class: 'mt-field' + (wide ? ' is-wide' : '') }, h('span', { text: label }), input, h('em', { hidden: true }));
     }
+    // the button carries the time chosen, as in the other booking forms (Roei, 14.12)
+    var cta = 'כן, נדבר ב' + fmt(state.slot, { weekday: 'long' }) + ' ב-' + timeOf(state.slot);
     var form = h('form', { class: 'mt-form', novalidate: true },
       h('div', { class: 'mt-chosen' }, h('span', { text: 'השיחה שלנו:' }), h('b', { text: whenText(state.slot) }),
         h('button', { type: 'button', text: 'להחליף שעה', onclick: function () { state.slot = null; save(); slots = null; renderFlow(); } })),
@@ -395,13 +397,12 @@
         field('phone', 'טלפון לשיחה', 'tel', 'tel'),
         field('email', 'אימייל לאישור ולתזכורות', 'email', 'email', true),
         field('note', 'משהו שכדאי שאדע לפני השיחה? (לא חובה)', 'textarea', null, true)),
-      h('label', { class: 'mt-check is-quiet' }, h('input', { type: 'checkbox', name: 'quiet' }),
-        h('span', { text: 'אני משריינת חצי שעה שקטה לשיחה: לא מהאוטו, לא בין סידורים.' })),
-      h('label', { class: 'mt-check' }, h('input', { type: 'checkbox', name: 'consent' }),
-        h('span', null, 'אני מסכימה שרועי ייצור איתי קשר בנוגע לשיחה, לפי ', h('a', { class: 'link', href: '/privacy', target: '_blank', rel: 'noopener', text: 'מדיניות הפרטיות' }), '.')),
+      // the quiet half hour and the consent in one box (Roei, 14.12)
+      h('label', { class: 'mt-check is-quiet' }, h('input', { type: 'checkbox', name: 'consent' }),
+        h('span', null, h('b', { text: 'אני משריינת חצי שעה שקטה לשיחה' }), ' ומסכימה שרועי יתקשר אליי בשעה שבחרתי, לפי ', h('a', { class: 'link', href: '/privacy', target: '_blank', rel: 'noopener', text: 'מדיניות הפרטיות' }), '.')),
       h('label', { class: 'mt-hp', 'aria-hidden': 'true' }, 'אתר', h('input', { name: 'website', tabindex: '-1', autocomplete: 'off' })),
       err,
-      h('button', { type: 'submit', class: 'mt-btn mt-submit', text: 'לקביעת השיחה' }));
+      h('button', { type: 'submit', class: 'mt-btn mt-submit', text: cta }));
     flow.append(h('div', { class: 'mt-step-top' }, h('span', null, h('b', { text: 'פרטים לשיחה' })), h('span', { text: 'נשלחים רק אליי' })), form);
     if (window.rememberContact) window.rememberContact(form);
 
@@ -422,12 +423,11 @@
         em.textContent = bad[k] || '';
         if (bad[k]) f[k].setAttribute('aria-invalid', 'true'); else f[k].removeAttribute('aria-invalid');
       });
-      f.quiet.closest('.mt-check').classList.toggle('is-bad', !f.quiet.checked);
       f.consent.closest('.mt-check').classList.toggle('is-bad', !f.consent.checked);
       err.hidden = true;
       if (Object.keys(bad).length) { f[Object.keys(bad)[0]].focus(); return; }
-      if (!f.quiet.checked || !f.consent.checked) {
-        err.textContent = !f.quiet.checked ? 'סמני שתשרייני חצי שעה שקטה. כך השיחה שווה את הזמן של שתינו.' : 'סמני את האישור ליצירת קשר.';
+      if (!f.consent.checked) {
+        err.textContent = 'סמני שתשרייני חצי שעה לשיחה ושאפשר להתקשר אלייך.';
         err.hidden = false;
         return;
       }
@@ -458,7 +458,7 @@
         var code = (j && j.error) || 'other';
         step('fail-' + (['taken', 'calendar', 'contact', 'rate'].indexOf(code) !== -1 ? code : 'other'));
         btn.disabled = false;
-        btn.textContent = 'לקביעת השיחה';
+        btn.textContent = cta;
         if (code === 'taken') {
           err.textContent = 'השעה הזו נתפסה הרגע. בחרי שעה אחרת.';
           state.slot = null; slots = null; save();
@@ -470,7 +470,7 @@
       }).catch(function () {
         step('fail-other');
         btn.disabled = false;
-        btn.textContent = 'לקביעת השיחה';
+        btn.textContent = cta;
         err.textContent = 'אין חיבור כרגע. נסי שוב בעוד רגע.';
         err.hidden = false;
       });
