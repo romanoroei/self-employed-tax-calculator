@@ -696,6 +696,14 @@ html:not(.js) .panel + .panel { margin-top: 32px; }
 /* ================= Contact coupon ================= */
 .contact { padding-block: var(--section); }
 .coupon { display: grid; grid-template-columns: 46% 54%; background: var(--navy); color: var(--on-dark); }
+/* a click on a booking link answers with two gold pulses around the card (site.js callOutBooking, Roei 14.12) */
+.coupon.is-called { animation: coupon-call 1.8s ease-out 1; }
+@keyframes coupon-call {
+  0%, 50%, 100% { box-shadow: 0 0 0 0 rgba(201, 183, 114, 0); }
+  12%, 62% { box-shadow: 0 0 0 7px rgba(201, 183, 114, .95); }
+}
+@media (prefers-reduced-motion: reduce) { .coupon.is-called { animation: none; outline: 4px solid var(--gold); outline-offset: 3px; } }
+.a11y-still .coupon.is-called { animation: none; outline: 4px solid var(--gold); outline-offset: 3px; }
 .coupon-say {
   position: relative;
   padding: 36px 40px; display: flex; flex-direction: column; justify-content: space-between; gap: 24px;
