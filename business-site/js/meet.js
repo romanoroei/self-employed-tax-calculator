@@ -18,10 +18,10 @@
   var KEY = 'rr-meet';
   var TZ = 'Asia/Jerusalem';
   var PHONE = '052-8089808';
-  var PARTS = ['why', 'what', 'need'];
-  var NAMES = { why: 'עליי', what: 'השיחה', need: 'בשבילך?', book: 'קובעים שעה' };
+  var PARTS = ['plan', 'why', 'what', 'need'];
+  var NAMES = { plan: 'תכנון פיננסי', why: 'עליי', what: 'השיחה', need: 'בשבילך?', book: 'קובעים שעה' };
   // seconds a part must be on screen (and its end reached) to count as read
-  var MIN_SECONDS = { why: 7, what: 5, need: 5 };
+  var MIN_SECONDS = { plan: 7, why: 7, what: 5, need: 5 };
   var QUESTIONS = [
     { key: 'need', title: 'מה הכי חשוב לך לבדוק בשיחה?', opts: [['cash', 'כסף שיושב בעו"ש ובפיקדונות'], ['pension', 'פנסיה, דמי ניהול וכיסויים'], ['study', 'קרן השתלמות והטבות מס'], ['change', 'לפני שינוי: עבודה, עצמאות, חופשת לידה'], ['all', 'תמונה מלאה של הכול']] },
     { key: 'work', title: 'מה המצב התעסוקתי שלך היום?', opts: [['employee', 'שכירה'], ['self', 'עצמאית'], ['both', 'שכירה וגם עצמאית'], ['break', 'לא עובדת כרגע']], two: true },
@@ -148,7 +148,7 @@
     return 'hero';
   }
   function progress() {
-    var n = PARTS.filter(function (p) { return state.read[p]; }).length * 20;
+    var n = PARTS.filter(function (p) { return state.read[p]; }).length * 15;
     if (state.booked) return 100;
     n += QUESTIONS.filter(function (q) { return state.answers[q.key]; }).length * 5;
     if (state.slot) n += 10;
@@ -165,8 +165,8 @@
       links[i].classList.toggle('is-current', s === now);
       if (s === now) links[i].setAttribute('aria-current', 'step'); else links[i].removeAttribute('aria-current');
     }
-    var idx = ['why', 'what', 'need', 'book'].indexOf(now);
-    track.setAttribute('data-now', idx < 0 ? 'דקה קריאה' : 'שלב ' + (idx + 1) + ' מתוך 4: ' + NAMES[now]);
+    var idx = PARTS.concat(['book']).indexOf(now);
+    track.setAttribute('data-now', idx < 0 ? 'שתי דקות קריאה' : 'שלב ' + (idx + 1) + ' מתוך 5: ' + NAMES[now]);
     bar.style.width = progress() + '%';
   }
   addEventListener('scroll', paintTrack, { passive: true });
@@ -179,7 +179,7 @@
   var DAYS_FIRST = 5, DAYS_MORE = 3; // five days at first, three more on request (Roei, 5.12)
 
   function go(el, gap) {
-    var y = el.getBoundingClientRect().top + scrollY - barH() - (gap || 16);
+    var y = el.getBoundingClientRect().top + scrollY - barH() - (gap == null ? 16 : gap);
     if (Math.abs(scrollY - y) > 40) scrollTo({ top: Math.max(0, y), behavior: still() ? 'instant' : 'smooth' });
   }
   function focusTitle(sel) {
@@ -506,9 +506,10 @@
     if (!t || !root.contains(t)) return;
     e.preventDefault();
     // "קובעים שיחה" lands on the questionnaire itself, not on the section title above it (Roei, 5.12)
-    // the opening button lands on the title of the questions, inside the section's own padding, so nothing of the reviews above shows (Roei, 13.12)
-    if (a.hasAttribute('data-learn')) go(t.querySelector('h2'), 40);
-    else go(t === book ? flow : t);
+    // every other link lands 40px above the title, inside the section's own padding, so nothing of the part above shows (Roei, 13.12).
+    // Measured from the section, since its title is sticky on wide screens.
+    if (t === book) go(flow);
+    else go(t, 40 - parseFloat(getComputedStyle(t).paddingTop || 0));
     if (a.hasAttribute('data-go')) step('go');
     if (a.hasAttribute('data-learn')) step('learn'); // the opening button, to the questions about financial planning (Roei, 13.12)
   });
