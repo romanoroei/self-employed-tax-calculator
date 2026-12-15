@@ -2258,7 +2258,7 @@ function scrollToTopInstant() {
 
 // ===== Automatic send (2026-11-21, Roei) =====
 // Clients used to close the page on "כל הכבוד" thinking the answers were sent. Now the answers go to Roei by
-// e-mail as soon as the summary shows (functions/api/questionnaire.js, through the site's Formspree form), and the
+// e-mail as soon as the summary shows (functions/api/questionnaire.js, through the Cloudflare mailer), and the
 // final screen says plainly whether that worked. If it failed, the page asks for WhatsApp or e-mail and warns
 // before the client leaves without sending.
 const QN_SEND_URL = '/api/questionnaire';

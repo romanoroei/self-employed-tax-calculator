@@ -6,15 +6,13 @@
 // plain-text copy.
 //
 // Delivery: through the service binding MAILER, a small Worker (workers/questionnaire-mailer.js) that sends with
-// Cloudflare Email Routing to Roei's verified address. When that binding is missing or the send fails, the
-// message goes to the site's Formspree form instead (the address is set in Formspree, never in this code). Nothing is stored: there is no
+// Cloudflare Email Routing to Roei's verified address. Nothing is stored: there is no
 // retry queue, so when delivery fails the function answers with an error and the page asks the client to send by
 // WhatsApp or e-mail. The only things kept (KV binding LEADS, when bound) are hashes for the rate and duplicate
 // checks. Nothing personal is logged.
 
 import { clientNet } from '../../shared/guard.mjs';
 
-const FORMSPREE = 'https://formspree.io/f/mvzjeykj';
 const ORIGINS = ['https://romanoinvest.co.il', 'https://www.romanoinvest.co.il'];
 const MAX_BODY = 40000;
 const MAX_SECTIONS = 12;
@@ -138,27 +136,6 @@ async function sendMailer(env, clean, msg) {
   } catch (e) { console.error('questionnaire: mailer unreachable'); return false; }
 }
 
-async function sendFormspree(env, clean, msg) {
-  const f = {
-    _subject: msg.subject,
-    'שם מלא': clean.name,
-    'אימייל': clean.email,
-    'מקור': clean.update ? 'שאלון לקוח - תשובות מעודכנות' : 'שאלון לקוח',
-    'פירוט מלא': msg.text,
-  };
-  if (clean.email) f.email = clean.email; // Formspree uses it as the reply-to address
-  try {
-    const r = await fetch(env.QN_FORMSPREE_URL || FORMSPREE, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', Accept: 'application/json', Origin: ORIGINS[0], Referer: ORIGINS[0] + '/questionnaire/' },
-      body: JSON.stringify(f),
-      signal: AbortSignal.timeout(8000),
-    });
-    if (!r.ok) console.error('questionnaire: formspree status', r.status);
-    return r.ok;
-  } catch (e) { console.error('questionnaire: formspree unreachable'); return false; }
-}
-
 export async function onRequestPost(context) {
   const { request, env } = context;
   const allowed = env.QN_ALLOWED_ORIGINS ? env.QN_ALLOWED_ORIGINS.split(',').map((s) => s.trim()) : ORIGINS;
@@ -182,12 +159,9 @@ export async function onRequestPost(context) {
   if (await db.get(dupKey)) return json(200, { ok: true, duplicate: true });
 
   const msg = buildMessage(clean);
-  // the mailer first; if it is missing or fails (an unverified address, an outage), Formspree as before
-  let via = env.MAILER && await sendMailer(env, clean, msg) ? 'mailer' : '';
-  if (!via && await sendFormspree(env, clean, msg)) via = 'formspree';
-  const delivered = !!via;
+  const delivered = !!env.MAILER && await sendMailer(env, clean, msg);
   await db.put(rateKey, String(sent + 1), HOUR);
   if (!delivered) return json(502, { ok: false, error: 'delivery' });
   await db.put(dupKey, '1', 24 * HOUR);
-  return json(200, { ok: true, via });
+  return json(200, { ok: true, via: 'mailer' });
 }

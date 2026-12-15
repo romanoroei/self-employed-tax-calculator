@@ -62,7 +62,7 @@ test('the e-mail is right to left, escaped, and marks the answers to check', asy
   assert(fn.buildMessage(fn.cleanBody(good({ update: true }))).subject.startsWith('שאלון (עדכון)'));
 });
 
-test('with the mailer bound, the message goes through it and not Formspree', async (t) => {
+test('with the mailer bound, the message goes through it and nowhere else', async (t) => {
   const fn = await load();
   const realFetch = globalThis.fetch;
   t.after(() => { globalThis.fetch = realFetch; });
@@ -72,7 +72,7 @@ test('with the mailer bound, the message goes through it and not Formspree', asy
   const r = await post(fn, good(), { MAILER });
   assert.equal(r.status, 200);
   assert.equal((await r.json()).via, 'mailer');
-  assert.equal(globalThis.fetch.calls.length, 0, 'Formspree is not used');
+  assert.equal(globalThis.fetch.calls.length, 0, 'no other service is used');
   const [call] = MAILER.calls;
   assert.equal(call.body.subject, 'שאלון - דנה כהן');
   assert.equal(call.body.replyTo, 'dana@example.com');
@@ -81,27 +81,9 @@ test('with the mailer bound, the message goes through it and not Formspree', asy
   await post(fn, good({ update: true, sections: [...SECTIONS, { title: 'עוד', rows: [{ q: 'מצב משפחתי', a: 'נשוי' }] }] }), { MAILER });
   assert.equal(MAILER.calls.length, 2, 'edited answers go out again');
   const failing = fakeMailer(false);
-  const fallback = await post(fn, good({ sessionId: 'other-session-1' }), { MAILER: failing });
-  assert.equal((await fallback.json()).via, 'formspree', 'a failed mailer falls back to Formspree');
-  assert.equal(globalThis.fetch.calls.length, 1);
-  globalThis.fetch = fakeFetch(false);
-  assert.equal((await post(fn, good({ sessionId: 'other-session-3' }), { MAILER: failing })).status, 502, 'both failing is reported');
-});
-
-test('without the mailer, Formspree carries it, with the client as the reply-to', async (t) => {
-  const fn = await load();
-  const realFetch = globalThis.fetch;
-  t.after(() => { globalThis.fetch = realFetch; });
-  fn._resetMemory();
-  globalThis.fetch = fakeFetch();
-  const r = await post(fn, good());
-  assert.equal(r.status, 200);
-  const [call] = globalThis.fetch.calls;
-  assert.equal(call.url, 'https://formspree.io/f/mvzjeykj');
-  assert.equal(call.body.email, 'dana@example.com');
-  assert(call.body['פירוט מלא'].includes('🔴 עצמאי'));
-  globalThis.fetch = fakeFetch(false);
-  assert.equal((await post(fn, good({ sessionId: 'other-session-2' }))).status, 502);
+  assert.equal((await post(fn, good({ sessionId: 'other-session-1' }), { MAILER: failing })).status, 502, 'a failed mailer is reported, so the page asks for WhatsApp or e-mail');
+  assert.equal((await post(fn, good({ sessionId: 'other-session-2' }))).status, 502, 'and so is a missing one');
+  assert.equal(globalThis.fetch.calls.length, 0, 'the answers go to no other service');
 });
 
 test('one address is limited per hour', async (t) => {
@@ -110,7 +92,7 @@ test('one address is limited per hour', async (t) => {
   t.after(() => { globalThis.fetch = realFetch; });
   fn._resetMemory();
   globalThis.fetch = fakeFetch();
-  for (let i = 0; i < 6; i++) assert.equal((await post(fn, good({ sessionId: 'sess-rate-' + i }), {}, {}, '198.51.100.7')).status, 200);
+  for (let i = 0; i < 6; i++) assert.equal((await post(fn, good({ sessionId: 'sess-rate-' + i }), { MAILER: fakeMailer() }, {}, '198.51.100.7')).status, 200);
   assert.equal((await post(fn, good({ sessionId: 'sess-rate-x' }), {}, {}, '198.51.100.7')).status, 429);
 });
 

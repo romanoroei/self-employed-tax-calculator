@@ -5,11 +5,10 @@
 //
 // Delivery is the same as the client questionnaire: the service binding MAILER, a small Worker
 // (workers/questionnaire-mailer.js) that sends with Cloudflare Email Routing to Roei's verified address.
-// Formspree stays only as a fallback when MAILER is missing or fails, so a lead is never lost to an outage.
+// There is no second mail service (Formspree was removed on 2026-12-16, Roei): when MAILER fails the caller keeps the
+// message in KV and tries again later, or tells the visitor to call.
 // This file is not published (the build publishes an explicit list); the functions import it.
 
-const FORMSPREE = 'https://formspree.io/f/mvzjeykj';
-const ORIGIN = 'https://romanoinvest.co.il';
 const EMAIL = /^[^\s@<>"',;]{1,64}@[^\s@<>"',;]{1,190}\.[^\s@<>"',;]{2,24}$/;
 
 export const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -101,24 +100,8 @@ async function viaMailer(env, msg) {
     return r.ok;
   } catch (e) { console.error('lead-mail: mailer unreachable'); return false; }
 }
-async function viaFormspree(env, msg, page) {
-  const f = { _subject: msg.subject, 'פירוט מלא': msg.text };
-  if (msg.replyTo) f.email = msg.replyTo;
-  try {
-    const r = await fetch(env.LEAD_FORMSPREE_URL || FORMSPREE, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', Accept: 'application/json', Origin: ORIGIN, Referer: ORIGIN + (page || '/') },
-      body: JSON.stringify(f),
-      signal: AbortSignal.timeout(8000),
-    });
-    if (!r.ok) console.error('lead-mail: formspree status', r.status);
-    return r.ok;
-  } catch (e) { console.error('lead-mail: formspree unreachable'); return false; }
-}
 
-// the designed e-mail through MAILER; Formspree (plain text) only when that fails. Returns 'mailer', 'formspree' or ''.
-export async function deliver(env, msg, page) {
-  if (await viaMailer(env, msg)) return 'mailer';
-  if (await viaFormspree(env, msg, page)) return 'formspree';
-  return '';
+// the designed e-mail through MAILER. Returns 'mailer', or '' when it was not sent.
+export async function deliver(env, msg) {
+  return await viaMailer(env, msg) ? 'mailer' : '';
 }

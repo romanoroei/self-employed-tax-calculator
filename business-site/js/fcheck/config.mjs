@@ -5,7 +5,7 @@ export const CONFIG = {
   // partner ids used in campaign links (?ref=partner01). Counters show these by name; any other ref counts as
   // "other". The lead record always carries the ref as it came (cleaned), so a new partner works from day one.
   partners: ['partner01'],
-  // where the form posts: our own function (functions/api/lead.js), which forwards to Formspree and Sheets
+  // where the form posts: our own function (functions/api/lead.js), which sends it by e-mail and to Sheets
   leadUrl: '/api/lead',
   // the form sends for real only on these hosts; elsewhere (previews, local copies) it shows what would be sent
   productionHosts: ['romanoinvest.co.il', 'www.romanoinvest.co.il'],

@@ -18,9 +18,9 @@ function kv() {
     async list({ prefix, limit }) { return { keys: [...m.keys()].filter((k) => k.startsWith(prefix)).slice(0, limit).map((name) => ({ name })) }; },
   };
 }
-function fakeFetch(formspreeOk = true) {
+function fakeFetch() {
   const calls = [];
-  const f = async (url, init) => { calls.push({ url: String(url), init }); return new Response('{}', { status: String(url).includes('formspree') ? (formspreeOk ? 200 : 500) : 200 }); };
+  const f = async (url, init) => { calls.push({ url: String(url), init }); return new Response('{}'); };
   f.calls = calls;
   return f;
 }
@@ -78,7 +78,7 @@ test('the home form arrives as the designed right-to-left e-mail through MAILER,
     assert(m.html.includes('ליד מטופס יצירת הקשר באתר') && m.html.includes('tel:0521234567') && m.html.includes('mailto:dana@example.com'));
     assert(m.html.includes('פנסיה, ביטוחים') && !m.html.includes('זבל'), 'only the listed topics, once each');
     assert(m.text.includes('מקור: אתר עסקי, דף הבית'));
-    assert(!globalThis.fetch.calls.some((c) => c.url.includes('formspree')), 'no Formspree when MAILER works');
+    assert(globalThis.fetch.calls.every((c) => c.url.includes('script.google.com')), 'nothing goes out but the e-mail and Sheets');
     const sh = globalThis.fetch.calls.find((c) => c.url.includes('script.google.com'));
     assert(sh, 'Sheets was called');
     const sheet = new URLSearchParams(sh.init.body);
@@ -117,44 +117,27 @@ test('the compass form keeps its summary, time and source, accepts a first name 
   } finally { globalThis.fetch = realFetch; }
 });
 
-test('when MAILER fails, Formspree gets the full text as a fallback', async () => {
-  const fn = await load();
-  const realFetch = globalThis.fetch;
-  globalThis.fetch = fakeFetch();
-  try {
-    fn._resetMemory();
-    const r = await post(fn, home(), { MAILER: mailer(false) });
-    assert.equal((await r.json()).via, 'formspree');
-    const f = JSON.parse(globalThis.fetch.calls.find((c) => c.url.includes('formspree')).init.body);
-    assert.equal(f._subject, 'פנייה חדשה מהאתר – דנה כהן');
-    assert(f['פירוט מלא'].includes('נושאים: פנסיה, ביטוחים'));
-    assert.equal(f.email, 'dana@example.com');
-  } finally { globalThis.fetch = realFetch; }
-});
-
 test('when every delivery fails the message waits in KV and goes out on a later request; the rate limit holds', async () => {
   const fn = await load();
   const realFetch = globalThis.fetch;
   const LEADS = kv();
   try {
-    globalThis.fetch = fakeFetch(false);
-    const r = await post(fn, home(), { LEADS });
+    globalThis.fetch = fakeFetch();
+    const r = await post(fn, home(), { LEADS, MAILER: mailer(false) });
+    assert(globalThis.fetch.calls.every((c) => c.url.includes('script.google.com')), 'a failed e-mail goes to no other service');
     assert.equal(r.status, 202);
     assert.equal([...LEADS.m.keys()].filter((k) => k.startsWith('ct:q:')).length, 1);
-    globalThis.fetch = fakeFetch(true);
     const MAILER = mailer();
     await fn.onRequestPost({ request: new Request('https://romanoinvest.co.il/api/contact', { method: 'POST', headers: { Origin: 'https://evil.example' }, body: '{}' }), env: { LEADS, MAILER }, waitUntil: (p) => p });
     await new Promise((res) => setTimeout(res, 20));
     assert.equal([...LEADS.m.keys()].filter((k) => k.startsWith('ct:q:')).length, 0, 'the waiting message was sent');
     assert(MAILER.sent.length === 1 && MAILER.sent[0].html.includes('dir="rtl"'), 'as the designed e-mail');
-    // no KV and Formspree down: an honest error
+    // no KV and the mailer down: an honest error
     fn._resetMemory();
-    globalThis.fetch = fakeFetch(false);
     assert.equal((await post(fn, home({ contact: { name: 'דנה כהן', phone: '054-7654321', email: '' } }), {}, { 'CF-Connecting-IP': '203.0.113.20' })).status, 502);
     // rate: five sends an hour from one address
     fn._resetMemory();
-    globalThis.fetch = fakeFetch(true);
-    for (let i = 0; i < 5; i++) assert.equal((await post(fn, home({ contact: { name: 'דנה כהן', phone: `050-000000${i}`, email: '' } }), {}, { 'CF-Connecting-IP': '203.0.113.30' })).status, 200);
+    for (let i = 0; i < 5; i++) assert.equal((await post(fn, home({ contact: { name: 'דנה כהן', phone: `050-000000${i}`, email: '' } }), { MAILER: mailer() }, { 'CF-Connecting-IP': '203.0.113.30' })).status, 200);
     assert.equal((await post(fn, home({ contact: { name: 'דנה כהן', phone: '050-0000009', email: '' } }), {}, { 'CF-Connecting-IP': '203.0.113.30' })).status, 429);
   } finally { globalThis.fetch = realFetch; }
 });

@@ -60,10 +60,9 @@
       </div>
       <!-- the home page booking card (js/site.js), with ref=wa and the wa:* counters; the form below is its fallback -->
       <div class="hb" id="home-booking" data-home-booking="wa" hidden></div>
-      <form class="coupon-form" id="lead-form" action="https://formspree.io/f/mvzjeykj" method="POST">
-        <input type="hidden" name="_subject" value="פנייה חדשה מהאתר">
+      <noscript><style>#lead-form{display:none}</style><p>הטופס פועל עם JavaScript. אפשר להתקשר ישירות: <a class="link" href="tel:0528089808">052-8089808</a>, או לכתוב אל <a class="link" href="mailto:roeir@ar-fo.co.il">roeir@ar-fo.co.il</a>.</p></noscript>
+      <form class="coupon-form" id="lead-form" action="/api/contact" method="POST">
         <input type="hidden" name="מקור" value="קישור וואטסאפ /book">
-        <input type="hidden" name="_replyto" id="replyto-field" value="">
         <div class="visually-hidden" aria-hidden="true"><label>אתר <input name="website" tabindex="-1" autocomplete="off"></label></div>
         <label class="visually-hidden" for="f-name">שם מלא</label>
         <input id="f-name" name="שם מלא" placeholder="שם מלא" required autocomplete="name">

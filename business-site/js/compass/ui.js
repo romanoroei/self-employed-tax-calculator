@@ -489,7 +489,7 @@
     return box;
   }
 
-  // ---------- the contact form: the existing Formspree + Sheets pipeline ----------
+  // ---------- the contact form: e-mail and Sheets, through our own function ----------
   function buildForm(res) {
     const topics = [res.primaryNeed.area, ...res.secondaryNeeds.map((n) => n.area)].map((a) => ({ A: 'פנסיה', B: 'ביטוחים', C: 'הטבות מס', D: 'חובת הפקדה', E: 'פתרון לכסף פנוי', F: 'תמונה מלאה של הכול' }[a]));
     const status = h('p', { class: 'form-status', id: 'cp-form-status', role: 'status' });
@@ -498,12 +498,10 @@
     const button = h('button', { type: 'submit', class: 'button' }, 'לשליחת הפרטים');
     const field = (label, input, opt) => h('label', { class: 'cp-field' }, h('span', {}, label, opt ? h('small', { text: ' (לא חובה)' }) : null), input);
     const hidden = (name, value) => h('input', { type: 'hidden', name, value });
-    const form = h('form', { class: 'coupon-form cp-form', id: 'cp-lead', action: cfg.formspreeUrl, method: 'POST', novalidate: false },
+    const form = h('form', { class: 'coupon-form cp-form', id: 'cp-lead', action: cfg.contactUrl, method: 'POST', novalidate: false },
       h('h3', { text: 'לתיאום שיחת התאמה' }),
       h('p', { class: 'cp-form-lead', text: 'השאירו פרטים ואחזור אליכם לקבוע שעה לשיחה.' }),
-      hidden('_subject', 'פנייה חדשה מהמצפן הפיננסי'),
       hidden('מקור', 'המצפן הפיננסי'),
-      hidden('_replyto', ''),
       field('שם פרטי', h('input', { name: 'שם מלא', required: true, autocomplete: 'given-name', maxlength: '60' })),
       field('טלפון', h('input', { name: 'טלפון', required: true, type: 'tel', inputmode: 'tel', autocomplete: 'tel', maxlength: '20', pattern: '^\\+?[0-9\\s\\-]{9,16}$', title: 'מספר טלפון, למשל 050-1234567' })),
       field('אימייל', h('input', { name: 'אימייל', type: 'email', autocomplete: 'email', maxlength: '100' }), true),
@@ -525,7 +523,6 @@
         time: form.elements['זמן מועדף'].value,
         source: utm.join(' / '),
       };
-      form.elements._replyto.value = contact.email;
       const data = new FormData(form);
       data.set('מטרה', topics.join(', '));
       data.set('סיכום המצפן', E.summary(state, contact));
@@ -541,13 +538,13 @@
       if (!cfg.productionHosts.includes(location.hostname)) {
         dry.hidden = false;
         dry.replaceChildren(h('strong', { text: 'תצוגה מקדימה: שום דבר לא נשלח.' }), h('span', { text: 'כך ייראו הנתונים שיגיעו לרועי באתר החי:' }),
-          h('pre', { text: [...data.entries()].filter(([k]) => !k.startsWith('_')).map(([k, v]) => `${k}: ${v}`).join('\n') }));
+          h('pre', { text: [...data.entries()].map(([k, v]) => `${k}: ${v}`).join('\n') }));
         status.className = 'form-status success';
         status.textContent = 'בדיקה בלבד: הטופס תקין ולא נשלח.';
         done();
         return;
       }
-      // our own function checks the form and forwards it to Formspree and Sheets (functions/api/contact.js)
+      // our own function checks the form and sends it by e-mail and to Sheets (functions/api/contact.js)
       fetch(cfg.contactUrl, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({
         form: 'compass',
         contact: { name: contact.name, phone: contact.phone, email: contact.email },

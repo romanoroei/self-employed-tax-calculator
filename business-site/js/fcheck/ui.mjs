@@ -217,7 +217,7 @@ function start() {
     (SITE ? box.querySelector('#fc-form-title') : head.querySelector('h2'))?.focus({ preventScroll: true });
   }
 
-  // ---------- the form: our own function, which checks everything again and forwards to Formspree and Sheets ----------
+  // ---------- the form: our own function, which checks everything again and sends it by e-mail and to Sheets ----------
   function buildForm(res) {
     const tile = h('section', { class: 'fc-form-tile', id: 'fc-form', 'aria-labelledby': 'fc-form-title' });
     if (session.get(SENT) === state.sessionId) {

@@ -127,7 +127,7 @@ test('POST checks the slot, keeps it busy, sends the three e-mails, invites Roei
   const m = await load();
   m._resetMemory(); m._resetFeed();
   const realFetch = globalThis.fetch;
-  globalThis.fetch = async () => new Response('{}'); // Formspree / Sheets
+  globalThis.fetch = async () => new Response('{}'); // Sheets
   try {
     const sun = nextSunday10();
     const slot = new Date(m.israelTime(sun.getUTCFullYear(), sun.getUTCMonth() + 1, sun.getUTCDate(), 10 * 60)).toISOString();
@@ -358,17 +358,18 @@ test('"no time fits" on all four pages: a request without a slot, Roei gets ever
     assert(m.buildRequestMail(compass).html.includes('סיכום המצפן לבדיקה'));
 
     const g = services();
-    const r = await m.onRequestPost({ request: req(home), env: {} }, g);
+    const mailed = [];
+    const env = { MAILER: { async fetch(url, init) { mailed.push(JSON.parse(init.body)); return new Response('{}'); } } };
+    const r = await m.onRequestPost({ request: req(home), env }, g);
     assert.equal(r.status, 200, 'works without the calendar settings');
     assert.equal((await r.json()).requested, true);
-    const fs = posted.find((p) => p.url.includes('formspree'));
-    assert(fs && JSON.parse(fs.body)['פירוט מלא'].includes('לחזור אליו לתיאום'), 'the lead e-mail goes out');
+    assert(mailed.length === 1 && mailed[0].text.includes('לחזור אליו לתיאום'), 'the lead e-mail goes out');
     const sheets = posted.find((p) => p.url.includes('script.google.com'));
     const row = new URLSearchParams(sheets.body);
     assert.equal(row.get('מקור'), 'אתר עסקי, דף הבית – לא מצא שעה ביומן, לחזור לתיאום');
     assert(row.get('מועד שיחה').includes('בערב'));
     assert(!g.calls.some((c) => c.url.endsWith('.ics')), 'the calendar is not touched');
-    const again = await m.onRequestPost({ request: req(home), env: {} }, g);
+    const again = await m.onRequestPost({ request: req(home), env }, g);
     assert.equal((await again.json()).duplicate, true, 'a double click sends once');
   } finally { globalThis.fetch = realFetch; }
 });

@@ -826,7 +826,7 @@ export async function onRequestPost({ request, env }, fetcher = fetch) {
   const results = await Promise.allSettled([
     ...mails.map((m, i) => sendClient(env, b, m, i, fetcher)),
     sendInvite(env, b, fetcher),
-    deliver(env, buildMail(b, when), kind(b).page),
+    deliver(env, buildMail(b, when)),
     sendSheets(env, b, when),
     ...(reminder ? [sendOwnerReminder(env, b, reminder, fetcher)] : []),
   ]);
@@ -975,7 +975,7 @@ async function onRequest(request, env, body, fetcher) {
   if (await db.get(dupKey)) return json(200, { ok: true, duplicate: true });
 
   const msg = buildRequestMail(b);
-  const [via] = await Promise.all([deliver(env, msg, kind(b).page), sendSheets(env, b, `לתאם אישית, נוח: ${b.callback}`)]);
+  const [via] = await Promise.all([deliver(env, msg), sendSheets(env, b, `לתאם אישית, נוח: ${b.callback}`)]);
   let sent = !!via;
   if (!sent && env.RESEND_API_KEY) {
     try {

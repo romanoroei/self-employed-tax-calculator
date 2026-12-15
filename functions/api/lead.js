@@ -5,16 +5,15 @@
 // claims (a grade, a question, a label) is taken on trust.
 //
 // Delivery: the designed right-to-left e-mail of shared/lead-mail.mjs, through the MAILER Worker (Cloudflare Email
-// Routing), like the client questionnaire; Formspree only when that fails. A copy goes to the Google Sheets
+// Routing), like the client questionnaire. A copy goes to the Google Sheets
 // script. If the e-mail fails, the message waits in the KV namespace bound as LEADS (14 days at most) and each
 // later request tries to send it again, so a lead is not lost to a short outage. LEADS also holds the duplicate and rate checks, as hashes only.
 // Nothing personal is logged. Without the LEADS binding the function still delivers, keeping its checks in
-// memory, and answers with an error when Formspree fails, so the visitor sees the phone number instead.
+// memory, and answers with an error when the e-mail fails, so the visitor sees the phone number instead.
 import { renderLead, textToSections, deliver } from '../../shared/lead-mail.mjs';
 import { clientNet, sheetText } from '../../shared/guard.mjs';
 import { fromAnswers, result, leadMessage, checkContact, cleanSource, CONSENT } from '../../business-site/js/fcheck/engine.mjs';
 
-const FORMSPREE = 'https://formspree.io/f/mvzjeykj';
 const SHEETS = 'https://script.google.com/macros/s/AKfycbwt-mMdDo6fA___Mh57M8085t2bFPiiVpoKhq3j22hNyhqUybEKMp2t9X5RFm6PwlXa3g/exec';
 const ORIGINS = ['https://romanoinvest.co.il', 'https://www.romanoinvest.co.il'];
 const MAX_BODY = 16384;
@@ -64,7 +63,6 @@ function fields(msg, contact, source) {
     'מקור הגעה': from || 'ישיר',
     'פירוט מלא': msg.text,
   };
-  if (contact.email) f.email = contact.email; // Formspree uses it as the reply-to address
   return f;
 }
 
@@ -82,7 +80,7 @@ export function buildMail(msg, contact, now) {
 async function sendSheets(env, f) {
   try {
     const body = new URLSearchParams();
-    for (const [k, v] of Object.entries(f)) if (!k.startsWith('_') && k !== 'email') body.set(k, sheetText(v));
+    for (const [k, v] of Object.entries(f)) if (!k.startsWith('_')) body.set(k, sheetText(v));
     await fetch(env.FC_SHEETS_URL || SHEETS, { method: 'POST', body, signal: AbortSignal.timeout(8000) });
   } catch (e) { console.error('fcheck: sheets unreachable'); }
 }
@@ -97,9 +95,9 @@ async function flushQueue(env) {
       const raw = await kv.get(name);
       if (!raw) continue;
       const q = JSON.parse(raw);
-      // a message queued before the designed e-mail holds the Formspree fields; it goes out as plain text
+      // a message queued before the designed e-mail holds plain fields; it goes out as plain text
       const mail = q.mail || { subject: q._subject || 'ליד מהשאלון באתר', text: q['פירוט מלא'] || '', html: '', replyTo: q.email || '' };
-      if (await deliver(env, mail.html ? mail : { ...mail, html: '<pre dir="rtl">' + mail.text.replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c])) + '</pre>' }, '/financial-check')) await kv.delete(name);
+      if (await deliver(env, mail.html ? mail : { ...mail, html: '<pre dir="rtl">' + mail.text.replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c])) + '</pre>' })) await kv.delete(name);
     }
   } catch (e) { console.error('fcheck: queue'); }
 }
@@ -142,7 +140,7 @@ export async function onRequestPost(context) {
   const msg = leadMessage(state, contact, source, { contact: true, marketing: consent.marketing === true });
   const f = fields(msg, contact, source);
   const mail = buildMail(msg, contact);
-  const [via] = await Promise.all([deliver(env, mail, state.flow === 'site' ? '/check' : '/financial-check'), sendSheets(env, f)]);
+  const [via] = await Promise.all([deliver(env, mail), sendSheets(env, f)]);
   const delivered = !!via;
   await db.put(rateKey, String(sent + 1), HOUR);
   if (delivered) {

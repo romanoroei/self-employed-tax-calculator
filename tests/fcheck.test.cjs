@@ -207,7 +207,7 @@ test('contact details, campaign sources and the season are checked', async () =>
   assert.equal(E.inSeason(new Date('2026-12-31T22:30:00Z')), false);
 });
 
-// ---------- the lead function, with Formspree, Sheets and KV replaced by fakes ----------
+// ---------- the lead function, with the mailer, Sheets and KV replaced by fakes ----------
 async function leadFunction() {
   const src = fs.readFileSync(path.join(root, 'functions/api/lead.js'), 'utf8')
     .replace("'../../business-site/js/fcheck/engine.mjs'", JSON.stringify(pathToFileURL(path.join(root, 'business-site/js/fcheck/engine.mjs')).href))
@@ -227,9 +227,9 @@ function kv() {
     async list({ prefix, limit }) { return { keys: [...m.keys()].filter((k) => k.startsWith(prefix)).slice(0, limit).map((name) => ({ name })) }; },
   };
 }
-function fakeFetch(formspreeOk = true) {
+function fakeFetch() {
   const calls = [];
-  const f = async (url, init) => { calls.push({ url: String(url), init }); return new Response('{}', { status: String(url).includes('formspree') ? (formspreeOk ? 200 : 500) : 200 }); };
+  const f = async (url, init) => { calls.push({ url: String(url), init }); return new Response('{}'); };
   f.calls = calls;
   return f;
 }
@@ -273,7 +273,7 @@ test('the lead function refuses what it should, and works out the grade itself',
   assert.equal(globalThis.fetch.calls.length, 0);
 
   // a real lead: the designed e-mail through MAILER and the row to Sheets, both from the server's own message;
-  // a grade the browser made up is ignored, and Formspree is not used
+  // a grade the browser made up is ignored
   const MAILER = mailer();
   const good = await body(E, picks, { grade: 'C', result: { grade: 'C' } });
   const r = await post(fn, good, { MAILER });
@@ -286,7 +286,7 @@ test('the lead function refuses what it should, and works out the grade itself',
   assert(mail.html.includes('דנה כהן') && mail.html.includes('tel:0521234567'));
   assert(mail.html.includes('תשובות השאלון') && mail.html.includes('partner01'));
   assert(mail.text.includes('partner01'));
-  assert(!globalThis.fetch.calls.some((c) => c.url.includes('formspree')), 'no Formspree when MAILER works');
+  assert(globalThis.fetch.calls.every((c) => c.url.includes('script.google.com')), 'nothing goes out but the e-mail and Sheets');
   const sheet = globalThis.fetch.calls.find((c) => c.url.includes('script.google.com'));
   assert(sheet, 'Sheets still gets the lead');
   assert.equal(new URLSearchParams(sheet.init.body).get('דירוג').slice(0, 1), 'A');
@@ -296,17 +296,9 @@ test('the lead function refuses what it should, and works out the grade itself',
   assert.equal((await again.json()).duplicate, true);
   assert.equal(globalThis.fetch.calls.length, before);
   assert.equal(MAILER.sent.length, 1);
-
-  // MAILER down: Formspree gets the same text, so the lead still arrives
-  fn._resetMemory();
-  globalThis.fetch = fakeFetch();
-  const down = await post(fn, await body(E, picks), { MAILER: mailer(false) });
-  assert.equal((await down.json()).via, 'formspree');
-  const fsBody = JSON.parse(globalThis.fetch.calls.find((c) => c.url.includes('formspree')).init.body);
-  assert(fsBody._subject.endsWith('דירוג A') && fsBody['פירוט מלא'].includes('partner01'));
 });
 
-test('the lead function limits the rate, and keeps a lead when Formspree fails', async (t) => {
+test('the lead function limits the rate, and keeps a lead when the mailer fails', async (t) => {
   const E = await engine();
   const fn = await leadFunction();
   const realFetch = globalThis.fetch;
@@ -316,22 +308,22 @@ test('the lead function limits the rate, and keeps a lead when Formspree fails',
   // five forms an hour from one address, then 429
   fn._resetMemory();
   globalThis.fetch = fakeFetch();
-  const env = { LEADS: kv() };
+  const env = { LEADS: kv(), MAILER: mailer() };
   for (let i = 0; i < 5; i++) assert.equal((await post(fn, await body(E, picks), env)).status, 200);
   assert.equal((await post(fn, await body(E, picks), env)).status, 429);
   // nothing personal in the stored keys: hashes only
   assert([...env.LEADS.m.keys()].every((k) => /^fc:(?:rl|dd):[0-9a-f]{32}$/.test(k)));
 
-  // Formspree down: the lead waits in KV and the visitor is told it was received
+  // the mailer down: the lead waits in KV and the visitor is told it was received
   fn._resetMemory();
-  globalThis.fetch = fakeFetch(false);
-  const env2 = { LEADS: kv() };
+  globalThis.fetch = fakeFetch();
+  const env2 = { LEADS: kv(), MAILER: mailer(false) };
   const queued = await post(fn, await body(E, picks), env2);
   assert.equal(queued.status, 202);
   const qKey = [...env2.LEADS.m.keys()].find((k) => k.startsWith('fc:q:'));
   assert(qKey, 'queued');
-  // the next request retries it once Formspree is back
-  globalThis.fetch = fakeFetch(true);
+  assert(globalThis.fetch.calls.every((c) => c.url.includes('script.google.com')), 'a failed e-mail goes to no other service');
+  // the next request retries it once the mailer is back
   const MAILER2 = mailer();
   env2.MAILER = MAILER2;
   let flushing;
@@ -340,9 +332,9 @@ test('the lead function limits the rate, and keeps a lead when Formspree fails',
   assert(!env2.LEADS.m.has(qKey), 'sent and removed');
   assert(MAILER2.sent.length === 1 && MAILER2.sent[0].html.includes('dir="rtl"'), 'the queued lead goes out as the designed e-mail');
 
-  // Formspree down and no KV: an honest error, so the page shows the phone number
+  // the mailer down and no KV: an honest error, so the page shows the phone number
   fn._resetMemory();
-  globalThis.fetch = fakeFetch(false);
+  globalThis.fetch = fakeFetch();
   assert.equal((await post(fn, await body(E, picks), {})).status, 502);
 });
 

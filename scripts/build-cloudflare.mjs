@@ -106,7 +106,7 @@ await writeFile(path.join(output,'_redirects'), ['# Homepage is served directly;
 // Analytics, TradingView and Cloudflare (its beacon, and the Turnstile check of the booking forms); no other site may show ours inside a frame. HSTS starts at 30
 // days; raise it once it has run quietly. A new outside script must be added here, or browsers will refuse it.
 await writeFile(path.join(output,'_headers'), ['/*',
-  "  Content-Security-Policy: base-uri 'self'; object-src 'none'; frame-ancestors 'self'; form-action 'self' https://formspree.io; script-src 'self' 'unsafe-inline' https://www.googletagmanager.com https://s3.tradingview.com https://challenges.cloudflare.com https://static.cloudflareinsights.com",
+  "  Content-Security-Policy: base-uri 'self'; object-src 'none'; frame-ancestors 'self'; form-action 'self'; script-src 'self' 'unsafe-inline' https://www.googletagmanager.com https://s3.tradingview.com https://challenges.cloudflare.com https://static.cloudflareinsights.com",
   '  X-Frame-Options: SAMEORIGIN',
   '  Strict-Transport-Security: max-age=2592000',
   '  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()',

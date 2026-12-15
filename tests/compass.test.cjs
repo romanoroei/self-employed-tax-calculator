@@ -383,7 +383,7 @@ test('the default path is short: 6 to 10 questions for a single priority', () =>
 
 test('configuration: WhatsApp and the lead endpoints are the agreed ones', () => {
   assert.equal(CONFIG.whatsappNumber, '972528089808');
-  assert.equal(CONFIG.formspreeUrl, 'https://formspree.io/f/mvzjeykj');
+  assert.equal(CONFIG.contactUrl, '/api/contact');
   assert.ok(CONFIG.productionHosts.includes('romanoinvest.co.il'));
   assert.equal(CONFIG.calculatorUrl, '/self-employed-tax-calculator/');
 });

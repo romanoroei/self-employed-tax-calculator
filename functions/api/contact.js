@@ -7,15 +7,14 @@
 //   label are set here, never by the browser;
 // - at most RATE_MAX sends per address per hour, and the same phone on the same form counts once an hour;
 // - the e-mail to Roei is the designed right-to-left message of shared/lead-mail.mjs, sent through the MAILER
-//   Worker (Cloudflare Email Routing), like the client questionnaire; Formspree only if that fails. A copy goes
-//   to the Sheets script. If both fail, the message waits in the KV namespace LEADS (14 days at most) and later
+//   Worker (Cloudflare Email Routing), like the client questionnaire. A copy goes
+//   to the Sheets script. If the e-mail fails, the message waits in the KV namespace LEADS (14 days at most) and later
 //   requests try again.
 // Nothing personal is logged; KV keeps hashes for the checks and, only after a failed delivery, the message.
 
 import { renderLead, deliver } from '../../shared/lead-mail.mjs';
 import { clientNet, sheetText } from '../../shared/guard.mjs';
 
-const FORMSPREE = 'https://formspree.io/f/mvzjeykj'; // the agreed Formspree form, used by shared/lead-mail.mjs as the fallback
 const SHEETS = 'https://script.google.com/macros/s/AKfycbwt-mMdDo6fA___Mh57M8085t2bFPiiVpoKhq3j22hNyhqUybEKMp2t9X5RFm6PwlXa3g/exec';
 const ORIGINS = ['https://romanoinvest.co.il', 'https://www.romanoinvest.co.il'];
 const MAX_BODY = 16384;
@@ -90,7 +89,7 @@ export function checkFields(input) {
   return { ok: !Object.keys(errors).length, errors, clean: { name, phone, email } };
 }
 
-// the message for Formspree and Sheets, built from the fixed list of the form
+// the message for the e-mail and Sheets, built from the fixed list of the form
 export function buildFields(formId, body) {
   const form = FORMS[formId];
   const check = checkFields(body.contact);
@@ -127,7 +126,6 @@ export function buildFields(formId, body) {
     const from = line(body.source, 200).replace(/[^A-Za-z0-9_.\-/= ]/g, '');
     if (from) f['מקור הגעה'] = from;
   }
-  if (email) f.email = email; // Formspree uses it as the reply-to address
   return { fields: f, phone };
 }
 
@@ -153,7 +151,7 @@ export function buildMail(formId, f, now) {
 async function sendSheets(env, f) {
   try {
     const body = new URLSearchParams();
-    for (const [k, v] of Object.entries(f)) if (!k.startsWith('_') && k !== 'email') body.set(k, sheetText(v));
+    for (const [k, v] of Object.entries(f)) if (!k.startsWith('_')) body.set(k, sheetText(v));
     await fetch(env.CT_SHEETS_URL || SHEETS, { method: 'POST', body, signal: AbortSignal.timeout(8000) });
   } catch (e) { console.error('contact: sheets unreachable'); }
 }
@@ -166,8 +164,8 @@ async function flushQueue(env) {
     for (const { name } of keys) {
       const raw = await kv.get(name);
       if (!raw) continue;
-      const { msg, page } = JSON.parse(raw);
-      if (msg && await deliver(env, msg, page)) await kv.delete(name);
+      const { msg } = JSON.parse(raw);
+      if (msg && await deliver(env, msg)) await kv.delete(name);
     }
   } catch (e) { console.error('contact: queue'); }
 }
@@ -200,16 +198,15 @@ export async function onRequestPost(context) {
   const dupKey = 'ct:dd:' + await sha(formId + '|' + built.phone.replace(/\D/g, ''));
   if (await db.get(dupKey)) return json(200, { ok: true, duplicate: true });
 
-  const page = FORMS[formId].page;
   const msg = buildMail(formId, f);
-  const [via] = await Promise.all([deliver(env, msg, page), sendSheets(env, f)]);
+  const [via] = await Promise.all([deliver(env, msg), sendSheets(env, f)]);
   const delivered = !!via;
   await db.put(rateKey, String(sent + 1), HOUR);
   if (delivered) {
     await db.put(dupKey, '1', HOUR);
     return json(200, { ok: true, via });
   }
-  if (db.kv && await db.put('ct:q:' + Date.now() + ':' + await sha(built.phone + Math.random()), JSON.stringify({ msg, page }), QUEUE_DAYS * 86400)) {
+  if (db.kv && await db.put('ct:q:' + Date.now() + ':' + await sha(built.phone + Math.random()), JSON.stringify({ msg }), QUEUE_DAYS * 86400)) {
     await db.put(dupKey, '1', HOUR);
     return json(202, { ok: true, queued: true });
   }

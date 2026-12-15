@@ -44,9 +44,9 @@ Campaign link: `https://romanoinvest.co.il/financial-check?ref=partner01&utm_sou
    - a replay of the answers through the same engine;
    - the contact details and the consent version.
 3. It works out the track and the grade itself and builds the message from its own texts.
-4. It sends the message to Formspree, which emails Roei; the address is set in Formspree, not in the code.
+4. It emails the message to Roei through the Cloudflare mailer Worker (workers/questionnaire-mailer.js).
    It also sends a copy to the Google Sheets script.
-5. If Formspree fails, the message waits in the KV namespace `LEADS` for up to 14 days. Every later request
+5. If the e-mail fails, the message waits in the KV namespace `LEADS` for up to 14 days. Every later request
    retries up to 3 waiting messages.
 
 ### Optional settings in Cloudflare Pages
@@ -54,7 +54,7 @@ Campaign link: `https://romanoinvest.co.il/financial-check?ref=partner01&utm_sou
 | Setting | Purpose |
 |---|---|
 | KV binding `LEADS` | Recommended. Holds the waiting messages and the duplicate and rate checks, as hashes only. Without it, the checks run in memory and a failure shows the visitor the phone number. |
-| `FC_FORMSPREE_URL`, `FC_SHEETS_URL` | Replace the endpoints. The defaults are the site's existing ones. |
+| `FC_SHEETS_URL` | Replaces the Sheets endpoint. The default is the site's existing one. |
 | `FC_ALLOWED_ORIGINS` | A comma-separated list replacing the allowed origins. |
 
 On any host other than romanoinvest.co.il, the form does not send. It shows the email Roei would receive.

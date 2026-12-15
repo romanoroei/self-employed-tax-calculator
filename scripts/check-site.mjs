@@ -62,7 +62,7 @@ assert((marketPage.match(/<table data-yield-view=[^>]*class="yield-full"/g)||[])
 assert(!marketPage.includes('class="yield-cta"')&&marketPage.includes('class="yield-wa" href="https://wa.me/972528089808"'),'The market data page: a WhatsApp button per fund, no link back to its own tile');
 assert(home.includes('class="yield-cta" href="/market-data"'),'The home tile sends "where does your fund stand" to /market-data');
 assert(!/gemelhub/i.test(home),'The home page must not mention GemelHub');
-assert(home.includes('action="https://formspree.io/f/mvzjeykj"'),'Incorrect lead endpoint');
+assert(home.includes('id="lead-form" action="/api/contact" method="POST"'),'Incorrect lead endpoint');
 for(const name of ['שם מלא','טלפון','אימייל','מטרה'])assert(home.includes('name="'+name+'"'),'Incorrect form field '+name);
 const js=await readFile(path.join(root,'js/site.js'),'utf8');
 assert(home.includes('data-now-title')&&js.includes("querySelector('[data-now]')"),'Missing what-matters-now tile');
@@ -117,12 +117,12 @@ const knowledge=await readFile(path.join(root,'knowledge.html'),'utf8');
 assert(home.includes('href="/compass"')&&knowledge.includes('href="/compass"'),'The compass must be linked from the home page and the knowledge page');
 // every page with the top bar opens the knowledge page from the "ארביטראז' של ידע" tile
 for(const page of ['index.html','about.html','pension-check.html','financial-planning.html','givatayim.html','management-fees.html','pension-fund-or-managers-insurance.html','old-pension-funds.html','cash-in-bank-account.html','study-fund-withdraw.html','pension-monthly-amount.html','market-data.html','compass.html','study-fund.html','self-employed.html','savings-policy.html','investment-fund.html','severance.html','hachshara-policy.html','phoenix-apollo.html','self-trading-or-managed.html','senior-financial-planning.html','knowledge.html','magazine/financial-calendar.html','magazine/tides-and-waves.html','market-reviews.html',...reviewPages.map(p=>'market-reviews/'+p)])assert((await readFile(path.join(root,page),'utf8')).includes('class="bar-tools-toggle" href="/knowledge"'),'The knowledge tile is missing on '+page);
-assert(cjs.config.includes("formspreeUrl: 'https://formspree.io/f/mvzjeykj'"),'Compass must use the agreed Formspree form');
-// the home form and the compass post to our own function, which forwards to the same Formspree form and Sheets script as the questionnaires
+// the home form and the compass post to our own function, which uses the same mailer and Sheets script as the questionnaires
 {const contactFn=await readFile(path.join(root,'..','functions','api','contact.js'),'utf8');const leadFn=await readFile(path.join(root,'..','functions','api','lead.js'),'utf8');
 const sheetsOf=(t)=>(t.match(/const SHEETS = '([^']+)'/)||[])[1];
 assert(sheetsOf(contactFn)&&sheetsOf(contactFn)===sheetsOf(leadFn),'The contact function must use the same Sheets script as the lead function');
-assert(contactFn.includes("const FORMSPREE = 'https://formspree.io/f/mvzjeykj'"),'The contact function must use the agreed Formspree form');
+// Formspree was removed on 2026-12-16 (Roei): client details go to no second mail service
+for(const f of ['functions/api/contact.js','functions/api/lead.js','functions/api/booking.js','functions/api/questionnaire.js','business-site/index.html','business-site/book.html','business-site/privacy.html','business-site/js/compass/config.js'])assert(!/formspree\.io/i.test(await readFile(path.join(root,'..',f),'utf8')),'Formspree must not come back: '+f);
 assert(js.includes("fetch('/api/contact'")&&!/script\.google|formspree/.test(js),'The home form posts only to its own function');
 assert(cjs.config.includes("contactUrl: '/api/contact'")&&cjs.ui.includes('fetch(cfg.contactUrl')&&!cjs.ui.includes('cfg.sheetsUrl'),'The compass form posts only to its own function');}
 assert(cjs.config.includes("whatsappNumber: '972528089808'"),'Compass WhatsApp number');

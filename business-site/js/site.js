@@ -406,7 +406,7 @@ document.addEventListener('click', (e) => {
   }
 })();
 
-// ===== Lead form: sent to our own function (functions/api/contact.js), which checks it and forwards it to Formspree and Sheets =====
+// ===== Lead form: sent to our own function (functions/api/contact.js), which checks it and sends it by e-mail and to Sheets =====
 (() => {
   const form = document.getElementById('lead-form');
   if (!form) return;
