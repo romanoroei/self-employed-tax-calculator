@@ -15,6 +15,7 @@
 !tests/questionnaire.test.cjs
 !tests/contact.test.cjs
 !tests/booking.test.cjs
+!tests/security.test.cjs
 !tests/fixtures/
 !tests/fixtures/market-review-sample.json
 
@@ -56,3 +57,4 @@
 !shared/
 !shared/lead-mail.mjs
 !shared/ics-busy.mjs
+!shared/guard.mjs

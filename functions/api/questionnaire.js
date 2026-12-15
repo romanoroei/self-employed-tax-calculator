@@ -12,6 +12,8 @@
 // WhatsApp or e-mail. The only things kept (KV binding LEADS, when bound) are hashes for the rate and duplicate
 // checks. Nothing personal is logged.
 
+import { clientNet } from '../../shared/guard.mjs';
+
 const FORMSPREE = 'https://formspree.io/f/mvzjeykj';
 const ORIGINS = ['https://romanoinvest.co.il', 'https://www.romanoinvest.co.il'];
 const MAX_BODY = 40000;
@@ -171,7 +173,7 @@ export async function onRequestPost(context) {
   if (!clean) return json(400, { ok: false, error: 'fields' });
 
   const db = store(env);
-  const ip = request.headers.get('CF-Connecting-IP') || 'unknown';
+  const ip = clientNet(request); // IPv6 counts by network
   const rateKey = 'qn:rl:' + await sha(ip + '|' + new Date().toISOString().slice(0, 13));
   const sent = parseInt((await db.get(rateKey)) || '0', 10);
   if (sent >= RATE_MAX) return json(429, { ok: false, error: 'rate' });

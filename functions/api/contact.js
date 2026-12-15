@@ -13,6 +13,7 @@
 // Nothing personal is logged; KV keeps hashes for the checks and, only after a failed delivery, the message.
 
 import { renderLead, deliver } from '../../shared/lead-mail.mjs';
+import { clientNet, sheetText } from '../../shared/guard.mjs';
 
 const FORMSPREE = 'https://formspree.io/f/mvzjeykj'; // the agreed Formspree form, used by shared/lead-mail.mjs as the fallback
 const SHEETS = 'https://script.google.com/macros/s/AKfycbwt-mMdDo6fA___Mh57M8085t2bFPiiVpoKhq3j22hNyhqUybEKMp2t9X5RFm6PwlXa3g/exec';
@@ -152,7 +153,7 @@ export function buildMail(formId, f, now) {
 async function sendSheets(env, f) {
   try {
     const body = new URLSearchParams();
-    for (const [k, v] of Object.entries(f)) if (!k.startsWith('_') && k !== 'email') body.set(k, v);
+    for (const [k, v] of Object.entries(f)) if (!k.startsWith('_') && k !== 'email') body.set(k, sheetText(v));
     await fetch(env.CT_SHEETS_URL || SHEETS, { method: 'POST', body, signal: AbortSignal.timeout(8000) });
   } catch (e) { console.error('contact: sheets unreachable'); }
 }
@@ -188,7 +189,7 @@ export async function onRequestPost(context) {
   if (!formId) return json(400, { ok: false, error: 'form' });
 
   const db = store(env);
-  const ip = request.headers.get('CF-Connecting-IP') || 'unknown';
+  const ip = clientNet(request); // IPv6 counts by network
   const rateKey = 'ct:rl:' + await sha(ip + '|' + new Date().toISOString().slice(0, 13));
   const sent = parseInt((await db.get(rateKey)) || '0', 10);
   if (sent >= RATE_MAX) return json(429, { ok: false, error: 'rate' });

@@ -211,7 +211,8 @@ test('contact details, campaign sources and the season are checked', async () =>
 async function leadFunction() {
   const src = fs.readFileSync(path.join(root, 'functions/api/lead.js'), 'utf8')
     .replace("'../../business-site/js/fcheck/engine.mjs'", JSON.stringify(pathToFileURL(path.join(root, 'business-site/js/fcheck/engine.mjs')).href))
-    .replace("'../../shared/lead-mail.mjs'", JSON.stringify(pathToFileURL(path.join(root, 'shared/lead-mail.mjs')).href));
+    .replace("'../../shared/lead-mail.mjs'", JSON.stringify(pathToFileURL(path.join(root, 'shared/lead-mail.mjs')).href))
+    .replace("'../../shared/guard.mjs'", JSON.stringify(pathToFileURL(path.join(root, 'shared/guard.mjs')).href));
   const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'fc-')), 'lead.mjs');
   fs.writeFileSync(file, src);
   return import(pathToFileURL(file).href);

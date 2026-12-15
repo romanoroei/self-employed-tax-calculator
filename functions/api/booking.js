@@ -34,12 +34,16 @@
 import { renderLead, deliver } from '../../shared/lead-mail.mjs';
 import { checkFields } from './contact.js';
 import { busyFromIcs } from '../../shared/ics-busy.mjs';
+import { clientNet, sheetText, greetingName } from '../../shared/guard.mjs';
 import { fromAnswers, result as fcResult, answersList as fcAnswers } from '../../business-site/js/fcheck/engine.mjs';
 
 const SHEETS = 'https://script.google.com/macros/s/AKfycbwt-mMdDo6fA___Mh57M8085t2bFPiiVpoKhq3j22hNyhqUybEKMp2t9X5RFm6PwlXa3g/exec';
 const ORIGINS = ['https://romanoinvest.co.il', 'https://www.romanoinvest.co.il'];
 const MAX_BODY = 16384; // the compass summary is up to 6000 characters
 const RATE_MAX = 4;
+// the whole site together: a flood from many addresses cannot fill the calendar at once (env can change both)
+const ALL_HOUR = 15;
+const ALL_DAY = 30;
 const HOUR = 3600;
 
 // the qualifying questions: the page sends a key, the e-mail shows the Hebrew
@@ -141,8 +145,9 @@ function store(env) {
       return hit && hit.until > Date.now() ? hit.value : null;
     },
     async put(key, value, ttl) {
-      if (kv) { try { await kv.put(key, value, { expirationTtl: Math.max(60, ttl) }); } catch (e) { /* the checks are best effort */ } return; }
+      if (kv) { try { await kv.put(key, value, { expirationTtl: Math.max(60, ttl) }); return true; } catch (e) { return false; } }
       memory.set(key, { value, until: Date.now() + ttl * 1000 });
+      return true;
     },
     async del(key) {
       if (kv) { try { await kv.delete(key); } catch (e) { /* expires anyway */ } return; }
@@ -300,6 +305,7 @@ async function sendSheets(env, b, when) {
     if (b.form === 'check') body.set('תשובות השאלון', b.answers.map((x) => `${x.q}: ${x.a}`).join('\n'));
     if (b.form === 'home' || b.form === 'check') body.set('הסכמה לדיוור', b.marketing ? 'כן' : 'לא');
     if (b.sessionId) body.set('מזהה שאלון', b.sessionId);
+    for (const [k, v] of [...body]) body.set(k, sheetText(v));
     await fetch(env.MEET_SHEETS_URL || SHEETS, { method: 'POST', body, signal: AbortSignal.timeout(8000) });
   } catch (e) { console.error('booking: sheets unreachable'); }
 }
@@ -423,7 +429,7 @@ function compassMails(b, w, first, phone, moved) {
     confirm: {
       subject: `השיחה עם רועי רומנו נקבעה: ${w.weekday} ${w.date} ב-${w.time}`,
       html: mailHtml(moved ? 'השיחה שלנו הוזזה' : 'השיחה שלנו נקבעה', [
-        `שלום ${first},`,
+        `שלום${first ? ' ' + first : ''},`,
         box(w),
         moved ? `המועד הקודם בוטל. זה המועד החדש, והוא כבר ביומן שלי.` : null,
         `אני מתקשר אליכם למספר <b dir="ltr">${phone}</b>, מהמספר <b dir="ltr">${PHONE}</b>.`,
@@ -436,7 +442,7 @@ function compassMails(b, w, first, phone, moved) {
     eve: {
       subject: `מחר ב-${w.time}: השיחה עם רועי`,
       html: mailHtml('מחר מדברים', [
-        `שלום ${first},`,
+        `שלום${first ? ' ' + first : ''},`,
         `מחר, ${esc(w.weekday)} ${esc(w.date)}, ב-${esc(w.time)} אני מתקשר אליכם.`,
         `בקשה אחת: פנו לעצמכם את חצי השעה הזו. לא מהאוטו ולא בין סידורים. שיחה ממוקדת של חצי שעה עושה יותר מכל שיחה חטופה.`,
         manageLinks(b, 'משהו השתנה?') || `אם משהו השתנה, השיבו למייל הזה ונקבע מועד אחר.`,
@@ -445,7 +451,7 @@ function compassMails(b, w, first, phone, moved) {
     soon: {
       subject: `היום ב-${w.time}: השיחה עם רועי`,
       html: mailHtml('בעוד שעתיים מדברים', [
-        `שלום ${first},`,
+        `שלום${first ? ' ' + first : ''},`,
         `היום ב-${esc(w.time)} אני מתקשר אליכם מהמספר <b dir="ltr">${PHONE}</b>.`,
         `חצי שעה שקטה, ומתחילים.`,
         manageLinks(b, 'לא מסתדר?'),
@@ -457,7 +463,7 @@ function compassMails(b, w, first, phone, moved) {
 export function clientMails(b, now = Date.now(), moved = false) {
   const w = whenParts(b.start);
   if (plural(b)) {
-    const c = compassMails(b, w, esc(b.contact.name.split(' ')[0]), esc(b.contact.phone), moved);
+    const c = compassMails(b, w, esc(greetingName(b.contact.name)), esc(b.contact.phone), moved);
     if (moved) c.confirm.subject = c.confirm.subject.replace('נקבעה', 'הוזזה');
     const start = Date.parse(b.start);
     const p = zoneParts(start);
@@ -467,13 +473,13 @@ export function clientMails(b, now = Date.now(), moved = false) {
       ...(eve > now + 3600000 ? [{ ...c.eve, at: eve }] : []),
       ...(soon > now + 1800000 ? [{ ...c.soon, at: soon }] : [])];
   }
-  const first = esc(b.contact.name.split(' ')[0]);
+  const first = esc(greetingName(b.contact.name));
   const phone = esc(b.contact.phone);
   const start = Date.parse(b.start);
   const mails = [{
     subject: `השיחה עם רועי רומנו ${moved ? 'הוזזה' : 'נקבעה'}: ${w.weekday} ${w.date} ב-${w.time}`,
     html: mailHtml(moved ? 'השיחה שלנו הוזזה' : 'השיחה שלנו נקבעה', [
-      `היי ${first},`,
+      `היי${first ? ' ' + first : ''},`,
       box(w),
       moved ? `המועד הקודם בוטל. זה המועד החדש, והוא כבר ביומן שלי.` : null,
       `השיחה תגיע מהמספר <b dir="ltr">${PHONE}</b> למספר שלך, <b dir="ltr">${phone}</b>.`,
@@ -491,7 +497,7 @@ export function clientMails(b, now = Date.now(), moved = false) {
       at: eve,
       subject: `מחר ב-${w.time}: חצי שעה שקטה בשבילך`,
       html: mailHtml('מחר מדברים', [
-        `היי ${first},`,
+        `היי${first ? ' ' + first : ''},`,
         `מחר, ${esc(w.weekday)} ${esc(w.date)}, ב-${esc(w.time)} מדברים בטלפון.`,
         `בקשה אחת: פני לעצמך את חצי השעה הזו. לא מהאוטו, לא בין סידורים ולא תוך כדי משהו אחר. שיחה ממוקדת של חצי שעה עושה יותר מכל שיחה חטופה.`,
         manageLinks(b, 'משהו השתנה?') || `אם משהו השתנה, השיבי למייל הזה ונקבע מועד אחר.`,
@@ -504,7 +510,7 @@ export function clientMails(b, now = Date.now(), moved = false) {
       at: soon,
       subject: `היום ב-${w.time}: השיחה עם רועי`,
       html: mailHtml('בעוד שעתיים מדברים', [
-        `היי ${first},`,
+        `היי${first ? ' ' + first : ''},`,
         `היום ב-${esc(w.time)} מדברים בטלפון. השיחה תגיע מהמספר <b dir="ltr">${PHONE}</b>.`,
         `חצי שעה שקטה, ואפשר להתחיל.`,
         manageLinks(b, 'לא מסתדר?'),
@@ -592,12 +598,12 @@ export function rebookUrl(b) {
 }
 export function clientCancelMail(b) {
   const w = whenParts(b.start);
-  const first = esc(b.contact.name.split(' ')[0]);
+  const first = esc(greetingName(b.contact.name));
   const fem = !plural(b);
   return {
     subject: `השיחה עם רועי רומנו בוטלה: ${w.weekday} ${w.date} ב-${w.time}`,
     html: mailHtml('השיחה בוטלה', [
-      `${fem ? 'היי' : 'שלום'} ${first},`,
+      `${fem ? 'היי' : 'שלום'}${first ? ' ' + first : ''},`,
       `השיחה שקבענו ל${esc(w.weekday)} ${esc(w.date)} ב-${esc(w.time)} בוטלה, והתזכורות לא יישלחו.`,
       `${fem ? 'רוצה' : 'רוצים'} לקבוע מועד אחר? ${btn(rebookUrl(b), 'לבחירת מועד חדש', true)}`,
       `אפשר גם לכתוב לי בוואטסאפ או להתקשר: <b dir="ltr">${PHONE}</b>.`,
@@ -739,7 +745,7 @@ export async function onRequestPost({ request, env }, fetcher = fetch) {
   if (typeof body.manage === 'string') return onManage(request, env, body, fetcher);
 
   const db = store(env);
-  const ip = request.headers.get('CF-Connecting-IP') || 'unknown';
+  const ip = clientNet(request); // IPv6 counts by network
   const rateKey = 'mt:rl:' + await sha(ip + '|' + new Date().toISOString().slice(0, 13));
   const tries = parseInt((await db.get(rateKey)) || '0', 10);
   if (tries >= RATE_MAX) return json(429, { ok: false, error: 'rate' });
@@ -752,6 +758,15 @@ export async function onRequestPost({ request, env }, fetcher = fetch) {
   const prev = await db.get(dupKey);
   if (prev) return json(200, { ok: true, duplicate: true, start: prev });
 
+  const hourKey = 'mt:all:' + new Date().toISOString().slice(0, 13);
+  const dayKey = 'mt:all:' + new Date().toISOString().slice(0, 10);
+  const inHour = parseInt((await db.get(hourKey)) || '0', 10);
+  const inDay = parseInt((await db.get(dayKey)) || '0', 10);
+  if (inHour >= (parseInt(env.MEET_MAX_HOUR, 10) || ALL_HOUR) || inDay >= (parseInt(env.MEET_MAX_DAY, 10) || ALL_DAY)) {
+    console.error('booking: site-wide limit reached');
+    return json(429, { ok: false, error: 'busy' });
+  }
+
   const s = Date.parse(b.start);
   try {
     // the slot must still be open: working hours, notice, Outlook, and the calls already booked here
@@ -763,8 +778,12 @@ export async function onRequestPost({ request, env }, fetcher = fetch) {
   }
   const booked = await bookedStarts(db);
   booked.push(b.start);
-  await db.put(BOOKED, JSON.stringify(booked), 50 * 86400);
-  await db.put(dupKey, b.start, 86400);
+  // a booking that cannot be recorded is refused before any e-mail goes out: the slot would stay open for the next
+  // visitor, and the links to move or cancel would lead nowhere
+  if (!(await db.put(BOOKED, JSON.stringify(booked), 50 * 86400))) {
+    console.error('booking: not recorded');
+    return json(503, { ok: false, error: 'store' });
+  }
   if (typeof caches !== 'undefined') { try { await caches.default.delete(new Request(SLOTS_CACHE)); } catch (e) { /* the cache expires in a minute anyway */ } }
 
   // the client's personal link to move or cancel (Roei, 6.12): a random token; KV keeps the call under its hash
@@ -773,6 +792,14 @@ export async function onRequestPost({ request, env }, fetcher = fetch) {
   b.uid = uid(b);
   b.seq = 0;
   b.dup = dupKey;
+  if (!(await saveCall(db, b, []))) {
+    console.error('booking: not recorded');
+    await db.put(BOOKED, JSON.stringify(booked.filter((x) => x !== b.start)), 50 * 86400);
+    return json(503, { ok: false, error: 'store' });
+  }
+  await db.put(dupKey, b.start, 86400);
+  await db.put(hourKey, String(inHour + 1), HOUR);
+  await db.put(dayKey, String(inDay + 1), 86400);
 
   const when = hebrewWhen(b.start);
   const mails = clientMails(b);
@@ -807,7 +834,7 @@ const cleanToken = (t) => (typeof t === 'string' && /^[A-Za-z0-9_-]{20,40}$/.tes
 const KEEP = ['form', 'start', 'contact', 'answers', 'note', 'source', 'summary', 'sessionId', 'topic', 'marketing', 'site', 'uid', 'seq', 'dup', 'moves', 'status', 'was'];
 async function saveCall(db, b, scheduled) {
   const rec = { status: 'booked', moves: 0, ...Object.fromEntries(KEEP.filter((k) => b[k] !== undefined).map((k) => [k, b[k]])), scheduled };
-  await db.put(CALL + await sha(b.token), JSON.stringify(rec), Math.ceil((Date.parse(b.start) + 2 * 86400000 - Date.now()) / 1000));
+  return db.put(CALL + await sha(b.token), JSON.stringify(rec), Math.ceil((Date.parse(b.start) + 2 * 86400000 - Date.now()) / 1000));
 }
 async function loadCall(db, token) {
   const t = cleanToken(token);
@@ -833,14 +860,14 @@ async function manageInfo(env, token) {
   if (!rec) return json(404, { ok: false, error: 'gone' });
   const form = FORMS.includes(rec.form) ? rec.form : 'meet';
   return json(200, {
-    ok: true, status: rec.status, start: rec.start, form, plural: plural(rec), first: rec.contact.name.split(' ')[0],
+    ok: true, status: rec.status, start: rec.start, form, plural: plural(rec), first: greetingName(rec.contact.name),
     open: rec.status === 'booked' && Date.parse(rec.start) > Date.now(), canMove: (rec.moves || 0) < MAX_MOVES, rebook: rebookUrl(rec),
   });
 }
 
 async function onManage(request, env, body, fetcher) {
   const db = store(env);
-  const ip = request.headers.get('CF-Connecting-IP') || 'unknown';
+  const ip = clientNet(request); // IPv6 counts by network
   const rateKey = 'mt:rm:' + await sha(ip + '|' + new Date().toISOString().slice(0, 13));
   const tries = parseInt((await db.get(rateKey)) || '0', 10);
   if (tries >= 8) return json(429, { ok: false, error: 'rate' });
@@ -856,12 +883,14 @@ async function onManage(request, env, body, fetcher) {
   const dropSlot = async (start, add) => {
     const booked = (await bookedStarts(db)).filter((x) => x !== start);
     if (add) booked.push(add);
-    await db.put(BOOKED, JSON.stringify(booked), 50 * 86400);
+    if (!(await db.put(BOOKED, JSON.stringify(booked), 50 * 86400))) return false;
     if (typeof caches !== 'undefined') { try { await caches.default.delete(new Request(SLOTS_CACHE)); } catch (e) { /* a minute anyway */ } }
+    return true;
   };
+  const notSaved = () => { console.error('booking: change not recorded'); return json(503, { ok: false, error: 'store' }); };
 
   if (body.action === 'cancel') {
-    await dropSlot(rec.start);
+    if (!(await dropSlot(rec.start))) return notSaved();
     rec.status = 'cancelled';
     rec.seq = (rec.seq || 0) + 1;
     await saveCall(db, rec, []);
@@ -892,7 +921,7 @@ async function onManage(request, env, body, fetcher) {
       return json(502, { ok: false, error: 'calendar' });
     }
     const was = rec.start;
-    await dropSlot(was, start);
+    if (!(await dropSlot(was, start))) return notSaved();
     await Promise.allSettled((rec.scheduled || []).map((id) => unschedule(env, id, fetcher)));
     const b = { ...rec, start, was, seq: (rec.seq || 0) + 1, moves: (rec.moves || 0) + 1 };
     if (b.dup) await db.put(b.dup, start, 86400);
@@ -915,7 +944,7 @@ async function onManage(request, env, body, fetcher) {
 // "no time fits": the request goes to Roei (the lead e-mail; through Resend when that fails) and to Sheets
 async function onRequest(request, env, body, fetcher) {
   const db = store(env);
-  const ip = request.headers.get('CF-Connecting-IP') || 'unknown';
+  const ip = clientNet(request); // IPv6 counts by network
   const rateKey = 'mt:rl:' + await sha(ip + '|' + new Date().toISOString().slice(0, 13));
   const tries = parseInt((await db.get(rateKey)) || '0', 10);
   if (tries >= RATE_MAX) return json(429, { ok: false, error: 'rate' });

@@ -18,14 +18,48 @@
 // The WhatsApp link page /book (2026-12-06, wa:*): the same steps as home:*, plus wa:view; /book?client=1 for existing clients counts client:*.
 // And visits arriving from a search or AI engine (src:<engine>), and contacts made during such a visit (lead:<engine>).
 // Stores only the label and a number (no IP, cookie or identifier), in the KV namespace bound as STATS.
+// The address is used only, hashed, as a short-lived key of the edge cache for the limit below, never stored with a count.
 // Without that binding it accepts the request and stores nothing, so the page never depends on it.
+
+import { clientNet } from '../../shared/guard.mjs';
 
 const LABEL = /^(?:subscribe:(?:google|apple|outlook|copy)|return:m(?:[1-9]|1[0-2])|contact:(?:whatsapp|phone|email|form|summary(?:-combined)?)|strip:(?:calculator|calendar|study|guide|compass|invest)|hero:(?:need-(?:invest|pension|retire)|invest|compass|knowledge|contact|how|fund-guide|market|policy-guide|policy-fit|policy-join)|path:(?:cash|pension|self|full|retire)|buy:(?:passportcard|harel|fnx)|join:(?:hachshara|fnx|tile-hachshara|tile-fnx|slide-hachshara|slide-fnx|guide-contact|article-hachshara|article-hachshara-offer|article-apollo)|share:(?:self-employed|senior|tides|calendar|savings-policy|investment-fund|severance|hachshara-policy|apollo|self-trading|review-20\d\d-(?:0[1-9]|1[0-2]))|review:(?:hub|(?:view|cta|copy|from-(?:whatsapp|facebook|instagram|tiktok|email|other))-20\d\d-(?:0[1-9]|1[0-2]))|study:(?:start|done|whatsapp|share)|severance:(?:calc|quiz)|senior:calc|compass:(?:step-[a-z]{2,12}|start|resume|pick-[1-6]|primary-[1-6]|stage-[2-5]|done|limited|whatsapp|calculator|share|form|booked|slot|day|nofit|request-(?:sent|fail)|slots-(?:ok|empty|off|error)|fail-(?:taken|calendar|contact|rate|other)|time-(?:fast|mid|slow)|utm-(?:tiktok|instagram|facebook|google|whatsapp|email|youtube|other))|cta:(?:knowledge|market|about|pension-check|financial-planning|givatayim|guide|senior)-(?:top|mid|end)-(?:whatsapp|study|contact)|cta:home-stories-(?:whatsapp|contact)|cta:home-how-contact|cta:financial-planning-(?:sample|life)-contact|sample:(?:view|open)|(?:contact-link|from):[a-z0-9-]{1,50}|float:wa-(?:calculator|home|senior|about|pension|planning|givatayim|guide|self|invest|policy|hachshara|study|severance|knowledge|market|compass|magazine)|(?:home|wa|client):(?:view|start|q-(?:need|amount|focus|study|staff|retire|total|status|when)|slots-(?:ok|empty|off|error)|day|days-more|slot|booked|nofit|request-(?:sent|fail)|fail-(?:taken|calendar|contact|rate|other))|(?:src|lead):(?:google|bing|duckduckgo|chatgpt|perplexity|gemini|copilot|claude)|meet:(?:(?:view|booked)-(?:direct|other|[a-z][a-z0-9_]{0,23})|read-(?:plan|why|what|need)|unlock|go|learn|q-(?:start|need|work|when|sum)|slots-(?:ok|empty|off|error)|day|days-more|slot|form|request-(?:open|fail|sent-(?:direct|other|[a-z][a-z0-9_]{0,23}))|fail-(?:taken|calendar|contact|rate|other)|exit-(?:hero|plan|why|what|need|lock|q-need|q-work|q-when|q-sum|slots|alt|form|request|requested)|contact-(?:phone|whatsapp)|site-(?:top|bottom))|booking:(?:(?:open|cancel|move)-(?:meet|home|check|compass)|gone|fail-(?:taken|calendar|gone|past|limit|cancelled|rate|other))|fc:(?:(?:view|start|sent|booked)-(?:direct|other|[a-z][a-z0-9_]{0,23})|slots-(?:ok|empty|off|error)|day|days-more|slot|nofit|request-(?:sent|fail)|fail-(?:taken|calendar|contact|rate|other)|route-(?:invest|monthly|pension|retire|selfemp|unsure)|exit-[a-z][a-z_]{1,24}|step-[a-z]{2,24}|result-(?:invest|savings|pension|retire|selfemp|general)|form|fail|restart|edit|site-(?:top|bottom|result|success)))$/;
 
+// Every count is a KV write, and the account's daily writes are shared with the bookings and the forms. So only our own
+// pages may count, one network counts at most NET_HOUR an hour, and all of them together at most DAY_MAX a day
+// (COUNT_DAY_MAX changes it; per Cloudflare location). The limits live in the edge cache, which costs no KV write.
+// Past a limit the answer is the same 204 and nothing is stored: a missed statistic never matters to the visitor.
+const ORIGINS = ['https://romanoinvest.co.il', 'https://www.romanoinvest.co.il'];
+const NET_HOUR = 200;
+const DAY_MAX = 600;
+const memory = new Map(); // where there is no edge cache (the tests)
+export function _resetMemory() { memory.clear(); }
+async function sha(s) {
+  const bytes = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s));
+  return [...new Uint8Array(bytes)].map((b) => b.toString(16).padStart(2, '0')).join('').slice(0, 32);
+}
+async function under(name, max, seconds) {
+  const cache = typeof caches !== 'undefined' ? caches.default : null;
+  if (!cache) { const n = memory.get(name) || 0; if (n >= max) return false; memory.set(name, n + 1); return true; }
+  try {
+    const key = new Request('https://count.cache/' + encodeURIComponent(name));
+    const hit = await cache.match(key);
+    const n = hit ? parseInt(await hit.text(), 10) || 0 : 0;
+    if (n >= max) return false;
+    await cache.put(key, new Response(String(n + 1), { headers: { 'Cache-Control': 'public, max-age=' + seconds } }));
+  } catch (e) { /* no limit rather than no count */ }
+  return true;
+}
+
 export async function onRequestPost({ request, env }) {
+  if (!ORIGINS.includes(request.headers.get('Origin') || '')) return new Response(null, { status: 403 });
+  if (Number(request.headers.get('Content-Length') || 0) > 200) return new Response(null, { status: 413 });
   const label = (await request.text()).trim();
   if (!LABEL.test(label)) return new Response(null, { status: 400 });
-  if (env.STATS) {
+  const now = new Date().toISOString();
+  if (env.STATS
+    && await under('net:' + await sha(clientNet(request) + '|' + now.slice(0, 13)), NET_HOUR, 3600)
+    && await under('day:' + now.slice(0, 10), parseInt(env.COUNT_DAY_MAX, 10) || DAY_MAX, 86400)) {
     const key = `${label}:${new Date().toISOString().slice(0, 7)}`;
     const total = parseInt((await env.STATS.get(key)) || '0', 10) + 1;
     await env.STATS.put(key, String(total));

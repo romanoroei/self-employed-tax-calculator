@@ -6,7 +6,7 @@
     <title>שאלון הכרות ראשוני - רועי רומנו מתכנן פיננסי</title>
     <meta name="robots" content="noindex, nofollow">
     <link rel="canonical" href="https://romanoinvest.co.il/questionnaire/">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" integrity="sha512-iecdLmaskl7CVkqkXNQ/ZH/XLlvWZOJyj7Yy7tcenmpD1ypASozpmT/E0iPtmFIB46ZmdtAc9eNBvH0H/ZpiBw==" crossorigin="anonymous" referrerpolicy="no-referrer">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;800&display=swap" rel="stylesheet">
@@ -694,6 +694,10 @@ body > div[style*="z-index: 10000"] {
     </footer>
 
     <script>
+// what the client typed is shown as text, never as HTML
+function escapeHtml(v) {
+    return String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+}
 // ===== Global Variables =====
 let currentQuestionIndex = 0;
 let answers = {};
@@ -1454,7 +1458,7 @@ function generateInputHTML(question) {
         <div class="input-group">
             <input type="${question.type === 'number' ? 'text' : question.type}" ${question.type === 'number' ? 'inputmode="numeric" autocomplete="off"' : ''}
                    id="${question.id}" 
-                   value="${value}"
+                   value="${escapeHtml(value)}"
                    placeholder="הקלד ${question.text}">
         </div>
         <div class="question-actions">
@@ -1693,7 +1697,7 @@ function showSummary() {
             summaryHTML += `
                 <div class="summary-item">
                     <strong>${q.text}</strong>
-                    <span>${answerText}</span>
+                    <span>${escapeHtml(answerText)}</span>
                 </div>
             `;
         }
@@ -2046,7 +2050,7 @@ function editAnswers(preserveState = false) {
                     <input type="${q.type === 'number' ? 'text' : q.type}" ${q.type === 'number' ? 'inputmode="numeric" data-num="1"' : ''}
                            class="edit-input"
                            data-id="${q.id}" 
-                           value="${answers[q.id] || ''}"
+                           value="${escapeHtml(answers[q.id] || '')}"
                            placeholder="${q.text}">
                 `;
                 break;

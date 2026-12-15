@@ -29,7 +29,7 @@ const assets = ['brand-logo.png', 'whatsapp-share-v2.jpg', 'whatsapp-share-v3.jp
 // (ref=client, counters client:*). The older /book?client=1 keeps working.
 const CLIENT_PAGE = 'book-a-meeting';
 const publicSiteEntries = ['index.html','about.html','pension-check.html','financial-planning.html','givatayim.html','management-fees.html','pension-fund-or-managers-insurance.html','old-pension-funds.html','cash-in-bank-account.html','study-fund-withdraw.html','pension-monthly-amount.html','self-employed.html','savings-policy.html','investment-fund.html','severance.html','hachshara-policy.html','phoenix-apollo.html','self-trading-or-managed.html','senior-financial-planning.html','knowledge.html','market-data.html','compass.html','study-fund.html','financial-check.html','meet.html','check.html','booking.html','book.html','how-we-work.html','accessibility.html','disclosure.html','privacy.html','terms.html','favicon.svg','assets','css','js','magazine','questionnaire'];
-const expectedRoot = ['404.html',CLIENT_PAGE+'.html','search-index.json','_redirects','robots.txt','self-employed-tax-calculator','sitemap.xml','market-reviews.html','market-reviews',...publicSiteEntries];
+const expectedRoot = ['404.html',CLIENT_PAGE+'.html','search-index.json','_redirects','_headers','robots.txt','self-employed-tax-calculator','sitemap.xml','market-reviews.html','market-reviews',...publicSiteEntries];
 await mkdir(calc, { recursive: true });
 // Refuse an output tree containing unexpected files rather than uploading them.
 assert.deepEqual((await readdir(output)).filter(n=>!expectedRoot.includes(n)), [], 'Unexpected file in dist; review before publishing');
@@ -102,6 +102,16 @@ for (const page of businessPages) {
 }
 // Short links for the market reviews (romanoinvest.co.il/oct26 and per channel), written from the published reviews.
 await writeFile(path.join(output,'_redirects'), ['# Homepage is served directly; calculator retains its existing path.', '# Market review short links: one per review and channel, to the review with that channel\'s measuring parameters.', ...reviewBuild.redirects].join('\n') + '\n');
+// Security headers of every page (Cloudflare Pages reads dist/_headers). Scripts may come only from this site, Google
+// Analytics, TradingView and Cloudflare's own beacon; no other site may show ours inside a frame. HSTS starts at 30
+// days; raise it once it has run quietly. A new outside script must be added here, or browsers will refuse it.
+await writeFile(path.join(output,'_headers'), ['/*',
+  "  Content-Security-Policy: base-uri 'self'; object-src 'none'; frame-ancestors 'self'; form-action 'self' https://formspree.io; script-src 'self' 'unsafe-inline' https://www.googletagmanager.com https://s3.tradingview.com https://static.cloudflareinsights.com",
+  '  X-Frame-Options: SAMEORIGIN',
+  '  Strict-Transport-Security: max-age=2592000',
+  '  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()',
+  '  Cross-Origin-Opener-Policy: same-origin-allow-popups',
+].join('\n') + '\n');
 await writeFile(path.join(output,'404.html'), '<!doctype html><html lang="he" dir="rtl"><meta charset="utf-8"><title>העמוד לא נמצא</title><h1>העמוד לא נמצא</h1><a href="/">חזרה לאתר</a></html>');
 await writeFile(path.join(output,'robots.txt'), 'User-agent: *\nAllow: /\nSitemap: https://romanoinvest.co.il/sitemap.xml\n');
 const sitePages = ['', 'about', 'pension-check', 'financial-planning', 'givatayim', 'management-fees', 'pension-fund-or-managers-insurance', 'old-pension-funds', 'cash-in-bank-account', 'study-fund-withdraw', 'pension-monthly-amount', 'self-employed', 'savings-policy', 'investment-fund', 'severance', 'hachshara-policy', 'phoenix-apollo', 'self-trading-or-managed', 'senior-financial-planning', 'knowledge', 'market-data', 'compass', 'study-fund', 'accessibility','disclosure','privacy','terms','magazine/tides-and-waves','magazine/financial-calendar',...reviewBuild.sitemap,'self-employed-tax-calculator/'];
@@ -112,7 +122,7 @@ const siteCheck = spawnSync(process.execPath, ['scripts/check-site.mjs'], {cwd:r
 if (siteCheck.error) throw siteCheck.error;
 if (siteCheck.status !== 0) process.exit(siteCheck.status || 1);
 // A failed financial, consent or compass test fails the build and prevents publication.
-const result = spawnSync(process.execPath, ['--test','tests/analytics.test.cjs','tests/pension.test.cjs','tests/combined.test.cjs','tests/compass.test.cjs','tests/reviews.test.cjs','tests/fcheck.test.cjs','tests/questionnaire.test.cjs','tests/contact.test.cjs','tests/booking.test.cjs'], {
+const result = spawnSync(process.execPath, ['--test','tests/analytics.test.cjs','tests/pension.test.cjs','tests/combined.test.cjs','tests/compass.test.cjs','tests/reviews.test.cjs','tests/fcheck.test.cjs','tests/questionnaire.test.cjs','tests/contact.test.cjs','tests/booking.test.cjs','tests/security.test.cjs'], {
   cwd: root, stdio: 'inherit', env: {...process.env, CALCULATOR_TEST_ROOT: calc}
 });
 if (result.error) throw result.error;
