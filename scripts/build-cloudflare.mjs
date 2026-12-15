@@ -103,10 +103,10 @@ for (const page of businessPages) {
 // Short links for the market reviews (romanoinvest.co.il/oct26 and per channel), written from the published reviews.
 await writeFile(path.join(output,'_redirects'), ['# Homepage is served directly; calculator retains its existing path.', '# Market review short links: one per review and channel, to the review with that channel\'s measuring parameters.', ...reviewBuild.redirects].join('\n') + '\n');
 // Security headers of every page (Cloudflare Pages reads dist/_headers). Scripts may come only from this site, Google
-// Analytics, TradingView and Cloudflare's own beacon; no other site may show ours inside a frame. HSTS starts at 30
+// Analytics, TradingView and Cloudflare (its beacon, and the Turnstile check of the booking forms); no other site may show ours inside a frame. HSTS starts at 30
 // days; raise it once it has run quietly. A new outside script must be added here, or browsers will refuse it.
 await writeFile(path.join(output,'_headers'), ['/*',
-  "  Content-Security-Policy: base-uri 'self'; object-src 'none'; frame-ancestors 'self'; form-action 'self' https://formspree.io; script-src 'self' 'unsafe-inline' https://www.googletagmanager.com https://s3.tradingview.com https://static.cloudflareinsights.com",
+  "  Content-Security-Policy: base-uri 'self'; object-src 'none'; frame-ancestors 'self'; form-action 'self' https://formspree.io; script-src 'self' 'unsafe-inline' https://www.googletagmanager.com https://s3.tradingview.com https://challenges.cloudflare.com https://static.cloudflareinsights.com",
   '  X-Frame-Options: SAMEORIGIN',
   '  Strict-Transport-Security: max-age=2592000',
   '  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()',

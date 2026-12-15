@@ -405,6 +405,7 @@
       h('button', { type: 'submit', class: 'mt-btn mt-submit', text: cta }));
     flow.append(h('div', { class: 'mt-step-top' }, h('span', null, h('b', { text: 'פרטים לשיחה' })), h('span', { text: 'נשלחים רק אליי' })), form);
     if (window.rememberContact) window.rememberContact(form);
+    if (REAL && window.humanCheck) window.humanCheck(form);
 
     form.addEventListener('submit', function (e) {
       e.preventDefault();
@@ -439,7 +440,9 @@
         note: f.note.value.trim(), quiet: true, consent: true, website: f.website.value,
       }, state.source);
       var send = REAL
-        ? fetch('/api/booking', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) })
+        ? (window.humanToken ? window.humanToken(form) : Promise.resolve('')).then(function (t) {
+          return fetch('/api/booking', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(Object.assign({ turnstile: t }, payload)) });
+        })
           .then(function (r) { return r.json().catch(function () { return { ok: false }; }); })
         : new Promise(function (res) { setTimeout(function () { res({ ok: true, start: state.slot, preview: true }); }, 700); });
       send.then(function (j) {

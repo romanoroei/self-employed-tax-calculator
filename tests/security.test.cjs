@@ -125,6 +125,28 @@ test('the questionnaire shows typed answers as text', () => {
   assert(!html.includes('value="${value}"') && !html.includes(`value="\${answers[q.id] || ''}"`));
 });
 
+test('with the Turnstile secret set, a booking needs a valid token; "no time fits" and an outage do not block people', () => quiet(async () => {
+  const { isHuman } = await load('functions/api/booking.js');
+  const says = (j) => async () => new Response(JSON.stringify(j));
+  const on = { TURNSTILE_SECRET: 's' };
+  assert.equal(await isHuman({}, ''), true, 'off until the secret is set');
+  assert.equal(await isHuman(on, '', says({ success: true, action: 'booking' })), false);
+  assert.equal(await isHuman(on, 't', says({ success: true, action: 'booking' })), true);
+  assert.equal(await isHuman(on, 't', says({ success: true, action: 'other' })), false);
+  assert.equal(await isHuman(on, 't', says({ success: false, 'error-codes': ['invalid-input-response'] })), false);
+  assert.equal(await isHuman(on, 't', says({ success: false, 'error-codes': ['invalid-input-secret'] })), true, 'a wrong secret must not stop real bookings');
+  assert.equal(await isHuman(on, 't', async () => { throw new Error('down'); }), true);
+  const b = await booking(kv(), on);
+  try {
+    const s = await b.slots();
+    const r = await b.send('203.0.113.5', call(s[0]));
+    assert.equal(r.status, 403);
+    assert.equal(b.mails.length, 0);
+    const q = await b.send('203.0.113.6', { form: 'home', request: true, callback: 'any', consent: true, answers: { need: 'cash' }, contact: { name: 'דנה כהן', phone: '0521234567', email: '' } });
+    assert.equal(q.status, 200);
+  } finally { b.done(); }
+}));
+
 test('the published site carries its security headers', () => {
   const h = fs.readFileSync(path.join(root, 'dist/_headers'), 'utf8');
   for (const x of ["frame-ancestors 'self'", "object-src 'none'", "script-src 'self'", 'X-Frame-Options: SAMEORIGIN', 'Strict-Transport-Security: max-age=']) assert(h.includes(x), x);

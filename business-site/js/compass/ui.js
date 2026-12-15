@@ -411,6 +411,7 @@
         err, submit);
       box.append(f);
       if (window.rememberContact) window.rememberContact(f);
+      if (realBooking && window.humanCheck) window.humanCheck(f);
       f.addEventListener('submit', (e) => {
         e.preventDefault();
         const el = f.elements;
@@ -429,7 +430,7 @@
         ['utm_source', 'utm_medium', 'utm_campaign'].forEach((k) => { const v = (params.get(k) || '').replace(/[^A-Za-z0-9_.\-]/g, '').slice(0, 60); if (v) src[k] = v; });
         const payload = { form: 'compass', slot, contact: { name, phone, email }, goals, summary: E.summary(state, { name, phone, email, source: utm.join(' / ') }), sessionId: state.sessionId, consent: true, website: el.website.value, ...src };
         const send = realBooking
-          ? fetch('/api/booking', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) }).then((r) => r.json().catch(() => ({ ok: false })))
+          ? (window.humanToken ? window.humanToken(f) : Promise.resolve('')).then((turnstile) => fetch('/api/booking', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...payload, turnstile }) })).then((r) => r.json().catch(() => ({ ok: false })))
           : new Promise((ok) => setTimeout(() => ok({ ok: true, start: slot, preview: true }), 600));
         send.then((j) => {
           if (j && j.ok) {

@@ -708,6 +708,24 @@ function sendInvite(env, b, fetcher, moved) {
   }, fetcher);
 }
 
+// ---------------------------------------------------------------- a person, not a bot (Cloudflare Turnstile)
+// The booking forms carry a Turnstile token (js/booking-request.js, humanCheck). It is checked only once the secret
+// TURNSTILE_SECRET is set on the Pages project. "No time fits" needs none, so a visitor whose browser blocks the check
+// can still reach Roei. When Cloudflare itself does not answer, the other limits stand alone.
+export async function isHuman(env, token, fetcher = fetch) {
+  if (!env.TURNSTILE_SECRET) return true;
+  if (typeof token !== 'string' || !token || token.length > 2048) return false;
+  try {
+    const r = await fetcher('https://challenges.cloudflare.com/turnstile/v0/siteverify', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ secret: env.TURNSTILE_SECRET, response: token }), signal: AbortSignal.timeout(8000),
+    });
+    const j = await r.json();
+    if ((j['error-codes'] || []).some((c) => /secret|internal/.test(c))) { console.error('booking: turnstile setup', j['error-codes'].join()); return true; }
+    return j.success === true && j.action === 'booking';
+  } catch (e) { console.error('booking: turnstile unreachable'); return true; }
+}
+
 // ---------------------------------------------------------------- handlers
 const SLOTS_CACHE = 'https://booking.cache/slots';
 export async function onRequestGet({ request, env }, fetcher = fetch) {
@@ -758,6 +776,7 @@ export async function onRequestPost({ request, env }, fetcher = fetch) {
   const prev = await db.get(dupKey);
   if (prev) return json(200, { ok: true, duplicate: true, start: prev });
 
+  if (!(await isHuman(env, body.turnstile, fetcher))) return json(403, { ok: false, error: 'human' });
   const hourKey = 'mt:all:' + new Date().toISOString().slice(0, 13);
   const dayKey = 'mt:all:' + new Date().toISOString().slice(0, 10);
   const inHour = parseInt((await db.get(hourKey)) || '0', 10);

@@ -79,6 +79,50 @@
     } catch (e) { /* private mode: nothing is remembered */ }
   };
 
+  // Cloudflare Turnstile in the booking forms: most visitors see nothing; a doubtful visit gets one box to tick.
+  // humanCheck(form) puts it above the button; humanToken(form) gives the token for the server, or '' when the check is
+  // blocked or slow (functions/api/booking.js decides). A token works once, so a second try asks for a new one.
+  var SITE_KEY = '0x4AAAAAAGxjTPTGrm6jPfen';
+  var loading = null;
+  function turnstile() {
+    loading = loading || new Promise(function (ok, no) {
+      var s = document.createElement('script');
+      s.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
+      s.async = true;
+      s.onload = function () { if (window.turnstile) ok(window.turnstile); else no(); };
+      s.onerror = function () { loading = null; no(); };
+      document.head.append(s);
+    });
+    return loading;
+  }
+  var checks = new WeakMap();
+  window.humanCheck = function (form, key) {
+    if (!form || checks.has(form)) return;
+    var box = document.createElement('div');
+    box.className = 'human-check';
+    var submit = form.querySelector('[type="submit"]');
+    submit.parentNode.insertBefore(box, submit);
+    var c = { token: '', used: false, id: null, api: null, waiting: [] };
+    checks.set(form, c);
+    turnstile().then(function (api) {
+      c.api = api;
+      c.id = api.render(box, {
+        sitekey: key || SITE_KEY, action: 'booking', language: 'he', appearance: 'interaction-only', size: 'flexible',
+        callback: function (t) { c.token = t; c.waiting.splice(0).forEach(function (f) { f(t); }); },
+        'expired-callback': function () { c.token = ''; },
+        'error-callback': function () { c.token = ''; return true; },
+      });
+    }).catch(function () { c.waiting.splice(0).forEach(function (f) { f(''); }); });
+  };
+  window.humanToken = function (form) {
+    var c = checks.get(form);
+    if (!c) return Promise.resolve('');
+    if (c.used && c.api) { c.token = ''; c.api.reset(c.id); }
+    c.used = true;
+    if (c.token) return Promise.resolve(c.token);
+    return new Promise(function (ok) { c.waiting.push(ok); setTimeout(function () { ok(''); }, 20000); });
+  };
+
   window.bookingRequest = function (o) {
     var v = VOICE[o.voice === 'f' ? 'f' : 'pl'];
     var count = o.count || function () {};

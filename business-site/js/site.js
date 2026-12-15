@@ -729,6 +729,7 @@ document.addEventListener('click', (e) => {
       h('div', { class: 'visually-hidden', 'aria-hidden': 'true' }, h('label', {}, 'אתר ', h('input', { name: 'website', tabindex: '-1', autocomplete: 'off' }))),
       err, submit);
     if (window.rememberContact) window.rememberContact(f);
+    if (REAL && window.humanCheck) window.humanCheck(f);
     f.addEventListener('submit', (e) => {
       e.preventDefault();
       if (submit.disabled) return;
@@ -748,7 +749,7 @@ document.addEventListener('click', (e) => {
       ['utm_source', 'utm_medium', 'utm_campaign'].forEach((k) => { const v = (params.get(k) || '').replace(/[^A-Za-z0-9_.\-]/g, '').slice(0, 60); if (v) src[k] = v; });
       const payload = { form: 'home', slot: st.slot, contact: { name, phone, email }, answers: Object.fromEntries(flow().map((q) => [q.key, st.answers[q.key]]).filter(([, v]) => v)), note: el.note.value.trim(), quiet: true, consent: true, marketing: el.marketing.checked, website: el.website.value, ...REF, ...fromTag, ...src };
       const send = REAL
-        ? fetch('/api/booking', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) }).then((r) => r.json().catch(() => ({ ok: false })))
+        ? (window.humanToken ? window.humanToken(f) : Promise.resolve('')).then((turnstile) => fetch('/api/booking', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...payload, turnstile }) })).then((r) => r.json().catch(() => ({ ok: false })))
         : new Promise((ok) => setTimeout(() => ok({ ok: true, start: st.slot, preview: true }), 600));
       const again = (msg) => { submit.disabled = false; submit.textContent = cta; err.hidden = false; err.textContent = msg; };
       send.then((j) => {
