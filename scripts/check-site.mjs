@@ -76,7 +76,8 @@ const robots=await readFile(path.join(root,'robots.txt'),'utf8');
 assert(robots.includes('Allow: /')&&!robots.includes('Disallow: /'),'Production crawling blocked');
 const sitemap=await readFile(path.join(root,'sitemap.xml'),'utf8');
 const reviewPages=(await readdir(path.join(root,'market-reviews'))).filter(n=>n.endsWith('.html'));
-assert.equal([...sitemap.matchAll(/<loc>/g)].length,30+reviewPages.length,'Sitemap must include all thirty canonical pages and every published review');
+assert.equal([...sitemap.matchAll(/<loc>/g)].length,31+reviewPages.length,'Sitemap must include all thirty-one canonical pages and every published review');
+assert(sitemap.includes('<loc>https://romanoinvest.co.il/whatsapp-privacy</loc>'),'WhatsApp privacy page missing from sitemap');
 for(const p of reviewPages)assert(sitemap.includes('<loc>https://romanoinvest.co.il/market-reviews/'+p.replace(/\.html$/,'')+'</loc>'),'Review missing from the sitemap: '+p);
 assert(!sitemap.includes('<loc>https://romanoinvest.co.il/market-reviews</loc>'),'The reviews hub stays out of the sitemap');
 // /financial-check (the campaign page): not in the sitemap, linked from no page; Google Analytics only through the shared cookie notice.
@@ -147,7 +148,7 @@ assert(sf.includes('src="js/study-fund.js')&&sfjs.includes('972528089808'),'The 
 for(const page of ['knowledge.html','self-employed.html']){const t=await readFile(path.join(root,page),'utf8');assert(t.includes('href="/study-fund"')&&!t.includes('KerenHeshtalmut'),'Link the study fund check on the site, not on GitHub Pages: '+page);}}
 // SEO: guides carry Article + breadcrumb data that parses, and the legal pages carry a share image
 for(const p of ["self-employed","savings-policy","investment-fund","severance","hachshara-policy","phoenix-apollo","self-trading-or-managed","senior-financial-planning","magazine/tides-and-waves","magazine/financial-calendar"]){const t=await readFile(path.join(root,p+".html"),"utf8");const m=t.match(/<script type="application\/ld\+json">(.*?)<\/script>/);assert(m,"Structured data missing: "+p);const g=JSON.parse(m[1])["@graph"];assert(g.some(x=>x["@type"]==="Article")&&g.some(x=>x["@type"]==="BreadcrumbList"),"Article and breadcrumb data needed: "+p);}
-for(const p of ["accessibility","disclosure","privacy","terms"])assert((await readFile(path.join(root,p+".html"),"utf8")).includes("og:image"),"Share image missing: "+p);
+for(const p of ["accessibility","disclosure","privacy","whatsapp-privacy","terms"])assert((await readFile(path.join(root,p+".html"),"utf8")).includes("og:image"),"Share image missing: "+p);
 // Structured data: every block parses; one Person (#roei) with the license; FAQPage matches the questions on the page; the about page is its ProfilePage, with the Person inline (Google rejects a bare @id as mainEntity) and a full ISO dateModified.
 for(const file of published.filter(p=>p.endsWith('.html'))){const t=await readFile(file,'utf8');for(const m of t.matchAll(/<script type="application\/ld\+json">(.*?)<\/script>/gs))JSON.parse(m[1]);
   const faqs=(t.match(/<details class="fold faq-item">/g)||[]).length;if(faqs){const f=[...t.matchAll(/<script type="application\/ld\+json">(.*?)<\/script>/gs)].map(m=>JSON.parse(m[1])).find(x=>x['@type']==='FAQPage');assert(f&&f.mainEntity.length===faqs,'FAQPage must hold every question on '+path.relative(root,file));}}
