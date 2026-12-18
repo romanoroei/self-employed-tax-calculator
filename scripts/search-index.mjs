@@ -10,7 +10,7 @@ const text = (html) => html
   .replace(/&nbsp;/g, ' ').replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&')
   .replace(/\s+/g, ' ').trim();
 
-const SKIP = new Set(['knowledge', 'accessibility', 'disclosure', 'privacy', 'terms']);
+const SKIP = new Set(['knowledge', 'accessibility', 'disclosure', 'privacy', 'whatsapp-privacy', 'terms']);
 const KINDS = { '': 'עמוד הבית', about: 'עליי', givatayim: 'מתכנן פיננסי בגבעתיים' };
 // small ranking nudges: the guides first, the local page last
 const WEIGHT = { '': -4, about: -2, givatayim: -4 };
