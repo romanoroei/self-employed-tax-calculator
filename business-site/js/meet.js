@@ -14,7 +14,7 @@
   var LIVE = ['romanoinvest.co.il', 'www.romanoinvest.co.il'].indexOf(location.hostname) !== -1;
   // a branch preview can use the real calendar and booking with ?live=1 (counters stay off there)
   var REAL = LIVE || (/\.romanoinvest-git\.pages\.dev$/.test(location.hostname) && /[?&]live=1(?:&|$)/.test(location.search));
-  var PARTNERS = ['partner01'];
+  var PARTNERS = ['partner', 'partner01']; // partner01: the first form of the same link, kept working (Roei, 21.12)
   var KEY = 'rr-meet';
   var TZ = 'Asia/Jerusalem';
   var PHONE = '052-8089808';
@@ -27,7 +27,7 @@
     { key: 'work', title: 'מה המצב התעסוקתי שלך היום?', opts: [['employee', 'שכירה'], ['self', 'עצמאית'], ['both', 'שכירה וגם עצמאית'], ['break', 'לא עובדת כרגע']], two: true },
     { key: 'when', title: 'מתי את רוצה לטפל בזה?', opts: [['now', 'כמה שיותר מוקדם'], ['soon', 'בשלושת החודשים הקרובים'], ['look', 'בודקת כיוון']] },
     // free money only (Roei, 21.12): under 100,000 gets the short form instead of the calendar (isSmall)
-    { key: 'free', title: 'כמה כסף פנוי יש לך היום להשקעה?', hint: 'עו"ש, פיקדונות וחסכונות נזילים, בלי הפנסיה.', opts: [['u100', 'פחות מ-100 אלף'], ['s2', 'בין 100 ל-300 אלף'], ['s3', '300 אלף – מיליון'], ['s4', 'מעל מיליון']] },
+    { key: 'free', title: 'כמה כסף פנוי יש לך היום להשקעה?', hint: 'עו"ש, פיקדונות וחסכונות נזילים. בלי פנסיה ובלי קרן השתלמות, גם אם היא נזילה.', opts: [['u100', 'פחות מ-100 אלף'], ['s2', 'בין 100 ל-300 אלף'], ['s3', '300 אלף – מיליון'], ['s4', 'מעל מיליון']] },
   ];
 
   var SMALL_DONE = 'אעבור על מה שכתבת ואחזור אלייך אם אוכל לעזור.';
