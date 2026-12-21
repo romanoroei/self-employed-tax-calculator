@@ -316,6 +316,14 @@ async function sendSheets(env, b, when) {
     if (b.form === 'check') body.set('תשובות השאלון', b.answers.map((x) => `${x.q}: ${x.a}`).join('\n'));
     if (b.form === 'home' || b.form === 'check') body.set('הסכמה לדיוור', b.marketing ? 'כן' : 'לא');
     if (b.sessionId) body.set('מזהה שאלון', b.sessionId);
+    // The sheet's own script keeps only eight fixed fields and drops the source and the time, so /meet repeats them in two
+    // columns it does keep. The pilot tab in the sheet picks its leads by the ref= here (Roei, 21.12).
+    if (kind(b) === KIND.meet) {
+      const free = b.answers.find((x) => x.key === 'free');
+      if (free) body.set('סכום פנוי להשקעה', free.a);
+      const src = Object.entries(b.source).map(([k, v]) => `${k}=${v}`).join(' ');
+      body.set('הערות נוספות', `${small(b) ? 'השאירה פרטים, לא נקבעה שיחה' : 'שיחה: ' + when} | ${src || 'ישיר'}`);
+    }
     for (const [k, v] of [...body]) body.set(k, sheetText(v));
     await fetch(env.MEET_SHEETS_URL || SHEETS, { method: 'POST', body, signal: AbortSignal.timeout(8000) });
   } catch (e) { console.error('booking: sheets unreachable'); }

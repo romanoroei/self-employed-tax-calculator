@@ -380,6 +380,19 @@ test('"no time fits" on all four pages: a request without a slot, Roei gets ever
     assert.equal(row.get('מקור'), 'אתר עסקי, דף הבית – לא מצא שעה ביומן, לחזור לתיאום');
     assert(row.get('מועד שיחה').includes('בערב'));
     assert(!g.calls.some((c) => c.url.endsWith('.ics')), 'the calendar is not touched');
+    assert(!row.has('הערות נוספות') && !row.has('סכום פנוי להשקעה'), 'only /meet fills the two extra columns');
+    // /meet: the free sum and the source reach columns the sheet keeps; the pilot tab looks for ref=partner01
+    posted.length = 0;
+    const lowReq = { request: true, callback: 'any', contact: { ...contact, phone: '050-7777777' }, answers: { need: 'cash', free: 'u100' }, consent: true, ref: 'partner01' };
+    assert.equal((await m.onRequestPost({ request: req(lowReq), env }, g)).status, 200);
+    const lowRow = new URLSearchParams(posted.find((p) => p.url.includes('script.google.com')).body);
+    assert.equal(lowRow.get('סכום פנוי להשקעה'), 'פחות מ-100 אלף');
+    assert.equal(lowRow.get('הערות נוספות'), 'השאירה פרטים, לא נקבעה שיחה | ref=partner01');
+    posted.length = 0;
+    const later = { ...lowReq, callback: 'morning', contact: { ...contact, phone: '050-8888888' }, answers: { need: 'cash', free: 's3' }, ref: undefined };
+    assert.equal((await m.onRequestPost({ request: req(later), env }, g)).status, 200);
+    const laterRow = new URLSearchParams(posted.find((p) => p.url.includes('script.google.com')).body);
+    assert(laterRow.get('הערות נוספות').startsWith('שיחה: לתאם אישית') && laterRow.get('הערות נוספות').endsWith('| ישיר'));
     const again = await m.onRequestPost({ request: req(home), env }, g);
     assert.equal((await again.json()).duplicate, true, 'a double click sends once');
   } finally { globalThis.fetch = realFetch; }
