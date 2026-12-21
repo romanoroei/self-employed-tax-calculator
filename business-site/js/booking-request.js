@@ -2,6 +2,7 @@
 // It opens inside the booking card, in place of the calendar, with a way back. Name, phone, when it suits them to be
 // called back, an optional note. It posts to /api/booking with request:true and the page's own answers, so Roei's
 // e-mail carries everything the visitor already filled in and says that no time in his calendar suited them.
+// /meet uses it for under 100,000 free too (Roei, 21.12): text replaces wording, askWhen:false drops the callback times.
 // Usage: bookingRequest({ voice: 'pl' | 'f', real, payload: () => ({ form, answers, ... }), count, onBack, title: 'h3' | 'h4', button })
 (function () {
   var PHONE = '052-8089808';
@@ -124,11 +125,12 @@
   };
 
   window.bookingRequest = function (o) {
-    var v = VOICE[o.voice === 'f' ? 'f' : 'pl'];
+    var v = Object.assign({ top: 'תיאום אישי', back: 'חזרה ליומן' }, VOICE[o.voice === 'f' ? 'f' : 'pl'], o.text || {});
+    var askWhen = o.askWhen !== false;
     var count = o.count || function () {};
     var Title = o.title || 'h3';
     var box = h('div', { class: 'br' });
-    var picked = '';
+    var picked = askWhen ? '' : 'any';
 
     function focusIn(sel) { var el = box.querySelector(sel); if (el) { el.setAttribute('tabindex', '-1'); el.focus({ preventScroll: true }); } }
 
@@ -148,7 +150,7 @@
       }
       var submit = h('button', { type: 'submit', class: o.button || 'button', text: 'שליחה לרועי' });
       var f = h('form', { class: 'br-form', novalidate: true },
-        h('p', { class: 'br-label', 'aria-hidden': 'true', text: v.when }), chips,
+        askWhen ? [h('p', { class: 'br-label', 'aria-hidden': 'true', text: v.when }), chips] : null,
         h('div', { class: 'br-pair' }, field('name', 'שם מלא', 'text', 'name'), field('phone', 'טלפון', 'tel', 'tel')),
         field('note', v.note, 'text', 'off', true),
         h('label', { class: 'br-consent' }, h('input', { type: 'checkbox', name: 'consent' }),
@@ -205,9 +207,10 @@
     }
 
     box.append(
-      h('div', { class: 'br-top' }, h('span', { text: 'תיאום אישי' }),
-        h('button', { type: 'button', class: 'br-back', text: 'חזרה ליומן', onclick: function () { if (o.onBack) o.onBack(); } })),
+      h('div', { class: 'br-top' }, h('span', { text: v.top }),
+        h('button', { type: 'button', class: 'br-back', text: v.back, onclick: function () { if (o.onBack) o.onBack(); } })),
       h(Title, { class: 'br-title', text: v.title }),
+      v.intro ? h('p', { class: 'br-intro', text: v.intro }) : '',
       form());
     box.focusTitle = function () { focusIn('.br-title'); };
     return box;

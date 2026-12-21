@@ -836,6 +836,7 @@ html:not(.js) .panel + .panel { margin-top: 32px; }
 .br-back { appearance: none; border: 0; padding: 4px 0; background: none; font: inherit; font-weight: 700; color: var(--gold); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 .br-title { margin: 0; font-size: var(--t-3, 22px); font-weight: 800; line-height: 1.25; color: var(--on-dark); }
 .br-title:focus { outline: none; }
+.br-intro { margin: 0; line-height: 1.6; color: var(--on-dark-soft); }
 .br-form { display: grid; gap: 8px; }
 .br-label { margin: 0; font-size: var(--t-5, 15px); font-weight: 700; color: var(--on-dark); }
 .br-chips { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }

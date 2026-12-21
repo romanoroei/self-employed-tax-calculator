@@ -70,6 +70,11 @@ export const QUESTIONS = {
     q: 'סדר גודל החסכונות',
     a: { s1: 'עד 100 אלף', s2: '100–300 אלף', s3: '300 אלף – מיליון', s4: 'מעל מיליון', s0: 'מעדיפה לא לציין' },
   },
+  // free money only, since 21.12 (Roei); sum stays for tabs opened before that
+  free: {
+    q: 'כסף פנוי להשקעה',
+    a: { u100: 'פחות מ-100 אלף', s2: '100–300 אלף', s3: '300 אלף – מיליון', s4: 'מעל מיליון' },
+  },
 };
 
 // the sums: the same brackets as the site questionnaire /check (Roei, 5.12: one scale across the site)
@@ -231,6 +236,8 @@ function buildCore(body, now, request) {
   const existing = home && body.ref === 'client';
   if (existing) answers.length = 0;
   else if (!answers.some((x) => x.key === 'need')) return { error: 'answers' };
+  // /meet: under 100,000 free does not book a call, only leaves details (Roei, 21.12)
+  if (!home && !request && answers.some((x) => x.key === 'free' && x.value === 'u100')) return { error: 'answers' };
   const note = line(body.note, 400);
   // the home booking is always ref=home, or ref=wa / ref=client from the links Roei sends (/book, /book?client=1)
   const source = home ? { ref: existing ? 'client' : body.ref === 'wa' ? 'wa' : 'home' } : {};
@@ -265,25 +272,29 @@ export function buildMail(b, when) {
 // "no time fits": Roei's e-mail says it first, then when to call back and everything the visitor already answered
 const WHO = { meet: { who: 'הלקוחה', did: 'לא הצליחה למצוא', her: 'לה', to: 'אליה', filled: 'מה שמילאה' }, other: { who: 'הלקוח', did: 'לא הצליח למצוא', her: 'לו', to: 'אליו', filled: 'מה שמילא' } };
 const who = (b) => WHO[plural(b) ? 'other' : 'meet'];
-export const REQUEST_LINE = (b) => { const w = who(b); return `${w.who} ${w.did} ביומן שלך מועד שמתאים ${w.her}. צריך לחזור ${w.to} לתיאום שיחה אישי.`; };
+// /meet, under 100,000 free: she never saw the calendar, and Roei decides whether to call
+const small = (b) => kind(b) === KIND.meet && b.answers.some((x) => x.key === 'free' && x.value === 'u100');
+export const REQUEST_LINE = (b) => { if (small(b)) return 'יש לה פחות מ-100 אלף ₪ פנויים, ולכן היומן לא הוצג לה. נכתב לה שתחזור אליה אם תוכל לעזור.'; const w = who(b); return `${w.who} ${w.did} ביומן שלך מועד שמתאים ${w.her}. צריך לחזור ${w.to} לתיאום שיחה אישי.`; };
 export function buildRequestMail(b) {
   const w = who(b);
-  const todo = [{ q: '', a: REQUEST_LINE(b) }, { q: 'מתי נוח שתחזור', a: b.callback }];
-  if (b.note) todo.push({ q: 'הערה', a: b.note });
+  const low = small(b);
+  const todo = [{ q: '', a: REQUEST_LINE(b) }];
+  if (!low) todo.push({ q: 'מתי נוח שתחזור', a: b.callback });
+  if (b.note) todo.push({ q: low ? 'מה הכי חשוב לה' : 'הערה', a: b.note });
   const rows = b.answers.map((x) => ({ q: x.q, a: x.a }));
   const src = Object.entries(b.source).map(([k, v]) => `${k}=${v}`).join(' · ');
   rows.push({ q: 'מקור הגעה', a: src || 'ישיר' });
   if (b.sessionId) rows.push({ q: 'מזהה שאלון', a: b.sessionId });
-  const sections = [{ title: 'לחזור לתיאום אישי', rows: todo }, { title: `${w.filled} באתר`, rows }];
+  const sections = [{ title: low ? 'להחליט אם לחזור' : 'לחזור לתיאום אישי', rows: todo }, { title: `${w.filled} באתר`, rows }];
   if (b.summary) sections.push({ title: summaryTitle(b), rows: [{ q: '', a: b.summary }] });
   return renderLead({
-    subject: `לחזור לתיאום שיחה – ${b.contact.name} (לא נמצא מועד ביומן)`,
-    kicker: kind(b).kicker.replace('שיחה שנקבעה', 'לא נמצא מועד ביומן, בקשה לתיאום אישי'),
+    subject: low ? `השאירה פרטים – ${b.contact.name} (פחות מ-100 אלף פנויים)` : `לחזור לתיאום שיחה – ${b.contact.name} (לא נמצא מועד ביומן)`,
+    kicker: low ? 'פרטים מדף הקהילה (/meet), פחות מ-100 אלף פנויים' : kind(b).kicker.replace('שיחה שנקבעה', 'לא נמצא מועד ביומן, בקשה לתיאום אישי'),
     name: b.contact.name, phone: b.contact.phone, email: b.contact.email,
     sections,
   });
 }
-export const requestSource = (b) => kind(b).sheets.replace('שיחה נקבעה', 'לא מצא שעה ביומן, לחזור לתיאום');
+export const requestSource = (b) => kind(b).sheets.replace('שיחה נקבעה', small(b) ? 'פחות מ-100 אלף פנויים, השאירה פרטים' : 'לא מצא שעה ביומן, לחזור לתיאום');
 
 export function hebrewWhen(iso) {
   const d = new Date(iso);

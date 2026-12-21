@@ -354,6 +354,17 @@ test('"no time fits" on all four pages: a request without a slot, Roei gets ever
     // /meet speaks of a woman; the compass sends its summary
     const meet = m.buildBooking({ request: true, callback: 'morning', contact, answers: { need: 'cash', work: 'self' }, consent: true, ref: 'partner01' });
     assert(m.buildRequestMail(meet).html.includes('הלקוחה לא הצליחה למצוא'), 'feminine on /meet, no quiet box needed');
+    // under 100,000 free on /meet: no booking, only details, and the e-mail says so
+    const low = { contact: { ...contact, email: 'dana@example.com' }, answers: { need: 'cash', free: 'u100' }, note: 'לחסוך לדירה', consent: true, quiet: true, ref: 'partner01' };
+    assert.equal(m.buildBooking({ ...low, slot: '2026-12-03T08:00:00.000Z' }, Date.parse('2026-12-01T08:00:00Z')).error, 'answers');
+    const ok = m.buildBooking({ ...low, answers: { need: 'cash', free: 's2' }, slot: '2026-12-03T08:00:00.000Z' }, Date.parse('2026-12-01T08:00:00Z'));
+    assert(!ok.error && ok.answers.some((x) => x.a === '100–300 אלף'));
+    const small = m.buildBooking({ ...low, request: true, callback: 'any' });
+    assert(!small.error);
+    assert(m.REQUEST_LINE(small).includes('היומן לא הוצג לה') && m.requestSource(small).includes('פחות מ-100 אלף'));
+    const lowMail = JSON.stringify(m.buildRequestMail(small));
+    assert(lowMail.includes('השאירה פרטים') && lowMail.includes('לחסוך לדירה') && lowMail.includes('partner01'));
+    assert(!lowMail.includes('לא נמצא מועד') && !lowMail.includes('מתי נוח שתחזור'));
     const compass = m.buildBooking({ form: 'compass', request: true, callback: 'any', contact, goals: ['פנסיה'], summary: 'סיכום המצפן לבדיקה', sessionId: 'abc', consent: true });
     assert(m.buildRequestMail(compass).html.includes('סיכום המצפן לבדיקה'));
 

@@ -26,8 +26,11 @@
     { key: 'need', title: 'מה הכי חשוב לך לבדוק בשיחה?', opts: [['cash', 'כסף שיושב בעו"ש ובפיקדונות'], ['pension', 'פנסיה, דמי ניהול וכיסויים'], ['study', 'קרן השתלמות והטבות מס'], ['change', 'לפני שינוי: עבודה, עצמאות, חופשת לידה'], ['all', 'תמונה מלאה של הכול']] },
     { key: 'work', title: 'מה המצב התעסוקתי שלך היום?', opts: [['employee', 'שכירה'], ['self', 'עצמאית'], ['both', 'שכירה וגם עצמאית'], ['break', 'לא עובדת כרגע']], two: true },
     { key: 'when', title: 'מתי את רוצה לטפל בזה?', opts: [['now', 'כמה שיותר מוקדם'], ['soon', 'בשלושת החודשים הקרובים'], ['look', 'בודקת כיוון']] },
-    { key: 'sum', title: 'סדר גודל של כל החסכונות יחד?', hint: 'פנסיה, השתלמות וכסף פנוי. עוזר לי להתכונן לשיחה שלך.', opts: [['s2', 'בין 100 ל-300 אלף'], ['s3', '300 אלף – מיליון'], ['s4', 'מעל מיליון']] },
+    // free money only (Roei, 21.12): under 100,000 gets the short form instead of the calendar (isSmall)
+    { key: 'free', title: 'כמה כסף פנוי יש לך היום להשקעה?', hint: 'עו"ש, פיקדונות וחסכונות נזילים, בלי הפנסיה.', opts: [['u100', 'פחות מ-100 אלף'], ['s2', 'בין 100 ל-300 אלף'], ['s3', '300 אלף – מיליון'], ['s4', 'מעל מיליון']] },
   ];
+
+  var SMALL_DONE = 'אעבור על מה שכתבת ואחזור אלייך אם אוכל לעזור.';
 
   // ---------- helpers ----------
   function h(tag, attrs) {
@@ -63,6 +66,9 @@
     var v = (params.get(k) || '').replace(/[^A-Za-z0-9_.\-]/g, '').slice(0, 60);
     if (v) state.source[k] = v;
   });
+  // a tab left open since before the free-money question: ask it before the calendar
+  if (!state.booked && !state.requested && state.step >= QUESTIONS.length && !state.answers.free) { state.step = QUESTIONS.length - 1; state.slot = null; }
+  var isSmall = function () { return state.answers.free === 'u100'; };
   var save = function () { session.set(state); };
   save();
   var ref = !state.source.ref ? 'direct' : PARTNERS.indexOf(state.source.ref.toLowerCase()) !== -1 ? state.source.ref.toLowerCase() : 'other';
@@ -193,6 +199,7 @@
     if (state.booked) return renderDone();
     if (state.step < QUESTIONS.length) return renderQuestion(state.step);
     if (state.requested) return renderRequested();
+    if (isSmall()) return renderSmall();
     if (state.request && !state.slot) return renderRequest();
     if (!state.slot) return renderSlots();
     return renderForm();
@@ -249,6 +256,7 @@
               type: 'button', class: 'mt-opt', 'aria-pressed': state.answers[q.key] === o[0] ? 'true' : 'false', text: o[1],
               onclick: function (e) {
                 state.answers[q.key] = o[0];
+                if (isSmall()) state.slot = null;
                 state.step = i + 1;
                 save();
                 var btns = e.currentTarget.parentNode.children;
@@ -372,11 +380,36 @@
       onBack: function () { state.request = false; save(); renderFlow(); focusTitle('h3'); },
     }));
   }
+  // under 100,000 free: no calendar, a short form, and Roei decides whether to call (Roei, 21.12)
+  function renderSmall() {
+    where = 'small';
+    step('small');
+    if (!window.bookingRequest) return renderAlt('error');
+    flow.append(window.bookingRequest({
+      voice: 'f', real: REAL, title: 'h3', button: 'mt-btn mt-submit', askWhen: false,
+      text: {
+        top: 'השארת פרטים', back: 'חזרה', title: 'תודה ששיתפת.',
+        intro: 'כדי שאוכל לבדוק איך נכון לעזור לך, השאירי פרטים וכתבי לי בקצרה מה הכי חשוב לך. אעבור על זה ואחזור אלייך אם אוכל לעזור.',
+        note: 'מה הכי חשוב לך? (לא חובה)',
+        consent: 'אני מאשרת שרועי רומנו יחזור אליי בעקבות הפנייה, ושהתשובות שמילאתי יישלחו אליו. קראתי את ',
+        done: 'הפרטים אצלי.',
+        doneText: function () { return SMALL_DONE; },
+      },
+      payload: function () { return Object.assign({ form: 'meet', answers: state.answers }, state.source); },
+      count: function (label) {
+        if (label !== 'request-sent') return step(label);
+        step('request-sent-' + ref);
+        ga('generate_lead', { lead_source: 'meet_small' });
+      },
+      onSent: function () { where = 'requested'; state.requested = { phone: '', small: true }; save(); },
+      onBack: function () { state.step = QUESTIONS.length - 1; save(); renderFlow(); focusTitle('h3'); },
+    }));
+  }
   function renderRequested() {
     where = 'requested';
     flow.append(h('div', { class: 'mt-done' },
-      h('h3', { text: 'הבקשה אצלי.' }),
-      h('p', { text: 'אחזור אלייך כדי לקבוע שעה לשיחה. התשובות שלך כבר אצלי.' })));
+      h('h3', { text: state.requested.small ? 'הפרטים אצלי.' : 'הבקשה אצלי.' }),
+      h('p', { text: state.requested.small ? SMALL_DONE : 'אחזור אלייך כדי לקבוע שעה לשיחה. התשובות שלך כבר אצלי.' })));
   }
 
   function renderForm() {
