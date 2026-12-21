@@ -155,5 +155,35 @@
   "marketing": {
     "topics": [],
     "items": []
+  },
+  "funds": {
+    "period": 202611,
+    "takenAt": "2026-12-21",
+    "rows": [
+      {
+        "key": "invest-general",
+        "m1": -0.76,
+        "y1": 6.61,
+        "y3": 41.54,
+        "funds": 11,
+        "companies": 11
+      },
+      {
+        "key": "study-general",
+        "m1": -0.78,
+        "y1": 6.76,
+        "y3": 40.69,
+        "funds": 11,
+        "companies": 11
+      },
+      {
+        "key": "policy-general",
+        "m1": -0.79,
+        "y1": 6.35,
+        "y3": 39.44,
+        "funds": 12,
+        "companies": 7
+      }
+    ]
   }
 }
