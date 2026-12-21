@@ -98,6 +98,7 @@ assert(!/formspree|script\.google/.test(fjs.join('')),'The campaign form posts o
 {const mt=await readFile(path.join(root,'meet.html'),'utf8');const mjs=await readFile(path.join(root,'js','meet.js'),'utf8');
 for(const t of [mt,mjs])assert(!/googletagmanager|gtag\/js|google-analytics/i.test(t),'Google Analytics on the community page loads only through js/consent.js');
 assert(mt.includes('js/consent.js')&&mt.includes('href="/privacy"')&&mt.includes('href="/disclosure"')&&mt.includes('רישיון סוכן פנסיוני 00117164'),'The community page needs consent, the license, the disclosure and the policy links');
+assert(/data-collab hidden>[^<]*ממומן/.test(mt)&&mjs.includes('[data-collab]'),'The community page tells a visitor from a partner link that the collaboration is paid');
 assert(!/formspree|script\.google|innerHTML/.test(mjs)&&mjs.includes("'/api/booking'"),'The community page books only through its own function and never writes HTML');}
 // the reviews name the Finance Ministry as the source of the fund figures, never GemelHub (Roei)
 for(const p of ['market-reviews.html',...reviewPages.map(p=>'market-reviews/'+p)])assert(!/gemelhub|גמלהאב|גמל האב/i.test(await readFile(path.join(root,p),'utf8')),'A market review must not mention GemelHub: '+p);
