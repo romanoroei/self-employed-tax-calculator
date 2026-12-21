@@ -364,7 +364,7 @@
       var o = q.opts.filter(function (x) { return x[0] === a; })[0];
       if (o) lines.push(q.title.replace(/\?$/, '') + ': ' + o[1]);
     });
-    return 'https://wa.me/972528089808?text=' + encodeURIComponent(lines.join('\n'));
+    return 'https://wa.me/972552316188?text=' + encodeURIComponent(lines.join('\n'));
   }
   function renderAlt(kind) {
     where = 'alt';
