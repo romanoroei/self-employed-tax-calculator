@@ -76,6 +76,16 @@
   if (collab) collab.hidden = PARTNERS.indexOf(ref) === -1;
   var allRead = function () { return PARTS.every(function (p) { return state.read[p]; }); };
 
+  // the legal pages lead back here and keep the source of the visit (js/legal-back.js). Set when a link is used, since
+  // the form and the cookie notice add theirs later.
+  function legalLink(e) {
+    var a = e.target.closest && e.target.closest('a[href]');
+    var m = a && /^(\/(?:privacy|disclosure|terms|accessibility))(#.*)?$/.exec(a.getAttribute('href'));
+    if (!m) return;
+    a.setAttribute('href', m[1] + '?' + new URLSearchParams(Object.assign({ back: 'meet' }, state.source)) + (m[2] || ''));
+  }
+  ['pointerdown', 'focusin', 'click'].forEach(function (t) { document.addEventListener(t, legalLink, true); });
+
   // ---------- counting ----------
   var counted = {};
   function count(label) {
