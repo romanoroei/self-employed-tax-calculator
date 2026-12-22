@@ -596,7 +596,7 @@ export const SITE_TEXTS = {
 
 // The contact consent. Changing the wording means a new version: the lead record names the version agreed to.
 export const CONSENT = {
-  version: 'fc-contact-2026-12-v2',
+  version: 'fc-contact-2026-12-v3',
   text: 'אני מאשר/ת לרועי רומנו ליצור איתי קשר בעקבות פנייתי, גם בהודעות WhatsApp לתיאום השיחה ולהכנה אליה, בהתאם למדיניות הפרטיות.',
-  marketing: 'אשמח לקבל מדי פעם מאמרים ועדכונים במייל או בוואטסאפ (אפשר להסיר בכל עת).',
+  marketing: 'אשמח לקבל מרועי טיפים פיננסיים ועדכונים חשובים, במייל או ב־WhatsApp (אפשר להסיר בכל עת).',
 };
