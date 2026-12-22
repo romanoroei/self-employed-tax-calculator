@@ -865,7 +865,7 @@ export async function onRequestPost({ request, env }, fetcher = fetch) {
 // two days after its time: what the e-mails and the invite need again, and the ids of the scheduled reminders.
 const CALL = 'mt:bk:';
 /** The consent wording that includes WhatsApp messages about the call. A new wording gets a new value. */
-export const WA_CONSENT = 'wa-2026-12';
+export const WA_CONSENT = 'wa-2026-12-b';
 const MAX_MOVES = 3;
 const FORMS = ['meet', 'home', 'check', 'compass'];
 function newToken() {

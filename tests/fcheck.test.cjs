@@ -182,7 +182,7 @@ test('the lead message lists exactly the questions asked, in order, and marks wh
   let at = -1;
   for (const a of list) { const i = m.text.indexOf(a.question, at + 1); assert(i > at, 'order: ' + a.question); at = i; }
   assert(!m.text.includes(E.QUESTIONS.c_insreason.text) && !m.text.includes(E.QUESTIONS.c_selfdeposits.text), 'skipped questions are not listed');
-  for (const part of ['נייד: 052-1234567', 'סכום פנוי: לא נאסף', 'חיסכון חודשי: לא נאסף', 'ref): partner01', 'UTM campaign: year_end_2026script', 'מקור ההפניה: l.instagram.com', 'גרסת נוסח ההסכמה: fc-contact-2026-12-v2', 'הסכמה לדיוור: כן', '20.11.2026 12:00']) assert(m.text.includes(part), part);
+  for (const part of ['נייד: 052-1234567', 'סכום פנוי: לא נאסף', 'חיסכון חודשי: לא נאסף', 'ref): partner01', 'UTM campaign: year_end_2026script', 'מקור ההפניה: l.instagram.com', 'גרסת נוסח ההסכמה: fc-contact-2026-12-v3', 'הסכמה לדיוור: כן', '20.11.2026 12:00']) assert(m.text.includes(part), part);
 });
 
 test('contact details, campaign sources and the season are checked', async () => {

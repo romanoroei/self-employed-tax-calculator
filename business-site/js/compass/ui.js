@@ -406,7 +406,7 @@
           field('email', 'אימייל לאישור ולתזכורות', 'email', 'email')),
         h('details', { class: 'cp-sent' }, h('summary', { text: 'מה יישלח אליי יחד עם הפרטים?' }), h('p', { text: 'סיכום של התשובות שלכם במצפן, כדי שאגיע לשיחה מוכן. הוא מסומן כדיווח עצמי.' }), h('pre', { text: E.summary(state, {}) })),
         h('label', { class: 'coupon-consent' }, h('input', { type: 'checkbox', name: 'consent' }),
-          h('span', {}, h('b', { text: 'אני מפנה חצי שעה שקטה לשיחה' }), ' ומאשר/ת שרועי רומנו יתקשר אליי בשעה שבחרתי, ושיכתבו לי ב־WhatsApp לתיאום השיחה ולהכנה אליה, ושיחד עם הפרטים יישלח אליו סיכום התשובות שלי במצפן. קראתי את ', h('a', { class: 'link', href: '/privacy', target: '_blank', text: 'מדיניות הפרטיות' }), ' ואת ', h('a', { class: 'link', href: '/disclosure', target: '_blank', text: 'הגילוי הנאות' }), '.')),
+          h('span', {}, h('b', { text: 'אני מפנה חצי שעה שקטה לשיחה 🙂' }), ' ומאשר/ת שרועי יתקשר אליי בשעה שבחרתי, ולקבל הודעה/תזכורת לשיחה ב־WhatsApp, ושיחד עם הפרטים יישלח אליו סיכום התשובות שלי במצפן. קראתי את ', h('a', { class: 'link', href: '/privacy', target: '_blank', text: 'מדיניות הפרטיות' }), ' ואת ', h('a', { class: 'link', href: '/disclosure', target: '_blank', text: 'הגילוי הנאות' }), '.')),
         h('label', { class: 'cp-hp', 'aria-hidden': 'true' }, 'אתר', h('input', { name: 'website', tabindex: '-1', autocomplete: 'off' })),
         err, submit);
       box.append(f);
@@ -428,7 +428,7 @@
         submit.textContent = 'קובע ביומן…';
         const src = {};
         ['utm_source', 'utm_medium', 'utm_campaign'].forEach((k) => { const v = (params.get(k) || '').replace(/[^A-Za-z0-9_.\-]/g, '').slice(0, 60); if (v) src[k] = v; });
-        const payload = { form: 'compass', slot, contact: { name, phone, email }, goals, summary: E.summary(state, { name, phone, email, source: utm.join(' / ') }), sessionId: state.sessionId, consent: true, wa: 'wa-2026-12', website: el.website.value, ...src };
+        const payload = { form: 'compass', slot, contact: { name, phone, email }, goals, summary: E.summary(state, { name, phone, email, source: utm.join(' / ') }), sessionId: state.sessionId, consent: true, wa: 'wa-2026-12-b', website: el.website.value, ...src };
         const send = realBooking
           ? (window.humanToken ? window.humanToken(f) : Promise.resolve('')).then((turnstile) => fetch('/api/booking', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...payload, turnstile }) })).then((r) => r.json().catch(() => ({ ok: false })))
           : new Promise((ok) => setTimeout(() => ok({ ok: true, start: slot, preview: true }), 600));
@@ -510,7 +510,7 @@
       h('label', { class: 'coupon-consent' }, h('input', { type: 'checkbox', name: 'הסכמה', value: 'כן', required: true }),
         h('span', {}, 'אני מאשר/ת שרועי רומנו יחזור אליי בנוגע לפנייה, גם בהודעות WhatsApp לתיאום השיחה ולהכנה אליה, ושיחד עם הפרטים יישלח אליו סיכום התשובות שלי במצפן. קראתי את ', h('a', { class: 'link', href: '/privacy', target: '_blank', text: 'מדיניות הפרטיות' }), ' ואת ', h('a', { class: 'link', href: '/disclosure', target: '_blank', text: 'הגילוי הנאות' }), '.')),
       h('label', { class: 'coupon-consent' }, h('input', { type: 'checkbox', name: 'הסכמה לדיוור', value: 'כן' }),
-        h('span', { text: 'אשמח לקבל מדי פעם מאמרים ועדכונים במייל או בוואטסאפ (אפשר להסיר בכל עת).' })),
+        h('span', { text: 'אשמח לקבל מרועי טיפים פיננסיים ועדכונים חשובים, במייל או ב־WhatsApp (אפשר להסיר בכל עת).' })),
       button, status, dry);
 
     form.addEventListener('submit', (e) => {
