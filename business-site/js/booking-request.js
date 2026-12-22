@@ -179,7 +179,7 @@
         }
         submit.disabled = true;
         submit.textContent = v.sending;
-        var payload = Object.assign({}, o.payload(), { request: true, callback: picked, contact: { name: name, phone: phone, email: '' }, note: el.note.value.trim(), consent: true, website: el.website.value });
+        var payload = Object.assign({}, o.payload(), { request: true, callback: picked, contact: { name: name, phone: phone, email: '' }, note: el.note.value.trim(), consent: true, wa: 'wa-2026-12', website: el.website.value });
         var send = o.real
           ? fetch('/api/booking', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) }).then(function (r) { return r.json().catch(function () { return { ok: false }; }); })
           : new Promise(function (ok) { setTimeout(function () { ok({ ok: true, preview: true }); }, 600); });
