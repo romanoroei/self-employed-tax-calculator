@@ -723,7 +723,7 @@ document.addEventListener('click', (e) => {
       field('note', 'משהו שחשוב שאדע לפני השיחה? (לא חובה)', 'text', 'off', true),
       // the commitment of /meet and the consent in one box: fewer boxes to tick (Roei, 13.12)
       h('label', { class: 'coupon-consent' }, h('input', { type: 'checkbox', name: 'consent' }),
-        h('span', {}, h('b', { text: 'אני מפנה חצי שעה שקטה לשיחה' }), ' ומאשר/ת שרועי רומנו יתקשר אליי בשעה שבחרתי. קראתי את ', h('a', { class: 'link', href: '/privacy', target: '_blank', text: 'מדיניות הפרטיות' }), ' ואת ', h('a', { class: 'link', href: '/disclosure', target: '_blank', text: 'הגילוי הנאות' }), '.')),
+        h('span', {}, h('b', { text: 'אני מפנה חצי שעה שקטה לשיחה' }), ' ומאשר/ת שרועי רומנו יתקשר אליי בשעה שבחרתי, ושיכתבו לי ב־WhatsApp לתיאום השיחה ולהכנה אליה. קראתי את ', h('a', { class: 'link', href: '/privacy', target: '_blank', text: 'מדיניות הפרטיות' }), ' ואת ', h('a', { class: 'link', href: '/disclosure', target: '_blank', text: 'הגילוי הנאות' }), '.')),
       h('label', { class: 'coupon-consent' }, h('input', { type: 'checkbox', name: 'marketing' }),
         h('span', { text: 'אשמח לקבל מדי פעם מאמרים ועדכונים במייל או בוואטסאפ (אפשר להסיר בכל עת).' })),
       h('div', { class: 'visually-hidden', 'aria-hidden': 'true' }, h('label', {}, 'אתר ', h('input', { name: 'website', tabindex: '-1', autocomplete: 'off' }))),
@@ -747,7 +747,7 @@ document.addEventListener('click', (e) => {
       submit.textContent = 'קובע ביומן…';
       const src = {};
       ['utm_source', 'utm_medium', 'utm_campaign'].forEach((k) => { const v = (params.get(k) || '').replace(/[^A-Za-z0-9_.\-]/g, '').slice(0, 60); if (v) src[k] = v; });
-      const payload = { form: 'home', slot: st.slot, contact: { name, phone, email }, answers: Object.fromEntries(flow().map((q) => [q.key, st.answers[q.key]]).filter(([, v]) => v)), note: el.note.value.trim(), quiet: true, consent: true, marketing: el.marketing.checked, website: el.website.value, ...REF, ...fromTag, ...src };
+      const payload = { form: 'home', slot: st.slot, contact: { name, phone, email }, answers: Object.fromEntries(flow().map((q) => [q.key, st.answers[q.key]]).filter(([, v]) => v)), note: el.note.value.trim(), quiet: true, consent: true, wa: 'wa-2026-12', marketing: el.marketing.checked, website: el.website.value, ...REF, ...fromTag, ...src };
       const send = REAL
         ? (window.humanToken ? window.humanToken(f) : Promise.resolve('')).then((turnstile) => fetch('/api/booking', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...payload, turnstile }) })).then((r) => r.json().catch(() => ({ ok: false })))
         : new Promise((ok) => setTimeout(() => ok({ ok: true, start: st.slot, preview: true }), 600));

@@ -825,6 +825,8 @@ export async function onRequestPost({ request, env }, fetcher = fetch) {
   if (typeof caches !== 'undefined') { try { await caches.default.delete(new Request(SLOTS_CACHE)); } catch (e) { /* the cache expires in a minute anyway */ } }
 
   // the client's personal link to move or cancel (Roei, 6.12): a random token; KV keeps the call under its hash
+  // Which WhatsApp wording the person agreed to (Roei, 22.12): Noam writes about the call only to a booking that carries it.
+  if (body.wa === WA_CONSENT) b.wa = WA_CONSENT;
   b.token = newToken();
   b.site = request.headers.get('Origin');
   b.uid = uid(b);
@@ -862,6 +864,8 @@ export async function onRequestPost({ request, env }, fetcher = fetch) {
 // The confirmation and the reminders carry /booking?t=<token>. KV keeps the call under mt:bk:<hash of the token> until
 // two days after its time: what the e-mails and the invite need again, and the ids of the scheduled reminders.
 const CALL = 'mt:bk:';
+/** The consent wording that includes WhatsApp messages about the call. A new wording gets a new value. */
+export const WA_CONSENT = 'wa-2026-12';
 const MAX_MOVES = 3;
 const FORMS = ['meet', 'home', 'check', 'compass'];
 function newToken() {
@@ -869,7 +873,7 @@ function newToken() {
   return btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_');
 }
 const cleanToken = (t) => (typeof t === 'string' && /^[A-Za-z0-9_-]{20,40}$/.test(t) ? t : null);
-const KEEP = ['form', 'start', 'contact', 'answers', 'note', 'source', 'summary', 'sessionId', 'topic', 'marketing', 'site', 'uid', 'seq', 'dup', 'moves', 'status', 'was'];
+const KEEP = ['wa', 'form', 'start', 'contact', 'answers', 'note', 'source', 'summary', 'sessionId', 'topic', 'marketing', 'site', 'uid', 'seq', 'dup', 'moves', 'status', 'was'];
 async function saveCall(db, b, scheduled) {
   const rec = { status: 'booked', moves: 0, ...Object.fromEntries(KEEP.filter((k) => b[k] !== undefined).map((k) => [k, b[k]])), scheduled };
   return db.put(CALL + await sha(b.token), JSON.stringify(rec), Math.ceil((Date.parse(b.start) + 2 * 86400000 - Date.now()) / 1000));
