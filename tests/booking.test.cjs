@@ -389,9 +389,10 @@ test('"no time fits" on all four pages: a request without a slot, Roei gets ever
     assert.equal(lowRow.get('סכום פנוי להשקעה'), 'פחות מ-100 אלף');
     assert.equal(lowRow.get('הערות נוספות'), 'השאירה פרטים, לא נקבעה שיחה | ref=partner01');
     posted.length = 0;
-    const later = { ...lowReq, callback: 'morning', contact: { ...contact, phone: '050-8888888' }, answers: { need: 'cash', free: 's3' }, ref: undefined };
+    const later = { ...lowReq, callback: 'morning', contact: { ...contact, phone: '050-8888888' }, answers: { need: 'insure', free: 's3' }, ref: undefined };
     assert.equal((await m.onRequestPost({ request: req(later), env }, g)).status, 200);
     const laterRow = new URLSearchParams(posted.find((p) => p.url.includes('script.google.com')).body);
+    assert(laterRow.get('מטרה').includes('ביטוחים: כפל, כיסוי ועלויות'), 'the insurance answer reaches the sheet');
     assert(laterRow.get('הערות נוספות').startsWith('שיחה: לתאם אישית') && laterRow.get('הערות נוספות').endsWith('| ישיר'));
     const again = await m.onRequestPost({ request: req(home), env }, g);
     assert.equal((await again.json()).duplicate, true, 'a double click sends once');
