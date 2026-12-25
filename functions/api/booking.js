@@ -827,7 +827,7 @@ export async function onRequestPost({ request, env }, fetcher = fetch) {
 
   // the client's personal link to move or cancel (Roei, 6.12): a random token; KV keeps the call under its hash
   // Which WhatsApp wording the person agreed to (Roei, 22.12): Noam writes about the call only to a booking that carries it.
-  if (body.wa === WA_CONSENT) b.wa = WA_CONSENT;
+  if (WA_CONSENTS.includes(body.wa)) b.wa = body.wa;
   b.token = newToken();
   b.site = request.headers.get('Origin');
   b.uid = uid(b);
@@ -867,6 +867,8 @@ export async function onRequestPost({ request, env }, fetcher = fetch) {
 const CALL = 'mt:bk:';
 /** The consent wording that includes WhatsApp messages about the call. A new wording gets a new value. */
 export const WA_CONSENT = 'wa-2026-12-b';
+/** Every wording still on a form. The community page says only a reminder (Roei, 26.12). */
+export const WA_CONSENTS = [WA_CONSENT, 'wa-2026-12-c'];
 const MAX_MOVES = 3;
 const FORMS = ['meet', 'home', 'check', 'compass'];
 function newToken() {
