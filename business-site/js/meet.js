@@ -61,6 +61,8 @@
 
   // ---------- state ----------
   var params = new URLSearchParams(location.search);
+  // the partner sent her community /meet?v=2, without a ref: it is the same link as ?ref=partner (Roei, 25.12)
+  if (!params.get('ref') && params.get('v') === '2') params.set('ref', 'partner');
   var state = session.get() || { read: {}, seconds: {}, ends: {}, answers: {}, step: 0, slot: null, booked: null, source: {} };
   ['ref', 'utm_source', 'utm_medium', 'utm_campaign'].forEach(function (k) {
     var v = (params.get(k) || '').replace(/[^A-Za-z0-9_.\-]/g, '').slice(0, 60);

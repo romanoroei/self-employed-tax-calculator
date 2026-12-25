@@ -99,6 +99,7 @@ assert(!/formspree|script\.google/.test(fjs.join('')),'The campaign form posts o
 for(const t of [mt,mjs])assert(!/googletagmanager|gtag\/js|google-analytics/i.test(t),'Google Analytics on the community page loads only through js/consent.js');
 assert(mt.includes('js/consent.js')&&mt.includes('href="/privacy"')&&mt.includes('href="/disclosure"')&&mt.includes('רישיון סוכן פנסיוני 00117164'),'The community page needs consent, the license, the disclosure and the policy links');
 assert(/data-collab hidden>[^<]*ממומן/.test(mt)&&mjs.includes('[data-collab]'),'The community page tells a visitor from a partner link that the collaboration is paid');
+assert(mjs.includes("params.get('v') === '2') params.set('ref', 'partner')"),'The link the partner sent her community, /meet?v=2, counts as ?ref=partner');
 for(const p of ['privacy','disclosure','terms','accessibility'])assert((await readFile(path.join(root,p+'.html'),'utf8')).includes('js/legal-back.js'),'A legal page opened from /meet must lead back to it: '+p);
 assert(!/formspree|script\.google|innerHTML/.test(mjs)&&mjs.includes("'/api/booking'"),'The community page books only through its own function and never writes HTML');}
 // the reviews name the Finance Ministry as the source of the fund figures, never GemelHub (Roei)
