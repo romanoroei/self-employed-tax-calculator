@@ -11,7 +11,7 @@
   const REAL = LIVE || (/\.romanoinvest-git\.pages\.dev$/.test(location.hostname) && params.get('live') === '1');
   const TZ = 'Asia/Jerusalem';
   const PHONE = '052-8089808';
-  const WA = 'https://wa.me/972528089808';
+  const WA = 'https://wa.me/972552316188';
   const DAYS_FIRST = 5;
   const DAYS_MORE = 3;
   const token = (params.get('t') || '').trim();

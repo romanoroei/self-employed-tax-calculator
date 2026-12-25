@@ -3,7 +3,7 @@
   'use strict';
   const config = {
     // WhatsApp: the number and the link base the "send to Roei" button uses
-    whatsappNumber: '972528089808',
+    whatsappNumber: '972552316188',
     whatsappBase: 'https://wa.me/',
     // the lead form posts to our own function (functions/api/contact.js), which sends the e-mail and the Sheets copy
     contactUrl: '/api/contact',

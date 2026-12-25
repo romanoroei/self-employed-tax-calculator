@@ -118,7 +118,7 @@
 
   function render(results, q) {
     if (!results.length) {
-      return '<p class="ss-empty">לא מצאתי עמוד על <strong>' + esc(q.trim()) + '</strong>. נסו מילה אחרת, או <a class="link" href="https://wa.me/972528089808?text=' +
+      return '<p class="ss-empty">לא מצאתי עמוד על <strong>' + esc(q.trim()) + '</strong>. נסו מילה אחרת, או <a class="link" href="https://wa.me/972552316188?text=' +
         encodeURIComponent('היי רועי, חיפשתי באתר ולא מצאתי: ' + q.trim()) + '" target="_blank" rel="noopener">שאלו את רועי בוואטסאפ</a>.</p>';
     }
     return (results[0].partial ? '<p class="ss-note">אין עמוד שמכיל את כל המילים. הכי קרובים:</p>' : '') +

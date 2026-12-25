@@ -395,7 +395,7 @@
       'חיסכון משוער בביטוח לאומי ובריאות: ' + money(r.summary.niSaving),
       'אשמח לתאם שיחת התאמה.'
     ].filter(Boolean).join('\n').replace(/[⁦-⁩]/g, '');
-    const address = 'https://wa.me/972528089808?text=' + encodeURIComponent(message);
+    const address = 'https://wa.me/972552316188?text=' + encodeURIComponent(message);
     const opened = window.open(address, '_blank');
     if (opened) opened.opener = null; else window.location.href = address;
   }

@@ -422,7 +422,7 @@
       const [productId, trackId] = wa.closest('table').dataset.yieldView.split('-');
       // Roei's wording: "…לבחון הצטרפות לקופת גמל להשקעה של חברת הראל במסלול כללי"
       const text = `שלום רועי, ראיתי באתר שלך את טבלת התשואות ואשמח שתחזור אליי לבחון הצטרפות ${WA_PRODUCTS[productId]} של חברת ${wa.dataset.company} במסלול ${WA_TRACKS[trackId]}`;
-      wa.href = `https://wa.me/972528089808?text=${encodeURIComponent(text)}`;
+      wa.href = `https://wa.me/972552316188?text=${encodeURIComponent(text)}`;
       return;
     }
     if (e.target.closest('.market-ranges, .market-chart, .yield-join')) return;

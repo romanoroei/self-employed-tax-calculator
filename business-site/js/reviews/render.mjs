@@ -82,7 +82,7 @@ function foot(root, page) {
     <a class="tile tile-gold foot-phone" href="tel:0528089808"><span dir="ltr">052-8089808</span><small>להתקשר</small></a>
     <div class="tile tile-slate foot-links">
       <a class="link" href="mailto:roeir@ar-fo.co.il">roeir@ar-fo.co.il</a>
-      <a class="link" href="https://wa.me/972528089808" target="_blank" rel="noopener">וואטסאפ</a>
+      <a class="link" href="https://wa.me/972552316188" target="_blank" rel="noopener">וואטסאפ</a>
       <a class="link" href="https://www.tiktok.com/@roeiromano" target="_blank" rel="noopener">טיקטוק</a>
       <p class="hours hours-foot" data-hours><span class="hours-days">שעות פעילות: א׳–ה׳, 9:00–18:00 · פגישות בתיאום מראש</span> <span class="hours-now" data-hours-now hidden></span></p>
     </div>
@@ -291,7 +291,7 @@ ${(r.related || []).length ? `
     <div class="art-col">
       <h2 class="h-small">רוצים להבין איך ההתפתחויות בשווקים קשורות לחיסכון ולהשקעות שלכם?</h2>
       <p class="statement">כל החלטה פיננסית צריכה להתבסס על המטרות שלכם, טווח ההשקעה ורמת הסיכון המתאימה לכם. אפשר לפנות אליי לבחינת התמונה הפיננסית האישית.</p>
-      <a class="button button-ink art-cta-btn" href="https://wa.me/972528089808?text=${encodeURIComponent(contactText(r))}" target="_blank" rel="noopener" data-count="review:cta-${r.id}">${WA_ICON}לשיחה עם רועי</a>
+      <a class="button button-ink art-cta-btn" href="https://wa.me/972552316188?text=${encodeURIComponent(contactText(r))}" target="_blank" rel="noopener" data-count="review:cta-${r.id}">${WA_ICON}לשיחה עם רועי</a>
     </div>
   </div>
 </section>
