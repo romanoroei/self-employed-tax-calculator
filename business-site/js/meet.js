@@ -23,7 +23,7 @@
   // seconds a part must be on screen (and its end reached) to count as read
   var MIN_SECONDS = { plan: 7, why: 7, what: 5, need: 5 };
   var QUESTIONS = [
-    { key: 'need', title: 'מה הכי חשוב לך לבדוק בשיחה?', opts: [['cash', 'כסף שיושב בעו"ש ובפיקדונות'], ['pension', 'פנסיה, דמי ניהול וכיסויים'], ['insure', 'ביטוחים: כפל, כיסוי ועלויות'], ['study', 'קרן השתלמות והטבות מס'], ['change', 'לפני שינוי: עבודה, עצמאות, חופשת לידה'], ['all', 'תמונה מלאה של הכול']] },
+    { key: 'need', title: 'מה הכי חשוב לך לבדוק בשיחה?', opts: [['cash', 'כסף שיושב בעו"ש ובפיקדונות'], ['pension', 'פנסיה, קרן השתלמות, מסלולים וכיסויים'], ['insure', 'ביטוחים: כפל, כיסוי ועלויות'], ['change', 'לפני שינוי: עבודה, עצמאות, חופשת לידה'], ['all', 'תמונה מלאה של הכול']] },
     { key: 'work', title: 'מה המצב התעסוקתי שלך היום?', opts: [['employee', 'שכירה'], ['self', 'עצמאית'], ['both', 'שכירה וגם עצמאית'], ['break', 'לא עובדת כרגע']], two: true },
     { key: 'when', title: 'מתי את רוצה לטפל בזה?', opts: [['now', 'כמה שיותר מוקדם'], ['soon', 'בשלושת החודשים הקרובים'], ['look', 'בודקת כיוון']] },
     // free money only (Roei, 21.12): under 100,000 gets the short form instead of the calendar (isSmall)
