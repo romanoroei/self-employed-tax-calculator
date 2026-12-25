@@ -506,7 +506,7 @@ function start() {
       return h('div', { class: 'hb-done' },
         h('h4', { class: 'hb-title', text: 'השיחה נקבעה.' }),
         h('p', { class: 'hb-when', text: whenText(b.start) }),
-        h('p', { text: `אני מתקשר אליכם ל-${b.phone} מהמספר ${cfg.phone}. התשובות שלכם כבר אצלי. האישור והתזכורות יגיעו ל-${b.email}.` }),
+        h('p', { text: `אני מתקשר אליך ל-${b.phone} מהמספר ${cfg.phone}. התשובות שלך כבר אצלי. האישור והתזכורות יגיעו ל-${b.email}.` }),
         b.preview ? h('p', { class: 'hb-dry', text: 'תצוגה מקדימה: שום דבר לא נשלח ולא נקבע ביומן.' }) : null,
         h('div', { class: 'hb-actions' },
           h('a', { class: 'button', href: gcal, target: '_blank', rel: 'noopener', text: 'הוספה ליומן Google' }),

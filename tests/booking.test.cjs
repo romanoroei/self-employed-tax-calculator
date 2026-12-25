@@ -172,7 +172,7 @@ test('POST checks the slot, keeps it busy, sends the three e-mails, invites Roei
   } finally { globalThis.fetch = realFetch; }
 });
 
-test('the compass books into the same calendar: its topics and summary, ref=compass, plural wording, no quiet box needed', async () => {
+test('the compass books into the same calendar: its topics and summary, ref=compass, personal wording, no quiet box needed', async () => {
   const m = await load();
   m._resetMemory(); m._resetFeed();
   const realFetch = globalThis.fetch;
@@ -190,7 +190,7 @@ test('the compass books into the same calendar: its topics and summary, ref=comp
     assert.equal(m.buildBooking({ ...base, contact: { ...base.contact, email: '' } }, now).error, 'contact');
     const mails = m.clientMails(b, now);
     assert.equal(mails.length, 3);
-    assert(mails.every((x) => x.html.includes('אליכם') && !x.html.includes('אלייך')), 'plural wording');
+    assert(mails.every((x) => x.html.includes('אליך') && !/אליכם|שלכם|לכם|צריכים|רוצים/.test(x.html) && !x.html.includes('אלייך')), 'personal wording');
     const lead = m.buildMail(b, m.hebrewWhen(b.start));
     assert(lead.html.includes('המצפן') && lead.html.includes('עדיפות: פנסיה') && lead.html.includes('ref=compass'));
     const inv = m.invite(b, 'meet@romanoinvest.co.il', 'roeir@ar-fo.co.il');
@@ -224,7 +224,7 @@ test('the WhatsApp link page /book books as the home page with ref=wa, told apar
   const lead = m.buildMail(b, m.hebrewWhen(b.start));
   assert(lead.html.includes('וואטסאפ') && lead.html.includes('ref=wa'));
   assert(m.invite(b, 'meet@romanoinvest.co.il', 'roeir@ar-fo.co.il').includes('וואטסאפ'));
-  assert(m.clientMails(b, now).every((x) => x.html.includes('אליכם')), 'plural wording');
+  assert(m.clientMails(b, now).every((x) => x.html.includes('אליך') && !/אליכם|שלכם|לכם|צריכים|רוצים/.test(x.html)), 'personal wording');
   assert(m.rebookUrl(b).endsWith('/book'));
   const r = m.buildBooking({ ...base, request: true, callback: 'any', slot: undefined }, now);
   assert.equal(m.requestSource(r), 'קישור וואטסאפ /book – לא מצא שעה ביומן, לחזור לתיאום');
@@ -243,13 +243,13 @@ test('an existing client (/book?client=1, ref=client) books with no questions, t
   assert(lead.html.includes('לקוח קיים') && lead.html.includes('ref=client'));
   assert(m.invite(b, 'meet@romanoinvest.co.il', 'roeir@ar-fo.co.il').includes('לקוח קיים'));
   const confirm = m.clientMails(b, now)[0].html;
-  assert(!confirm.includes('התשובות שלכם') && !confirm.includes('מה כדאי להכין'), 'no talk of answers or preparation');
+  assert(!confirm.includes('התשובות שלך') && !confirm.includes('מה כדאי להכין'), 'no talk of answers or preparation');
   assert(m.rebookUrl(b).endsWith('/book-a-meeting'));
   const r = m.buildBooking({ ...base, request: true, callback: 'any', slot: undefined, answers: {} }, now);
   assert.equal(m.requestSource(r), 'לקוח קיים, קישור /book-a-meeting – לא מצא שעה ביומן, לחזור לתיאום');
 });
 
-test('the home page books into the same calendar: its three questions, ref=home, plural wording, the newsletter consent', async () => {
+test('the home page books into the same calendar: its three questions, ref=home, personal wording, the newsletter consent', async () => {
   const m = await load();
   m._resetMemory(); m._resetFeed();
   const realFetch = globalThis.fetch;
@@ -268,7 +268,7 @@ test('the home page books into the same calendar: its three questions, ref=home,
     assert.equal(m.buildBooking({ ...base, contact: { ...base.contact, email: '' } }, now).error, 'contact');
     const mails = m.clientMails(b, now);
     assert.equal(mails.length, 3);
-    assert(mails.every((x) => x.html.includes('אליכם') && !x.html.includes('אלייך') && !x.html.includes('המצפן')), 'plural wording, not the compass');
+    assert(mails.every((x) => x.html.includes('אליך') && !/אליכם|שלכם|לכם|צריכים|רוצים/.test(x.html) && !x.html.includes('אלייך') && !x.html.includes('המצפן')), 'personal wording, not the compass');
     const lead = m.buildMail(b, m.hebrewWhen(b.start));
     assert(lead.html.includes('דף הבית') && lead.html.includes('ref=home') && lead.html.includes('הסכמה לדיוור') && lead.html.includes('קופת גמל ישנה'));
     const inv = m.invite(b, 'meet@romanoinvest.co.il', 'roeir@ar-fo.co.il');
@@ -312,7 +312,7 @@ test('the site questionnaire (/check) books into the same calendar: its answers 
     assert.equal(m.buildBooking({ ...base, answers: [...answers.slice(0, 5), { q: 'a_when', o: 'bogus' }] }, now).error, 'answers');
     assert.equal(m.buildBooking({ ...base, sessionId: 'x' }, now).error, 'answers');
     const mails = m.clientMails(b, now);
-    assert(mails.every((x) => x.html.includes('אליכם') && !x.html.includes('דירוג') && !x.html.includes('המצפן')), 'plural wording, no analysis to the client');
+    assert(mails.every((x) => x.html.includes('אליך') && !/אליכם|שלכם|לכם|צריכים|רוצים/.test(x.html) && !x.html.includes('דירוג') && !x.html.includes('המצפן')), 'personal wording, no analysis to the client');
     const lead = m.buildMail(b, m.hebrewWhen(b.start));
     assert(lead.html.includes('/check') && lead.html.includes('ref=check') && lead.html.includes('ניתוח פנימי') && lead.html.includes('מה הסכום הפנוי') === false && lead.html.includes('סכום פנוי'));
     const inv = m.invite(b, 'meet@romanoinvest.co.il', 'roeir@ar-fo.co.il');

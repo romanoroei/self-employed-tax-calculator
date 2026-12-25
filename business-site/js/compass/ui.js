@@ -469,7 +469,7 @@
       box.append(h('div', { class: 'cp-booked' },
         h('h4', { text: 'השיחה נקבעה.' }),
         h('p', { class: 'cp-booked-when', text: whenText(booked.start) }),
-        h('p', { text: `אני מתקשר אליכם ל-${booked.phone} מהמספר ${PHONE}. האישור והתזכורות יגיעו ל-${booked.email}.` }),
+        h('p', { text: `אני מתקשר אליך ל-${booked.phone} מהמספר ${PHONE}. האישור והתזכורות יגיעו ל-${booked.email}.` }),
         booked.preview ? h('p', { class: 'cp-dry', text: 'תצוגה מקדימה: שום דבר לא נשלח ולא נקבע ביומן.' }) : null,
         h('div', { class: 'cp-actions' },
           h('a', { class: 'button', href: gcal, target: '_blank', rel: 'noopener', text: 'הוספה ליומן Google' }),
