@@ -248,7 +248,7 @@ function buildCore(body, now, request) {
     if (v) source[k] = v;
   }
   if (home) return { form: 'home', start, contact: check.clean, answers, note, source, marketing: body.marketing === true };
-  return { start, contact: check.clean, answers, note, source };
+  return { start, contact: check.clean, answers, note, source, marketing: body.marketing === true };
 }
 
 export function buildMail(b, when) {
@@ -258,7 +258,7 @@ export function buildMail(b, when) {
   const src = Object.entries(b.source).map(([k, v]) => `${k}=${v}`).join(' · ');
   rows.push({ q: 'מקור הגעה', a: src || 'ישיר' });
   if (!plural(b)) rows.push({ q: 'התחייבה לחצי שעה שקטה', a: 'כן' });
-  if (b.form === 'home' || b.form === 'check') rows.push({ q: 'הסכמה לדיוור', a: b.marketing ? 'כן' : 'לא' });
+  if (b.form === 'home' || b.form === 'check' || typeof b.marketing === 'boolean') rows.push({ q: 'הסכמה לדיוור', a: b.marketing ? 'כן' : 'לא' });
   if (b.sessionId) rows.push({ q: 'מזהה שאלון', a: b.sessionId });
   const sections = [{ title: 'פרטי השיחה', rows }];
   if (b.summary) sections.push({ title: summaryTitle(b), rows: [{ q: '', a: b.summary }] });
@@ -315,7 +315,7 @@ async function sendSheets(env, b, when) {
     body.set('מקור הגעה', Object.entries(b.source).map(([k, v]) => `${k}=${v}`).join(' '));
     if (b.summary) body.set(b.form === 'check' ? 'ניתוח השאלון' : 'סיכום המצפן', b.summary);
     if (b.form === 'check') body.set('תשובות השאלון', b.answers.map((x) => `${x.q}: ${x.a}`).join('\n'));
-    if (b.form === 'home' || b.form === 'check') body.set('הסכמה לדיוור', b.marketing ? 'כן' : 'לא');
+    if (b.form === 'home' || b.form === 'check' || typeof b.marketing === 'boolean') body.set('הסכמה לדיוור', b.marketing ? 'כן' : 'לא');
     if (b.sessionId) body.set('מזהה שאלון', b.sessionId);
     // The sheet's own script keeps only eight fixed fields and drops the source and the time, so /meet repeats them in two
     // columns it does keep. The pilot tab in the sheet picks its leads by the ref= here (Roei, 21.12).
