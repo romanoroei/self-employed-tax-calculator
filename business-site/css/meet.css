@@ -234,7 +234,6 @@ html { scroll-padding-top: calc(var(--m-top) + 20px); }
 .mt-field em { font-style: normal; color: var(--m-bad); font-size: 15px; }
 .mt-check { display: flex; gap: 12px; align-items: flex-start; font-size: 16px; line-height: 1.5; color: var(--m-ink); cursor: pointer; padding-inline: 16px; }
 .mt-check input { flex: none; width: 20px; height: 20px; margin: 3px 0 0; accent-color: var(--m-gold); }
-.mt-check.is-quiet { padding: 14px 16px; background: rgba(201, 183, 114, .12); box-shadow: inset 0 0 0 1px rgba(201, 183, 114, .4); font-weight: 500; font-size: 17px; color: var(--m-white); }
 .mt-check.is-quiet b { font-weight: 800; }
 .mt-check.is-bad { outline: 2px solid var(--m-bad); outline-offset: 2px; }
 .mt-hp { position: absolute; inset-inline-start: -9999px; width: 1px; height: 1px; overflow: hidden; }
@@ -282,7 +281,6 @@ html { scroll-padding-top: calc(var(--m-top) + 20px); }
   .mt-field textarea { min-height: 44px; height: 44px; }
   .mt-check { font-size: 14px; line-height: 1.4; gap: 10px; padding-inline: 12px; }
   .mt-check input { width: 18px; height: 18px; margin-top: 1px; }
-  .mt-check.is-quiet { padding: 9px 12px; font-size: 15px; }
   .mt-submit { min-height: 50px; padding-block: 12px; }
 }
 
