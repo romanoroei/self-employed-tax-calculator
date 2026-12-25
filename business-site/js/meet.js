@@ -478,7 +478,7 @@
       err.hidden = true;
       if (Object.keys(bad).length) { f[Object.keys(bad)[0]].focus(); return; }
       if (!f.consent.checked) {
-        err.textContent = 'סמני שתשרייני חצי שעה לשיחה ושאפשר להתקשר אלייך.';
+        err.textContent = 'כדי לשריין את השיחה, צריך רק לסמן את התיבה הראשונה 🙂';
         err.hidden = false;
         return;
       }
