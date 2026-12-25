@@ -64,6 +64,7 @@ html { scroll-padding-top: calc(var(--m-top) + 20px); }
 .mt-hero .mt-btn { margin-top: 36px; }
 .mt-collab { margin-top: 16px; max-width: 46ch; font-size: 15px; line-height: 1.6; color: var(--m-slate); }
 .mt-collab[hidden] { display: none; }
+.mt-collab strong { display: block; margin-bottom: 2px; font-size: 17px; font-weight: 500; color: var(--m-white); }
 .mt-collab a { color: inherit; text-decoration: underline; text-underline-offset: .2em; }
 .mt-trust { position: relative; z-index: 1; display: flex; flex-wrap: wrap; gap: 10px 44px; margin-top: 64px; padding-block: 22px 34px; border-top: 1px solid var(--m-line); font-size: 15px; color: var(--m-slate); }
 .mt-trust strong { color: var(--m-white); font-size: 17px; font-weight: 700; margin-inline-end: 4px; }
