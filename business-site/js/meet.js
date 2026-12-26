@@ -447,9 +447,9 @@
       // the quiet half hour and the consent in one box (Roei, 14.12)
       h('label', { class: 'mt-check is-quiet' }, h('input', { type: 'checkbox', name: 'consent' }),
         h('span', null, h('b', { text: 'אני משריינת חצי שעה שקטה לשיחה 🙂' }), ' ומאשרת שרועי יתקשר אליי בשעה שבחרתי, ושאקבל תזכורת לשיחה ב־WhatsApp, לפי ', h('a', { class: 'link', href: '/privacy', target: '_blank', rel: 'noopener', text: 'מדיניות הפרטיות' }), '.')),
-      // the same optional updates box as the home page (Roei, 26.12); never ticked in advance
+      // the updates box speaks up for itself, as Roei asked (26.12); still never ticked in advance
       h('label', { class: 'mt-check' }, h('input', { type: 'checkbox', name: 'marketing' }),
-        h('span', { text: 'אשמח לקבל מרועי טיפים פיננסיים ועדכונים חשובים, במייל או ב־WhatsApp (אפשר להסיר בכל עת).' })),
+        h('span', null, h('b', { text: 'כן, אשמח לקבל מרועי טיפים פיננסיים ועדכונים חשובים 💡' }), ' במייל או ב־WhatsApp. אפשר להסיר בכל עת.')),
       h('label', { class: 'mt-hp', 'aria-hidden': 'true' }, 'אתר', h('input', { name: 'website', tabindex: '-1', autocomplete: 'off' })),
       err,
       h('button', { type: 'submit', class: 'mt-btn mt-submit', text: cta }));
@@ -474,11 +474,10 @@
         em.textContent = bad[k] || '';
         if (bad[k]) f[k].setAttribute('aria-invalid', 'true'); else f[k].removeAttribute('aria-invalid');
       });
-      f.consent.closest('.mt-check').classList.toggle('is-bad', !f.consent.checked);
       err.hidden = true;
       if (Object.keys(bad).length) { f[Object.keys(bad)[0]].focus(); return; }
       if (!f.consent.checked) {
-        err.textContent = 'סמני שתשרייני חצי שעה לשיחה ושאפשר להתקשר אלייך.';
+        err.textContent = 'כדי לשריין את השיחה, סמני את התיבה של חצי השעה 🙂';
         err.hidden = false;
         return;
       }

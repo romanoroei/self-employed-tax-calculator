@@ -234,8 +234,7 @@ html { scroll-padding-top: calc(var(--m-top) + 20px); }
 .mt-field em { font-style: normal; color: var(--m-bad); font-size: 15px; }
 .mt-check { display: flex; gap: 12px; align-items: flex-start; font-size: 16px; line-height: 1.5; color: var(--m-ink); cursor: pointer; padding-inline: 16px; }
 .mt-check input { flex: none; width: 20px; height: 20px; margin: 3px 0 0; accent-color: var(--m-gold); }
-.mt-check.is-quiet b { font-weight: 800; }
-.mt-check.is-bad { outline: 2px solid var(--m-bad); outline-offset: 2px; }
+.mt-check b { font-weight: 800; }
 .mt-hp { position: absolute; inset-inline-start: -9999px; width: 1px; height: 1px; overflow: hidden; }
 .mt-submit { justify-self: start; min-width: min(100%, 320px); font-size: 20px; }
 .mt-submit[disabled] { opacity: .6; cursor: progress; }
