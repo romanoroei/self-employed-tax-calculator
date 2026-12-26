@@ -1126,7 +1126,7 @@ try {
   if (!id) return;
   const a = document.createElement('a');
   a.className = 'wa-float';
-  a.href = `https://wa.me/972528089808?text=${encodeURIComponent(`שלום רועי, ${text}`)}`;
+  a.href = `https://wa.me/972552316188?text=${encodeURIComponent(`שלום רועי, ${text}`)}`;
   a.target = '_blank';
   a.rel = 'noopener';
   a.dataset.float = `wa-${id}`;

@@ -207,7 +207,7 @@ const ROW_LOGOS = {
 const rowLogo = (company) => (ROW_LOGOS[company] ? `<img class="yield-logo" src="assets/logos/${ROW_LOGOS[company]}" alt="" loading="lazy">` : '');
 // The WhatsApp button at the end of a row of /market-data.
 // js/market.js writes the message when the button is pressed (product, track and fund from the row), which keeps the page light
-const waLink = (r) => `<a class="yield-wa" href="https://wa.me/972528089808" data-company="${escape(r.company + (r.manager ? ` (${r.manager})` : ''))}" target="_blank" rel="noopener" aria-label="לשאול את רועי בוואטסאפ על ${escape(r.company)} (נפתח בחלון חדש)"></a>`;
+const waLink = (r) => `<a class="yield-wa" href="https://wa.me/972552316188" data-company="${escape(r.company + (r.manager ? ` (${r.manager})` : ''))}" target="_blank" rel="noopener" aria-label="לשאול את רועי בוואטסאפ על ${escape(r.company)} (נפתח בחלון חדש)"></a>`;
 
 // the last month's column is headed by the month alone, "09/26" (Roei, 2026-11-16)
 const monthTag = (period) => `${String(period % 100).padStart(2, '0')}/${String(Math.floor(period / 100) % 100).padStart(2, '0')}`;

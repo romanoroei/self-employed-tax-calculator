@@ -308,7 +308,7 @@ test('WhatsApp: the message names topics only, with no amounts, ages or family d
   assert.ok(text.includes('נזילות וגמישות פיננסית'));
   assert.ok(!/\d|₪|גיל|נשוי|ילד|מיליון/.test(text), text);
   const url = E.whatsappUrl(r.result, CONFIG);
-  assert.ok(url.startsWith('https://wa.me/972528089808?text='));
+  assert.ok(url.startsWith('https://wa.me/972552316188?text='));
   assert.equal(decodeURIComponent(url.split('?text=')[1]), text);
 });
 
@@ -382,7 +382,7 @@ test('the default path is short: 6 to 10 questions for a single priority', () =>
 });
 
 test('configuration: WhatsApp and the lead endpoints are the agreed ones', () => {
-  assert.equal(CONFIG.whatsappNumber, '972528089808');
+  assert.equal(CONFIG.whatsappNumber, '972552316188');
   assert.equal(CONFIG.contactUrl, '/api/contact');
   assert.ok(CONFIG.productionHosts.includes('romanoinvest.co.il'));
   assert.equal(CONFIG.calculatorUrl, '/self-employed-tax-calculator/');

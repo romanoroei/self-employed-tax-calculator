@@ -49,7 +49,7 @@ test('the review page escapes text, shows only an approved angle, credits the so
   assert(html.includes('סקירת שוק ההון של ארביטראז&#39;'), 'source credit');
   assert(html.includes('נכון ל־31 באוקטובר 2026. מקור הנתונים: נתוני דוגמה.'), 'figure date and source');
   assert(html.includes('class="art-share') && html.includes(encodeURIComponent('https://romanoinvest.co.il/market-reviews/2026-10')), 'WhatsApp share of its own address');
-  assert(html.includes('data-count="review:cta-2026-10"') && html.includes('wa.me/972528089808?text='), 'CTA to WhatsApp with the month');
+  assert(html.includes('data-count="review:cta-2026-10"') && html.includes('wa.me/972552316188?text='), 'CTA to WhatsApp with the month');
   assert(html.includes(encodeURIComponent('אוקטובר 2026')));
   r.angle.approved = false;
   html = renderReviewPage(r);

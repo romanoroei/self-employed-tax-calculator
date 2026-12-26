@@ -59,7 +59,7 @@ assert((home.match(/<table data-yield-view=/g)||[]).length===18,'The yields tile
 assert.equal((home.match(/<ol class="policy-top"[^>]*>([\s\S]*?)<\/ol>/)?.[1].match(/<li>/g)||[]).length,5,'The policy slide needs five companies');
 const marketPage=await readFile(path.join(root,'market-data.html'),'utf8');
 assert((marketPage.match(/<table data-yield-view=[^>]*class="yield-full"/g)||[]).length===30&&!/gemelhub/i.test(marketPage)&&marketPage.includes('js/market.js'),'The market data page needs the full tables (five columns: the last month and four periods), its script, and no GemelHub');
-assert(!marketPage.includes('class="yield-cta"')&&marketPage.includes('class="yield-wa" href="https://wa.me/972528089808"'),'The market data page: a WhatsApp button per fund, no link back to its own tile');
+assert(!marketPage.includes('class="yield-cta"')&&marketPage.includes('class="yield-wa" href="https://wa.me/972552316188"'),'The market data page: a WhatsApp button per fund, no link back to its own tile');
 assert(home.includes('class="yield-cta" href="/market-data"'),'The home tile sends "where does your fund stand" to /market-data');
 assert(!/gemelhub/i.test(home),'The home page must not mention GemelHub');
 assert(home.includes('id="lead-form" action="/api/contact" method="POST"'),'Incorrect lead endpoint');
@@ -129,7 +129,7 @@ assert(sheetsOf(contactFn)&&sheetsOf(contactFn)===sheetsOf(leadFn),'The contact 
 for(const f of ['functions/api/contact.js','functions/api/lead.js','functions/api/booking.js','functions/api/questionnaire.js','business-site/index.html','business-site/book.html','business-site/privacy.html','business-site/js/compass/config.js'])assert(!/formspree\.io/i.test(await readFile(path.join(root,'..',f),'utf8')),'Formspree must not come back: '+f);
 assert(js.includes("fetch('/api/contact'")&&!/script\.google|formspree/.test(js),'The home form posts only to its own function');
 assert(cjs.config.includes("contactUrl: '/api/contact'")&&cjs.ui.includes('fetch(cfg.contactUrl')&&!cjs.ui.includes('cfg.sheetsUrl'),'The compass form posts only to its own function');}
-assert(cjs.config.includes("whatsappNumber: '972528089808'"),'Compass WhatsApp number');
+assert(cjs.config.includes("whatsappNumber: '972552316188'"),'Compass WhatsApp number');
 assert(cjs.config.includes("'romanoinvest.co.il'"),'Compass production host');
 for(const name of ['שם מלא','טלפון','אימייל','הסכמה','הסכמה לדיוור','מטרה','מקור'])assert(cjs.ui.includes("'"+name+"'"),'Compass form field '+name);
 assert(/name: 'הסכמה', value: 'כן', required: true/.test(cjs.ui),'Compass contact consent must be required');
@@ -147,7 +147,7 @@ assert(!LABEL.test('compass:answer-50s')&&!LABEL.test('compass:utm-somebody')&&!
 {const sf=await readFile(path.join(root,'study-fund.html'),'utf8');const sfjs=await readFile(path.join(root,'js/study-fund.js'),'utf8');
 for(const t of [sf,sfjs])assert(!/googletagmanager|gtag\(|G-XF5X2QLB8L|google-analytics/i.test(t),'Google Analytics on the study fund check loads only through js/consent.js');
 assert(sf.includes('src="js/consent.js'),'The study fund check loads the shared cookie notice (and with it Google Analytics)');
-assert(sf.includes('src="js/study-fund.js')&&sfjs.includes('972528089808'),'The study fund check needs its script and the WhatsApp number');
+assert(sf.includes('src="js/study-fund.js')&&sfjs.includes('972552316188'),'The study fund check needs its script and the WhatsApp number');
 for(const page of ['knowledge.html','self-employed.html']){const t=await readFile(path.join(root,page),'utf8');assert(t.includes('href="/study-fund"')&&!t.includes('KerenHeshtalmut'),'Link the study fund check on the site, not on GitHub Pages: '+page);}}
 // SEO: guides carry Article + breadcrumb data that parses, and the legal pages carry a share image
 for(const p of ["self-employed","savings-policy","investment-fund","severance","hachshara-policy","phoenix-apollo","self-trading-or-managed","senior-financial-planning","magazine/tides-and-waves","magazine/financial-calendar"]){const t=await readFile(path.join(root,p+".html"),"utf8");const m=t.match(/<script type="application\/ld\+json">(.*?)<\/script>/);assert(m,"Structured data missing: "+p);const g=JSON.parse(m[1])["@graph"];assert(g.some(x=>x["@type"]==="Article")&&g.some(x=>x["@type"]==="BreadcrumbList"),"Article and breadcrumb data needed: "+p);}

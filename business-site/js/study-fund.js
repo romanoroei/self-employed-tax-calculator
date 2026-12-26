@@ -343,7 +343,7 @@
   // study-fund-src/config.js
   var SITE_CONFIG = Object.freeze({
     publicBaseUrl: "https://romanoinvest.co.il/study-fund",
-    whatsappNumber: "972528089808"
+    whatsappNumber: "972552316188"
   });
 
   // study-fund-src/analytics/attribution.js
