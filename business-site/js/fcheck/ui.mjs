@@ -443,7 +443,7 @@ function start() {
         h('details', { class: 'cp-sent' }, h('summary', { text: 'מה יגיע אליי יחד עם הפרטים?' }),
           h('p', { text: 'התשובות שלכם בשאלון, כדי שאגיע לשיחה מוכן:' }), preview),
         h('label', { class: 'coupon-consent' }, h('input', { type: 'checkbox', name: 'consent' }),
-          h('span', {}, h('b', { text: 'אני מפנה חצי שעה שקטה לשיחה' }), ' ומאשר/ת שרועי רומנו יתקשר אליי בשעה שבחרתי, ושהתשובות שלי בשאלון יישלחו אליו. קראתי את ', h('a', { class: 'link', href: '/privacy', target: '_blank', rel: 'noopener', text: 'מדיניות הפרטיות' }), ' ואת ', h('a', { class: 'link', href: '/disclosure', target: '_blank', rel: 'noopener', text: 'הגילוי הנאות' }), '.')),
+          h('span', {}, h('b', { text: 'אני מפנה חצי שעה שקטה לשיחה 🙂' }), ' ומאשר/ת שרועי יתקשר אליי בשעה שבחרתי, ולקבל הודעה/תזכורת לשיחה ב־WhatsApp, ושהתשובות שלי בשאלון יישלחו אליו. קראתי את ', h('a', { class: 'link', href: '/privacy', target: '_blank', rel: 'noopener', text: 'מדיניות הפרטיות' }), ' ואת ', h('a', { class: 'link', href: '/disclosure', target: '_blank', rel: 'noopener', text: 'הגילוי הנאות' }), '.')),
         h('label', { class: 'coupon-consent' }, h('input', { type: 'checkbox', name: 'marketing' }), h('span', { text: CONSENT.marketing })),
         h('div', { class: 'fc-hp', 'aria-hidden': 'true' }, h('label', {}, 'אתר', h('input', { name: 'website', tabindex: '-1', autocomplete: 'off' }))),
         err, submit);
@@ -466,7 +466,7 @@ function start() {
         submit.textContent = 'קובע ביומן…';
         const utm = {};
         ['utm_source', 'utm_medium', 'utm_campaign'].forEach((k) => { if (source[k]) utm[k] = source[k]; });
-        const payload = { form: 'check', slot: st.slot, sessionId: state.sessionId, answers: state.history.map((x) => ({ q: x.q, o: x.o })), contact: { name, phone, email }, note: el.note.value.trim(), consent: true, marketing: el.marketing.checked, website: el.website.value, ...utm };
+        const payload = { form: 'check', slot: st.slot, sessionId: state.sessionId, answers: state.history.map((x) => ({ q: x.q, o: x.o })), contact: { name, phone, email }, note: el.note.value.trim(), consent: true, wa: 'wa-2026-12-b', marketing: el.marketing.checked, website: el.website.value, ...utm };
         const send = REAL
           ? (window.humanToken ? window.humanToken(f) : Promise.resolve('')).then((turnstile) => fetch('/api/booking', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...payload, turnstile }) })).then((r) => r.json().catch(() => ({ ok: false })))
           : new Promise((ok) => setTimeout(() => ok({ ok: true, start: st.slot, preview: true }), 600));
@@ -506,7 +506,7 @@ function start() {
       return h('div', { class: 'hb-done' },
         h('h4', { class: 'hb-title', text: 'השיחה נקבעה.' }),
         h('p', { class: 'hb-when', text: whenText(b.start) }),
-        h('p', { text: `אני מתקשר אליכם ל-${b.phone} מהמספר ${cfg.phone}. התשובות שלכם כבר אצלי. האישור והתזכורות יגיעו ל-${b.email}.` }),
+        h('p', { text: `אני מתקשר אליך ל-${b.phone} מהמספר ${cfg.phone}. התשובות שלך כבר אצלי. האישור והתזכורות יגיעו ל-${b.email}.` }),
         b.preview ? h('p', { class: 'hb-dry', text: 'תצוגה מקדימה: שום דבר לא נשלח ולא נקבע ביומן.' }) : null,
         h('div', { class: 'hb-actions' },
           h('a', { class: 'button', href: gcal, target: '_blank', rel: 'noopener', text: 'הוספה ליומן Google' }),

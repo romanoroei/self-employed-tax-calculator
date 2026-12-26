@@ -1,7 +1,7 @@
 // /booking?t=<token>: the client moves or cancels a call booked on the site (Roei, 6.12.2026).
 // The link comes from the confirmation e-mail and the reminders of all four booking pages (/meet, home, /check,
 // /compass); ?do=move opens the calendar at once, ?do=cancel the cancel question. The server is functions/api/booking.js
-// (GET ?t= for the call, POST {manage, action} to move or cancel). /meet speaks to a woman, the others in the plural.
+// (GET ?t= for the call, POST {manage, action} to move or cancel). /meet speaks to a woman, the others to one person, man or woman (Roei, 26.12).
 (() => {
   const root = document.querySelector('[data-manage]');
   if (!root || !window.fetch || !window.Intl) return;
@@ -32,13 +32,13 @@
   const timeOf = (iso) => fmt(iso, { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
   const whenText = (iso) => `${fmt(iso, { weekday: 'long' })} ${fmt(iso, { day: 'numeric', month: 'numeric' })} בשעה ${timeOf(iso)}`;
 
-  // the two voices: /meet speaks to a woman, the other pages in the plural
+  // the two voices: /meet speaks to a woman, the other pages to one person, in wording that fits a man and a woman
   const VOICE = {
     f: { pick: 'בחרי מועד חדש', keep: 'השיחה נשארת במועד הנוכחי עד שתאשרי מועד חדש.', sure: 'לבטל את השיחה?', yes: 'כן, לבטל', no: 'לא, להשאיר', rebook: 'רוצה לקבוע מועד אחר?', other: 'לא מצאת שעה מתאימה?', write: 'כתבי לי בוואטסאפ', again: 'נסי שוב, או התקשרי:', limit: 'כדי לשנות שוב, כתבי לי בוואטסאפ או התקשרי:', mailed: 'אישור עם המועד החדש נשלח למייל שלך, והתזכורות יגיעו לפיו.', cancelled: 'השעה התפנתה והתזכורות לא יישלחו. אישור הביטול נשלח למייל שלך.', taken: 'השעה הזו נתפסה הרגע. בחרי שעה אחרת.' },
-    pl: { pick: 'בחרו מועד חדש', keep: 'השיחה נשארת במועד הנוכחי עד שתאשרו מועד חדש.', sure: 'לבטל את השיחה?', yes: 'כן, לבטל', no: 'לא, להשאיר', rebook: 'רוצים לקבוע מועד אחר?', other: 'לא מצאתם שעה מתאימה?', write: 'כתבו לי בוואטסאפ', again: 'נסו שוב, או התקשרו:', limit: 'כדי לשנות שוב, כתבו לי בוואטסאפ או התקשרו:', mailed: 'אישור עם המועד החדש נשלח למייל שלכם, והתזכורות יגיעו לפיו.', cancelled: 'השעה התפנתה והתזכורות לא יישלחו. אישור הביטול נשלח למייל שלכם.', taken: 'השעה הזו נתפסה הרגע. בחרו שעה אחרת.' },
+    any: { pick: 'בחירת מועד חדש', keep: 'השיחה נשארת במועד הנוכחי עד לאישור מועד חדש.', sure: 'לבטל את השיחה?', yes: 'כן, לבטל', no: 'לא, להשאיר', rebook: 'רוצה לקבוע מועד אחר?', other: 'לא מצאת שעה מתאימה?', write: 'לכתוב לי בוואטסאפ', again: 'אפשר לנסות שוב, או להתקשר:', limit: 'כדי לשנות שוב, אפשר לכתוב לי בוואטסאפ או להתקשר:', mailed: 'אישור עם המועד החדש נשלח למייל שלך, והתזכורות יגיעו לפיו.', cancelled: 'השעה התפנתה והתזכורות לא יישלחו. אישור הביטול נשלח למייל שלך.', taken: 'השעה הזו נתפסה הרגע. אפשר לבחור שעה אחרת.' },
   };
   const st = { call: null, view: 'loading', slots: null, day: null, more: false, slot: null, busy: false, err: '' };
-  const v = () => VOICE[st.call && !st.call.plural ? 'f' : 'pl'];
+  const v = () => VOICE[st.call && !st.call.plural ? 'f' : 'any'];
 
   // a made-up call and made-up times for previews
   function demo() {
@@ -157,7 +157,7 @@
         else if (code === 'past' || code === 'gone' || code === 'cancelled') { st.view = code === 'cancelled' ? 'was-cancelled' : code; }
         else st.err = 'השינוי לא עבר. ' + v().again + ' ' + PHONE;
         paint();
-      }).catch(() => { st.busy = false; st.err = 'אין חיבור כרגע. נסו שוב בעוד רגע.'; paint(); });
+      }).catch(() => { st.busy = false; st.err = 'אין חיבור כרגע. אפשר לנסות שוב בעוד רגע.'; paint(); });
     });
     return h('div', { class: 'bm-card' },
       h('p', { class: 'hb-step' }, h('span', { text: 'מועד חדש' }), h('button', { type: 'button', class: 'hb-link', onclick: () => { st.slot = null; st.err = ''; paint(); focusIn('.hb-title'); } }, 'להחליף שעה')),
@@ -185,7 +185,7 @@
         else if (code === 'past' || code === 'gone') st.view = code;
         else st.err = 'הביטול לא עבר. ' + v().again + ' ' + PHONE;
         paint();
-      }).catch(() => { st.busy = false; st.err = 'אין חיבור כרגע. נסו שוב בעוד רגע.'; paint(); });
+      }).catch(() => { st.busy = false; st.err = 'אין חיבור כרגע. אפשר לנסות שוב בעוד רגע.'; paint(); });
     });
     return h('div', { class: 'bm-card' },
       h('p', { class: 'hb-step' }, h('span', { text: `שלום ${st.call.first}` })),
@@ -241,7 +241,7 @@
       'was-cancelled': () => note('השיחה הזו כבר בוטלה.', '', true),
       past: () => note('מועד השיחה כבר עבר.', 'אפשר לשנות או לבטל רק לפני מועד השיחה.', false),
       gone: () => note('הקישור הזה לא פעיל.', 'אולי השיחה כבר עברה, או שהקישור לא הועתק במלואו.', false),
-      error: () => note('אין חיבור כרגע.', 'נסו לרענן את העמוד בעוד רגע.', false),
+      error: () => note('אין חיבור כרגע.', 'כדאי לרענן את העמוד בעוד רגע.', false),
     }[st.view];
     root.replaceChildren(view());
   }

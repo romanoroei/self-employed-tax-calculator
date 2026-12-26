@@ -11,9 +11,9 @@
 //   e-mail as the other forms (shared/lead-mail.mjs) plus a row to Sheets.
 // Without the secrets GET answers 503 {reason:"off"} and the page offers WhatsApp and the phone instead.
 // The compass (/compass) books into the same calendar with form:'compass': instead of the questions below it sends
-// its topics and the summary of the answers, the source is always ref=compass, and the e-mails speak in the plural.
+// its topics and the summary of the answers, the source is always ref=compass, and the e-mails speak to one person, in wording that fits a man and a woman.
 // The home page (/) books into the same calendar with form:'home': its own three short questions (HOME_QUESTIONS), the
-// source is always ref=home, the e-mails speak in the plural, and the newsletter consent of the old form is kept.
+// source is always ref=home, the e-mails speak to one person (man or woman), and the newsletter consent of the old form is kept.
 // The site questionnaire (/check) books into the same calendar with form:'check': it sends the answer ids of the
 // questionnaire, which are replayed here with the questionnaire's own engine (business-site/js/fcheck/engine.mjs), so
 // the e-mail, the invite and the reminder carry the questions and answers as the visitor saw them, plus the internal
@@ -52,8 +52,9 @@ export const QUESTIONS = {
     q: 'מה הכי חשוב לבדוק',
     a: {
       cash: 'כסף שיושב בעו"ש ובפיקדונות',
-      pension: 'פנסיה, דמי ניהול וכיסויים',
-      study: 'קרן השתלמות והטבות מס',
+      pension: 'פנסיה, קרן השתלמות, מסלולים ודמי ניהול',
+      insure: 'ביטוחים: כפל, כיסוי ועלויות',
+      study: 'קרן השתלמות והטבות מס', // no longer offered (25.12), kept for tabs opened before
       change: 'לפני שינוי: עבודה, עצמאות, חופשת לידה',
       all: 'תמונה מלאה של הכול',
     },
@@ -113,13 +114,13 @@ export const HOME_QUESTIONS = {
 export const COMPASS_GOALS = ['פנסיה', 'ביטוחים', 'הטבות מס', 'חובת הפקדה', 'פתרון לכסף פנוי', 'תמונה מלאה של הכול'];
 const KIND = {
   meet: { page: '/meet', kicker: 'שיחה שנקבעה מדף הקהילה (/meet)', sheets: 'דף הקהילה /meet – שיחה נקבעה', title: 'שיחת התאמה (קהילה)', short: 'שיחת קהילה', organizer: 'דף הקהילה', from: 'נקבע מדף הקהילה romanoinvest.co.il/meet', you: 'אלייך' },
-  home: { page: '/', kicker: 'שיחה שנקבעה מדף הבית', sheets: 'אתר עסקי, דף הבית – שיחה נקבעה', title: 'שיחת התאמה (אתר)', short: 'שיחה מהאתר', organizer: 'האתר', from: 'נקבע מדף הבית romanoinvest.co.il', you: 'אליכם' },
-  check: { page: '/check', kicker: 'שיחה שנקבעה מהשאלון באתר (/check)', sheets: 'שאלון האתר /check – שיחה נקבעה', title: 'שיחת התאמה (שאלון)', short: 'שיחה מהשאלון', organizer: 'שאלון האתר', from: 'נקבע מהשאלון romanoinvest.co.il/check', you: 'אליכם', summary: 'ניתוח פנימי (לא הוצג ללקוח)' },
+  home: { page: '/', kicker: 'שיחה שנקבעה מדף הבית', sheets: 'אתר עסקי, דף הבית – שיחה נקבעה', title: 'שיחת התאמה (אתר)', short: 'שיחה מהאתר', organizer: 'האתר', from: 'נקבע מדף הבית romanoinvest.co.il', you: 'אליך' },
+  check: { page: '/check', kicker: 'שיחה שנקבעה מהשאלון באתר (/check)', sheets: 'שאלון האתר /check – שיחה נקבעה', title: 'שיחת התאמה (שאלון)', short: 'שיחה מהשאלון', organizer: 'שאלון האתר', from: 'נקבע מהשאלון romanoinvest.co.il/check', you: 'אליך', summary: 'ניתוח פנימי (לא הוצג ללקוח)' },
   // the link Roei sends a client on WhatsApp (/book, 6.12): the home booking with ref=wa, told apart in the e-mails and Sheets
-  wa: { page: '/book', kicker: 'שיחה שנקבעה מהקישור בוואטסאפ (/book)', sheets: 'קישור וואטסאפ /book – שיחה נקבעה', title: 'שיחת התאמה (וואטסאפ)', short: 'שיחה מקישור וואטסאפ', organizer: 'קישור הוואטסאפ', from: 'נקבע מהקישור romanoinvest.co.il/book', you: 'אליכם' },
+  wa: { page: '/book', kicker: 'שיחה שנקבעה מהקישור בוואטסאפ (/book)', sheets: 'קישור וואטסאפ /book – שיחה נקבעה', title: 'שיחת התאמה (וואטסאפ)', short: 'שיחה מקישור וואטסאפ', organizer: 'קישור הוואטסאפ', from: 'נקבע מהקישור romanoinvest.co.il/book', you: 'אליך' },
   // the link Roei sends an existing client (/book-a-meeting since 9.12; /book?client=1 from 6.12 still works): no questions, only the calendar and the contact details
-  client: { page: '/book-a-meeting', kicker: 'שיחה שקבע לקוח קיים (קישור ללקוחות)', sheets: 'לקוח קיים, קישור /book-a-meeting – שיחה נקבעה', title: 'שיחה עם לקוח קיים', short: 'שיחה עם לקוח קיים', organizer: 'קישור ללקוחות', from: 'נקבע מהקישור ללקוחות קיימים romanoinvest.co.il/book-a-meeting', you: 'אליכם' },
-  compass: { page: '/compass', kicker: 'שיחה שנקבעה מהמצפן הפיננסי (/compass)', sheets: 'המצפן הפיננסי – שיחה נקבעה', title: 'שיחת התאמה (מצפן)', short: 'שיחה מהמצפן', organizer: 'המצפן הפיננסי', from: 'נקבע מהמצפן romanoinvest.co.il/compass', you: 'אליכם', summary: 'סיכום המצפן (דיווח עצמי)' },
+  client: { page: '/book-a-meeting', kicker: 'שיחה שקבע לקוח קיים (קישור ללקוחות)', sheets: 'לקוח קיים, קישור /book-a-meeting – שיחה נקבעה', title: 'שיחה עם לקוח קיים', short: 'שיחה עם לקוח קיים', organizer: 'קישור ללקוחות', from: 'נקבע מהקישור ללקוחות קיימים romanoinvest.co.il/book-a-meeting', you: 'אליך' },
+  compass: { page: '/compass', kicker: 'שיחה שנקבעה מהמצפן הפיננסי (/compass)', sheets: 'המצפן הפיננסי – שיחה נקבעה', title: 'שיחת התאמה (מצפן)', short: 'שיחה מהמצפן', organizer: 'המצפן הפיננסי', from: 'נקבע מהמצפן romanoinvest.co.il/compass', you: 'אליך', summary: 'סיכום המצפן (דיווח עצמי)' },
 };
 // when it suits the visitor to be called back, for "no time fits"
 export const CALLBACK = { morning: 'בבוקר (9:00 עד 12:00)', noon: 'בצהריים (12:00 עד 15:00)', afternoon: 'אחר הצהריים (15:00 עד 18:00)', evening: 'בערב (אחרי 18:00)', any: 'לא משנה, כל שעה' };
@@ -247,7 +248,7 @@ function buildCore(body, now, request) {
     if (v) source[k] = v;
   }
   if (home) return { form: 'home', start, contact: check.clean, answers, note, source, marketing: body.marketing === true };
-  return { start, contact: check.clean, answers, note, source };
+  return { start, contact: check.clean, answers, note, source, marketing: body.marketing === true };
 }
 
 export function buildMail(b, when) {
@@ -257,7 +258,7 @@ export function buildMail(b, when) {
   const src = Object.entries(b.source).map(([k, v]) => `${k}=${v}`).join(' · ');
   rows.push({ q: 'מקור הגעה', a: src || 'ישיר' });
   if (!plural(b)) rows.push({ q: 'התחייבה לחצי שעה שקטה', a: 'כן' });
-  if (b.form === 'home' || b.form === 'check') rows.push({ q: 'הסכמה לדיוור', a: b.marketing ? 'כן' : 'לא' });
+  if (b.form === 'home' || b.form === 'check' || typeof b.marketing === 'boolean') rows.push({ q: 'הסכמה לדיוור', a: b.marketing ? 'כן' : 'לא' });
   if (b.sessionId) rows.push({ q: 'מזהה שאלון', a: b.sessionId });
   const sections = [{ title: 'פרטי השיחה', rows }];
   if (b.summary) sections.push({ title: summaryTitle(b), rows: [{ q: '', a: b.summary }] });
@@ -314,7 +315,7 @@ async function sendSheets(env, b, when) {
     body.set('מקור הגעה', Object.entries(b.source).map(([k, v]) => `${k}=${v}`).join(' '));
     if (b.summary) body.set(b.form === 'check' ? 'ניתוח השאלון' : 'סיכום המצפן', b.summary);
     if (b.form === 'check') body.set('תשובות השאלון', b.answers.map((x) => `${x.q}: ${x.a}`).join('\n'));
-    if (b.form === 'home' || b.form === 'check') body.set('הסכמה לדיוור', b.marketing ? 'כן' : 'לא');
+    if (b.form === 'home' || b.form === 'check' || typeof b.marketing === 'boolean') body.set('הסכמה לדיוור', b.marketing ? 'כן' : 'לא');
     if (b.sessionId) body.set('מזהה שאלון', b.sessionId);
     // The sheet's own script keeps only eight fixed fields and drops the source and the time, so /meet repeats them in two
     // columns it does keep. The pilot tab in the sheet picks its leads by the ref= here (Roei, 21.12).
@@ -442,7 +443,7 @@ export const manageUrl = (b, act) => `${b.site || SITE}/booking?t=${encodeURICom
 const btn = (href, label, solid) => `<a href="${esc(href)}" style="display:inline-block;margin:6px 0 0 8px;padding:11px 20px;font-size:15px;font-weight:bold;text-decoration:none;${solid ? 'background:#0C2134;color:#F1F1EE;border:2px solid #0C2134;' : 'background:#ffffff;color:#0C2134;border:2px solid #0C2134;'}">${label}</a>`;
 export const manageLinks = (b, lead) => (b.token ? `${lead}<br>${btn(manageUrl(b, 'move'), 'לשנות מועד', true)}${btn(manageUrl(b, 'cancel'), 'לבטל את השיחה')}` : null);
 
-// the compass speaks to its visitors in the plural; the same three e-mails, in its wording
+// every form but /meet: the same three e-mails, to one person, in wording that fits a man and a woman (Roei, 26.12)
 function compassMails(b, w, first, phone, moved) {
   return {
     confirm: {
@@ -451,27 +452,27 @@ function compassMails(b, w, first, phone, moved) {
         `שלום${first ? ' ' + first : ''},`,
         box(w),
         moved ? `המועד הקודם בוטל. זה המועד החדש, והוא כבר ביומן שלי.` : null,
-        `אני מתקשר אליכם למספר <b dir="ltr">${phone}</b>, מהמספר <b dir="ltr">${PHONE}</b>.`,
-        forClient(b) ? null : b.form === 'home' || b.form === 'check' ? `התשובות שלכם כבר אצלי, כך שנתחיל ישר מהנושא שבחרתם.` : `סיכום התשובות שלכם במצפן כבר אצלי, כך שנתחיל ישר מהנושאים שעלו.`,
-        `<b>חצי שעה שקטה.</b> השיחה שווה הרבה יותר כשלא נוהגים ולא באמצע סידורים. שריינו לעצמכם את חצי השעה, במקום שקט.`,
-        forClient(b) ? null : `מה כדאי להכין: הדוח השנתי האחרון מהפנסיה ומקרן ההשתלמות, אם הוא זמין. אם לא, מספיק לדעת איפה יש לכם חסכונות.`,
-        manageLinks(b, 'צריכים להזיז או לבטל?') || `צריכים להזיז? השיבו למייל הזה או כתבו לי בוואטסאפ, ונקבע מועד אחר.`,
+        `אני מתקשר אליך למספר <b dir="ltr">${phone}</b>, מהמספר <b dir="ltr">${PHONE}</b>.`,
+        forClient(b) ? null : b.form === 'home' || b.form === 'check' ? `התשובות שלך כבר אצלי, כך שנתחיל ישר מהנושא שבחרת.` : `סיכום התשובות שלך במצפן כבר אצלי, כך שנתחיל ישר מהנושאים שעלו.`,
+        `<b>חצי שעה שקטה.</b> השיחה שווה הרבה יותר כשלא נוהגים ולא באמצע סידורים. כדאי לשריין את חצי השעה, במקום שקט.`,
+        forClient(b) ? null : `מה כדאי להכין: הדוח השנתי האחרון מהפנסיה ומקרן ההשתלמות, אם הוא זמין. אם לא, מספיק לדעת איפה יש לך חסכונות.`,
+        manageLinks(b, 'רוצה להזיז או לבטל?') || `רוצה להזיז? אפשר להשיב למייל הזה או לכתוב לי בוואטסאפ, ונקבע מועד אחר.`,
       ].filter(Boolean)),
     },
     eve: {
       subject: `מחר ב-${w.time}: השיחה עם רועי`,
       html: mailHtml('מחר מדברים', [
         `שלום${first ? ' ' + first : ''},`,
-        `מחר, ${esc(w.weekday)} ${esc(w.date)}, ב-${esc(w.time)} אני מתקשר אליכם.`,
-        `בקשה אחת: פנו לעצמכם את חצי השעה הזו. לא מהאוטו ולא בין סידורים. שיחה ממוקדת של חצי שעה עושה יותר מכל שיחה חטופה.`,
-        manageLinks(b, 'משהו השתנה?') || `אם משהו השתנה, השיבו למייל הזה ונקבע מועד אחר.`,
+        `מחר, ${esc(w.weekday)} ${esc(w.date)}, ב-${esc(w.time)} אני מתקשר אליך.`,
+        `בקשה אחת: לפנות את חצי השעה הזו לשיחה. לא מהאוטו ולא בין סידורים. שיחה ממוקדת של חצי שעה עושה יותר מכל שיחה חטופה.`,
+        manageLinks(b, 'משהו השתנה?') || `אם משהו השתנה, אפשר להשיב למייל הזה ונקבע מועד אחר.`,
       ]),
     },
     soon: {
       subject: `היום ב-${w.time}: השיחה עם רועי`,
       html: mailHtml('בעוד שעתיים מדברים', [
         `שלום${first ? ' ' + first : ''},`,
-        `היום ב-${esc(w.time)} אני מתקשר אליכם מהמספר <b dir="ltr">${PHONE}</b>.`,
+        `היום ב-${esc(w.time)} אני מתקשר אליך מהמספר <b dir="ltr">${PHONE}</b>.`,
         `חצי שעה שקטה, ומתחילים.`,
         manageLinks(b, 'לא מסתדר?'),
       ].filter(Boolean)),
@@ -624,7 +625,7 @@ export function clientCancelMail(b) {
     html: mailHtml('השיחה בוטלה', [
       `${fem ? 'היי' : 'שלום'}${first ? ' ' + first : ''},`,
       `השיחה שקבענו ל${esc(w.weekday)} ${esc(w.date)} ב-${esc(w.time)} בוטלה, והתזכורות לא יישלחו.`,
-      `${fem ? 'רוצה' : 'רוצים'} לקבוע מועד אחר? ${btn(rebookUrl(b), 'לבחירת מועד חדש', true)}`,
+      `רוצה לקבוע מועד אחר? ${btn(rebookUrl(b), 'לבחירת מועד חדש', true)}`,
       `אפשר גם לכתוב לי בוואטסאפ או להתקשר: <b dir="ltr">${PHONE}</b>.`,
     ]),
     ics: 'cancel',
@@ -825,6 +826,8 @@ export async function onRequestPost({ request, env }, fetcher = fetch) {
   if (typeof caches !== 'undefined') { try { await caches.default.delete(new Request(SLOTS_CACHE)); } catch (e) { /* the cache expires in a minute anyway */ } }
 
   // the client's personal link to move or cancel (Roei, 6.12): a random token; KV keeps the call under its hash
+  // Which WhatsApp wording the person agreed to (Roei, 22.12): Noam writes about the call only to a booking that carries it.
+  if (WA_CONSENTS.includes(body.wa)) b.wa = body.wa;
   b.token = newToken();
   b.site = request.headers.get('Origin');
   b.uid = uid(b);
@@ -862,6 +865,10 @@ export async function onRequestPost({ request, env }, fetcher = fetch) {
 // The confirmation and the reminders carry /booking?t=<token>. KV keeps the call under mt:bk:<hash of the token> until
 // two days after its time: what the e-mails and the invite need again, and the ids of the scheduled reminders.
 const CALL = 'mt:bk:';
+/** The consent wording that includes WhatsApp messages about the call. A new wording gets a new value. */
+export const WA_CONSENT = 'wa-2026-12-b';
+/** Every wording still on a form. The community page says only a reminder (Roei, 26.12). */
+export const WA_CONSENTS = [WA_CONSENT, 'wa-2026-12-c'];
 const MAX_MOVES = 3;
 const FORMS = ['meet', 'home', 'check', 'compass'];
 function newToken() {
@@ -869,7 +876,7 @@ function newToken() {
   return btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_');
 }
 const cleanToken = (t) => (typeof t === 'string' && /^[A-Za-z0-9_-]{20,40}$/.test(t) ? t : null);
-const KEEP = ['form', 'start', 'contact', 'answers', 'note', 'source', 'summary', 'sessionId', 'topic', 'marketing', 'site', 'uid', 'seq', 'dup', 'moves', 'status', 'was'];
+const KEEP = ['wa', 'form', 'start', 'contact', 'answers', 'note', 'source', 'summary', 'sessionId', 'topic', 'marketing', 'site', 'uid', 'seq', 'dup', 'moves', 'status', 'was'];
 async function saveCall(db, b, scheduled) {
   const rec = { status: 'booked', moves: 0, ...Object.fromEntries(KEEP.filter((k) => b[k] !== undefined).map((k) => [k, b[k]])), scheduled };
   return db.put(CALL + await sha(b.token), JSON.stringify(rec), Math.ceil((Date.parse(b.start) + 2 * 86400000 - Date.now()) / 1000));

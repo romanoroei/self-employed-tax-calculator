@@ -23,7 +23,7 @@
   // seconds a part must be on screen (and its end reached) to count as read
   var MIN_SECONDS = { plan: 7, why: 7, what: 5, need: 5 };
   var QUESTIONS = [
-    { key: 'need', title: 'מה הכי חשוב לך לבדוק בשיחה?', opts: [['cash', 'כסף שיושב בעו"ש ובפיקדונות'], ['pension', 'פנסיה, דמי ניהול וכיסויים'], ['study', 'קרן השתלמות והטבות מס'], ['change', 'לפני שינוי: עבודה, עצמאות, חופשת לידה'], ['all', 'תמונה מלאה של הכול']] },
+    { key: 'need', title: 'מה הכי חשוב לך לבדוק בשיחה?', opts: [['cash', 'כסף שיושב בעו"ש ובפיקדונות'], ['pension', 'פנסיה, קרן השתלמות, מסלולים ודמי ניהול'], ['insure', 'ביטוחים: כפל, כיסוי ועלויות'], ['change', 'לפני שינוי: עבודה, עצמאות, חופשת לידה'], ['all', 'תמונה מלאה של הכול']] },
     { key: 'work', title: 'מה המצב התעסוקתי שלך היום?', opts: [['employee', 'שכירה'], ['self', 'עצמאית'], ['both', 'שכירה וגם עצמאית'], ['break', 'לא עובדת כרגע']], two: true },
     { key: 'when', title: 'מתי את רוצה לטפל בזה?', opts: [['now', 'כמה שיותר מוקדם'], ['soon', 'בשלושת החודשים הקרובים'], ['look', 'בודקת כיוון']] },
     // free money only (Roei, 21.12): under 100,000 gets the short form instead of the calendar (isSmall)
@@ -61,6 +61,8 @@
 
   // ---------- state ----------
   var params = new URLSearchParams(location.search);
+  // the partner sent her community /meet?v=2, without a ref: it is the same link as ?ref=partner (Roei, 25.12)
+  if (!params.get('ref') && params.get('v') === '2') params.set('ref', 'partner');
   var state = session.get() || { read: {}, seconds: {}, ends: {}, answers: {}, step: 0, slot: null, booked: null, source: {} };
   ['ref', 'utm_source', 'utm_medium', 'utm_campaign'].forEach(function (k) {
     var v = (params.get(k) || '').replace(/[^A-Za-z0-9_.\-]/g, '').slice(0, 60);
@@ -403,7 +405,7 @@
         top: 'השארת פרטים', back: 'חזרה', title: 'תודה ששיתפת.',
         intro: 'כדי שאוכל לבדוק איך נכון לעזור לך, השאירי פרטים וכתבי לי בקצרה מה הכי חשוב לך. אעבור על זה ואחזור אלייך אם אוכל לעזור.',
         note: 'מה הכי חשוב לך? (לא חובה)',
-        consent: 'אני מאשרת שרועי רומנו יחזור אליי בעקבות הפנייה, ושהתשובות שמילאתי יישלחו אליו. קראתי את ',
+        consent: 'אני מאשרת שרועי רומנו יחזור אליי בעקבות הפנייה, גם בהודעות WhatsApp לתיאום השיחה ולהכנה אליה, ושהתשובות שמילאתי יישלחו אליו. קראתי את ',
         done: 'הפרטים אצלי.',
         doneText: function () { return SMALL_DONE; },
       },
@@ -444,7 +446,10 @@
         field('note', 'משהו שכדאי שאדע לפני השיחה? (לא חובה)', 'textarea', null, true)),
       // the quiet half hour and the consent in one box (Roei, 14.12)
       h('label', { class: 'mt-check is-quiet' }, h('input', { type: 'checkbox', name: 'consent' }),
-        h('span', null, h('b', { text: 'אני משריינת חצי שעה שקטה לשיחה' }), ' ומסכימה שרועי יתקשר אליי בשעה שבחרתי, לפי ', h('a', { class: 'link', href: '/privacy', target: '_blank', rel: 'noopener', text: 'מדיניות הפרטיות' }), '.')),
+        h('span', null, h('b', { text: 'אני משריינת חצי שעה שקטה לשיחה 🙂' }), ' ומאשרת שרועי יתקשר אליי בשעה שבחרתי, ושאקבל תזכורת לשיחה ב־WhatsApp, לפי ', h('a', { class: 'link', href: '/privacy', target: '_blank', rel: 'noopener', text: 'מדיניות הפרטיות' }), '.')),
+      // the updates box speaks up for itself, as Roei asked (26.12); still never ticked in advance
+      h('label', { class: 'mt-check' }, h('input', { type: 'checkbox', name: 'marketing' }),
+        h('span', null, h('b', { text: 'אשמח לקבל מרועי טיפים פיננסיים ועדכונים חשובים 💡' }), ' במייל או ב־WhatsApp. אפשר להסיר בכל עת.')),
       h('label', { class: 'mt-hp', 'aria-hidden': 'true' }, 'אתר', h('input', { name: 'website', tabindex: '-1', autocomplete: 'off' })),
       err,
       h('button', { type: 'submit', class: 'mt-btn mt-submit', text: cta }));
@@ -469,11 +474,10 @@
         em.textContent = bad[k] || '';
         if (bad[k]) f[k].setAttribute('aria-invalid', 'true'); else f[k].removeAttribute('aria-invalid');
       });
-      f.consent.closest('.mt-check').classList.toggle('is-bad', !f.consent.checked);
       err.hidden = true;
       if (Object.keys(bad).length) { f[Object.keys(bad)[0]].focus(); return; }
       if (!f.consent.checked) {
-        err.textContent = 'סמני שתשרייני חצי שעה לשיחה ושאפשר להתקשר אלייך.';
+        err.textContent = 'כדי לשריין את השיחה, סמני את התיבה.';
         err.hidden = false;
         return;
       }
@@ -482,7 +486,7 @@
       btn.textContent = 'קובע ביומן…';
       var payload = Object.assign({
         slot: state.slot, contact: { name: name, phone: phone, email: email }, answers: state.answers,
-        note: f.note.value.trim(), quiet: true, consent: true, website: f.website.value,
+        note: f.note.value.trim(), quiet: true, consent: true, wa: 'wa-2026-12-c', marketing: f.marketing.checked, website: f.website.value,
       }, state.source);
       var send = REAL
         ? (window.humanToken ? window.humanToken(form) : Promise.resolve('')).then(function (t) {

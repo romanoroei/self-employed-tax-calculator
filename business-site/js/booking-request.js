@@ -14,7 +14,7 @@
       title: 'כתבו מתי נוח לכם, ואחזור אליכם לקבוע שעה.',
       when: 'מתי נוח שאחזור אליכם?',
       note: 'ימים או שעות שנוחים לכם (לא חובה)',
-      consent: 'אני מאשר/ת שרועי רומנו יחזור אליי לתיאום השיחה, ושהתשובות שמילאתי יישלחו אליו. קראתי את ',
+      consent: 'אני מאשר/ת שרועי רומנו יחזור אליי לתיאום השיחה, גם בהודעות WhatsApp, ושהתשובות שמילאתי יישלחו אליו. קראתי את ',
       noWhen: 'בחרו מתי נוח שאחזור אליכם.',
       noName: 'כתבו שם מלא, כדי שאדע למי לחזור.',
       noConsent: 'סמנו את האישור כדי לשלוח.',
@@ -29,7 +29,7 @@
       title: 'כתבי מתי נוח לך, ואחזור אלייך לקבוע שעה.',
       when: 'מתי נוח שאחזור אלייך?',
       note: 'ימים או שעות שנוחים לך (לא חובה)',
-      consent: 'אני מאשרת שרועי רומנו יחזור אליי לתיאום השיחה, ושהתשובות שמילאתי יישלחו אליו. קראתי את ',
+      consent: 'אני מאשרת שרועי רומנו יחזור אליי לתיאום השיחה, גם בהודעות WhatsApp, ושהתשובות שמילאתי יישלחו אליו. קראתי את ',
       noWhen: 'בחרי מתי נוח שאחזור אלייך.',
       noName: 'כתבי שם מלא, כדי שאדע למי לחזור.',
       noConsent: 'סמני את האישור כדי לשלוח.',
@@ -179,7 +179,7 @@
         }
         submit.disabled = true;
         submit.textContent = v.sending;
-        var payload = Object.assign({}, o.payload(), { request: true, callback: picked, contact: { name: name, phone: phone, email: '' }, note: el.note.value.trim(), consent: true, website: el.website.value });
+        var payload = Object.assign({}, o.payload(), { request: true, callback: picked, contact: { name: name, phone: phone, email: '' }, note: el.note.value.trim(), consent: true, wa: 'wa-2026-12-b', website: el.website.value });
         var send = o.real
           ? fetch('/api/booking', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) }).then(function (r) { return r.json().catch(function () { return { ok: false }; }); })
           : new Promise(function (ok) { setTimeout(function () { ok({ ok: true, preview: true }); }, 600); });
