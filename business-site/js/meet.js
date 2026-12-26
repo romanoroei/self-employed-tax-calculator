@@ -449,7 +449,7 @@
         h('span', null, h('b', { text: 'אני משריינת חצי שעה שקטה לשיחה 🙂' }), ' ומאשרת שרועי יתקשר אליי בשעה שבחרתי, ושאקבל תזכורת לשיחה ב־WhatsApp, לפי ', h('a', { class: 'link', href: '/privacy', target: '_blank', rel: 'noopener', text: 'מדיניות הפרטיות' }), '.')),
       // the updates box speaks up for itself, as Roei asked (26.12); still never ticked in advance
       h('label', { class: 'mt-check' }, h('input', { type: 'checkbox', name: 'marketing' }),
-        h('span', null, h('b', { text: 'כן, אשמח לקבל מרועי טיפים פיננסיים ועדכונים חשובים 💡' }), ' במייל או ב־WhatsApp. אפשר להסיר בכל עת.')),
+        h('span', null, h('b', { text: 'אשמח לקבל מרועי טיפים פיננסיים ועדכונים חשובים 💡' }), ' במייל או ב־WhatsApp. אפשר להסיר בכל עת.')),
       h('label', { class: 'mt-hp', 'aria-hidden': 'true' }, 'אתר', h('input', { name: 'website', tabindex: '-1', autocomplete: 'off' })),
       err,
       h('button', { type: 'submit', class: 'mt-btn mt-submit', text: cta }));
@@ -477,7 +477,7 @@
       err.hidden = true;
       if (Object.keys(bad).length) { f[Object.keys(bad)[0]].focus(); return; }
       if (!f.consent.checked) {
-        err.textContent = 'כדי לשריין את השיחה, סמני את התיבה של חצי השעה 🙂';
+        err.textContent = 'כדי לשריין את השיחה, סמני את התיבה.';
         err.hidden = false;
         return;
       }
