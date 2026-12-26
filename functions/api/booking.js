@@ -867,8 +867,9 @@ export async function onRequestPost({ request, env }, fetcher = fetch) {
 const CALL = 'mt:bk:';
 /** The consent wording that includes WhatsApp messages about the call. A new wording gets a new value. */
 export const WA_CONSENT = 'wa-2026-12-b';
-/** Every wording still on a form. The community page says only a reminder (Roei, 26.12). */
-export const WA_CONSENTS = [WA_CONSENT, 'wa-2026-12-c'];
+/** Every wording still on a form or in a cached page. b names WhatsApp (now only the call-me-back form).
+ *  d (home, /book, /check, /compass) and e (/meet) promise a message or a reminder and name no channel (Roei, 27.12); c was e with WhatsApp. */
+export const WA_CONSENTS = [WA_CONSENT, 'wa-2026-12-c', 'wa-2026-12-d', 'wa-2026-12-e'];
 const MAX_MOVES = 3;
 const FORMS = ['meet', 'home', 'check', 'compass'];
 function newToken() {

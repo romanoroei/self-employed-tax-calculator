@@ -1876,7 +1876,7 @@ main:has(> .hero) { --section: clamp(52px, 5.5vw, 84px); }
 /* The home page coupon, opening the page: Roei's photo and name on top of the text side, the booking card beside it */
 .book { padding-block: clamp(20px, 5vw, 56px); overflow-x: clip; }
 .book .coupon-say { justify-content: flex-start; gap: 24px; }
-.book .coupon-say h1 { max-width: 14ch; color: var(--gold); }
+.book .coupon-say h1 { max-width: none; color: var(--gold); white-space: nowrap; }
 .book-who { display: flex; align-items: center; gap: 14px; }
 .book-who img { width: 72px; height: 72px; object-fit: cover; object-position: 50% 18%; border: 2px solid var(--gold); flex: none; }
 .book-who p { display: grid; gap: 2px; margin: 0; max-width: none; }
