@@ -442,7 +442,7 @@
       h('div', { class: 'mt-fields' },
         field('name', 'שם מלא', 'text', 'name'),
         field('phone', 'טלפון לשיחה', 'tel', 'tel'),
-        field('email', 'אימייל לאישור ולתזכורות', 'email', 'email', true),
+        field('email', 'אימייל לאישור השיחה', 'email', 'email', true),
         field('note', 'משהו שכדאי שאדע לפני השיחה? (לא חובה)', 'textarea', null, true)),
       // the quiet half hour and the consent in one box (Roei, 14.12)
       h('label', { class: 'mt-check is-quiet' }, h('input', { type: 'checkbox', name: 'consent' }),
@@ -465,7 +465,7 @@
       if ((name.match(/\p{L}/gu) || []).length < 2) bad.name = 'כתבי שם, כדי שאדע עם מי אני מדבר.';
       var digits = phone.replace(/\D/g, '');
       if (!/^\+?[0-9\s\-()]{9,20}$/.test(phone) || digits.length < 9 || digits.length > 15) bad.phone = 'מספר טלפון לא תקין.';
-      if (!/^[^\s@<>"']+@[^\s@<>"']+\.[a-z]{2,}$/i.test(email)) bad.email = 'לכתובת הזו יישלחו האישור והתזכורות. בדקי שהיא נכונה.';
+      if (!/^[^\s@<>"']+@[^\s@<>"']+\.[a-z]{2,}$/i.test(email)) bad.email = 'לכתובת הזו יישלח אישור השיחה. בדקי שהיא נכונה.';
       ['name', 'phone', 'email'].forEach(function (k) {
         var lab = f[k].closest('.mt-field');
         lab.classList.toggle('is-bad', !!bad[k]);
@@ -540,7 +540,7 @@
     flow.append(h('div', { class: 'mt-done' },
       h('h3', { text: 'השיחה נקבעה.' }),
       h('p', { class: 'mt-done-when', text: whenText(b.start) }),
-      h('p', { text: 'השיחה תגיע מהמספר ' + PHONE + ' למספר ' + b.phone + '. אישור ותזכורות יגיעו ל-' + b.email + '.' }),
+      h('p', { text: 'השיחה תגיע מהמספר ' + PHONE + ' למספר ' + b.phone + '. אישור יגיע אלייך עוד רגע, ואדאג לתזכר אותך לפני השיחה.' }),
       h('ol', null,
         h('li', null, h('div', null,
           h('p', { text: 'שרייני את השיחה שלנו ביומן שלך בעזרת כפתור הוספה ליומן.' }),

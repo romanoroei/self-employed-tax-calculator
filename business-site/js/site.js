@@ -719,7 +719,7 @@ document.addEventListener('click', (e) => {
       h('p', { class: 'hb-chosen' }, h('span', { text: 'השיחה שלנו: ' }), h('b', { text: whenText(st.slot) }),
         h('button', { type: 'button', class: 'hb-link', onclick: () => { st.slot = null; st.slots = null; paint(); focusIn('.hb-title'); } }, 'להחליף שעה')),
       field('name', 'שם מלא', 'text', 'name'),
-      h('div', { class: 'hb-pair' }, field('phone', 'טלפון לשיחה', 'tel', 'tel'), field('email', 'אימייל לאישור ולתזכורות', 'email', 'email')),
+      h('div', { class: 'hb-pair' }, field('phone', 'טלפון לשיחה', 'tel', 'tel'), field('email', 'אימייל לאישור השיחה', 'email', 'email')),
       field('note', 'משהו שחשוב שאדע לפני השיחה? (לא חובה)', 'text', 'off', true),
       // the commitment of /meet and the consent in one box: fewer boxes to tick (Roei, 13.12)
       h('label', { class: 'coupon-consent' }, h('input', { type: 'checkbox', name: 'consent' }),
@@ -738,7 +738,7 @@ document.addEventListener('click', (e) => {
       const digits = phone.replace(/\D/g, '');
       const bad = (name.match(/\p{L}/gu) || []).length < 2 ? ['name', 'כתבו שם מלא, כדי שאדע למי אני מתקשר.']
         : !/^\+?[0-9\s\-()]{9,20}$/.test(phone) || digits.length < 9 || digits.length > 15 ? ['phone', 'מספר הטלפון לא תקין.']
-          : !/^[^\s@<>"']+@[^\s@<>"']+\.[a-z]{2,}$/i.test(email) ? ['email', 'לכתובת הזו יישלחו האישור והתזכורות. בדקו שהיא נכונה.']
+          : !/^[^\s@<>"']+@[^\s@<>"']+\.[a-z]{2,}$/i.test(email) ? ['email', 'לכתובת הזו יישלח אישור השיחה. בדקו שהיא נכונה.']
             : !el.consent.checked ? ['consent', 'סמנו שתפנו חצי שעה לשיחה ושאפשר להתקשר אליכם.'] : null;
       ['name', 'phone', 'email'].forEach((k) => { if (bad && bad[0] === k) el[k].setAttribute('aria-invalid', 'true'); else el[k].removeAttribute('aria-invalid'); });
       err.hidden = !bad;
@@ -785,7 +785,7 @@ document.addEventListener('click', (e) => {
     return h('div', { class: 'hb-done' },
       h('h3', { class: 'hb-title', text: 'השיחה נקבעה.' }),
       h('p', { class: 'hb-when', text: whenText(b.start) }),
-      h('p', { text: `אני מתקשר אליך ל-${b.phone} מהמספר ${PHONE}. האישור והתזכורות יגיעו ל-${b.email}.` }),
+      h('p', { text: `אני מתקשר אליך ל-${b.phone} מהמספר ${PHONE}. אישור יגיע אליך עוד רגע, ואדאג לתזכר אותך לפני השיחה.` }),
       b.preview ? h('p', { class: 'hb-dry', text: 'תצוגה מקדימה: שום דבר לא נשלח ולא נקבע ביומן.' }) : null,
       h('div', { class: 'hb-actions' },
         h('a', { class: 'button', href: gcal, target: '_blank', rel: 'noopener', text: 'הוספה ליומן Google' }),

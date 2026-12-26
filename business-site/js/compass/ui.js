@@ -403,7 +403,7 @@
         h('div', { class: 'cp-book-fields' },
           field('name', 'שם מלא', 'text', 'name'),
           field('phone', 'טלפון לשיחה', 'tel', 'tel'),
-          field('email', 'אימייל לאישור ולתזכורות', 'email', 'email')),
+          field('email', 'אימייל לאישור השיחה', 'email', 'email')),
         h('details', { class: 'cp-sent' }, h('summary', { text: 'מה יישלח אליי יחד עם הפרטים?' }), h('p', { text: 'סיכום של התשובות שלכם במצפן, כדי שאגיע לשיחה מוכן. הוא מסומן כדיווח עצמי.' }), h('pre', { text: E.summary(state, {}) })),
         h('label', { class: 'coupon-consent' }, h('input', { type: 'checkbox', name: 'consent' }),
           h('span', {}, h('b', { text: 'אני מפנה חצי שעה שקטה לשיחה 🙂' }), ' ומאשר/ת שרועי יתקשר אליי בשעה שבחרתי, שאקבל הודעה/תזכורת לשיחה, ושיחד עם הפרטים יישלח אליו סיכום התשובות שלי במצפן. קראתי את ', h('a', { class: 'link', href: '/privacy', target: '_blank', text: 'מדיניות הפרטיות' }), ' ואת ', h('a', { class: 'link', href: '/disclosure', target: '_blank', text: 'הגילוי הנאות' }), '.')),
@@ -419,7 +419,7 @@
         const digits = phone.replace(/\D/g, '');
         const bad = (name.match(/\p{L}/gu) || []).length < 2 ? ['name', 'כתבו שם מלא, כדי שאדע למי אני מתקשר.']
           : !/^\+?[0-9\s\-()]{9,20}$/.test(phone) || digits.length < 9 || digits.length > 15 ? ['phone', 'מספר הטלפון לא תקין.']
-            : !/^[^\s@<>"']+@[^\s@<>"']+\.[a-z]{2,}$/i.test(email) ? ['email', 'לכתובת הזו יישלחו האישור והתזכורות. בדקו שהיא נכונה.']
+            : !/^[^\s@<>"']+@[^\s@<>"']+\.[a-z]{2,}$/i.test(email) ? ['email', 'לכתובת הזו יישלח אישור השיחה. בדקו שהיא נכונה.']
               : !el.consent.checked ? ['consent', 'סמנו שתפנו חצי שעה לשיחה ושאפשר להתקשר אליכם.'] : null;
         ['name', 'phone', 'email'].forEach((k) => { if (bad && bad[0] === k) el[k].setAttribute('aria-invalid', 'true'); else el[k].removeAttribute('aria-invalid'); });
         err.hidden = !bad;
@@ -469,7 +469,7 @@
       box.append(h('div', { class: 'cp-booked' },
         h('h4', { text: 'השיחה נקבעה.' }),
         h('p', { class: 'cp-booked-when', text: whenText(booked.start) }),
-        h('p', { text: `אני מתקשר אליך ל-${booked.phone} מהמספר ${PHONE}. האישור והתזכורות יגיעו ל-${booked.email}.` }),
+        h('p', { text: `אני מתקשר אליך ל-${booked.phone} מהמספר ${PHONE}. אישור יגיע אליך עוד רגע, ואדאג לתזכר אותך לפני השיחה.` }),
         booked.preview ? h('p', { class: 'cp-dry', text: 'תצוגה מקדימה: שום דבר לא נשלח ולא נקבע ביומן.' }) : null,
         h('div', { class: 'cp-actions' },
           h('a', { class: 'button', href: gcal, target: '_blank', rel: 'noopener', text: 'הוספה ליומן Google' }),
