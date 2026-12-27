@@ -79,10 +79,9 @@ function foot(root, page) {
       <p>שותף ב<a class="link" href="https://www.ar-fo.co.il" target="_blank" rel="noopener">ארביטראז'</a>, פירמת שותפים לניהול פיננסי · רישיון סוכן פנסיוני 00117164</p>
       <p class="foot-disclaimer">המידע באתר אינו ייעוץ השקעות או ייעוץ פנסיוני אישי · 2026</p>
     </div>
-    <div class="tile tile-gold foot-phone"><a class="foot-tel" href="tel:0528089808"><small>להתקשר</small><span dir="ltr">052-8089808</span></a><a class="foot-wa" href="https://wa.me/972552316188" target="_blank" rel="noopener"><small>לשלוח הודעה</small><span>וואטסאפ</span></a><a class="foot-book" href="/#contact"><small>ישר ליומן</small><span>קביעת שיחה ←</span></a></div>
+    <div class="tile tile-gold foot-phone"><a class="foot-tel" href="tel:0528089808"><small>להתקשר</small><span dir="ltr">052-8089808</span></a><a class="foot-wa" href="https://wa.me/972552316188" target="_blank" rel="noopener" aria-label="לשלוח הודעה בוואטסאפ"><small>לשלוח הודעה</small><span class="foot-wa-mark">${WA_ICON}</span></a><a class="foot-book" href="/#contact"><small>ישר ליומן</small><span>קביעת שיחה ←</span></a></div>
     <div class="tile tile-slate foot-links">
       <a class="link" href="mailto:roeir@ar-fo.co.il">roeir@ar-fo.co.il</a>
-      <a class="link" href="https://wa.me/972552316188" target="_blank" rel="noopener">וואטסאפ</a>
       <a class="link" href="https://www.tiktok.com/@roeiromano" target="_blank" rel="noopener">טיקטוק</a>
       <p class="hours hours-foot" data-hours><span class="hours-days">שעות פעילות: א׳–ה׳, 9:00–18:00 · פגישות בתיאום מראש</span> <span class="hours-now" data-hours-now hidden></span></p>
     </div>
