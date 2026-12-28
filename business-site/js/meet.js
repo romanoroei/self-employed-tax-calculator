@@ -160,7 +160,7 @@
   // ---------- the track in the top bar ----------
   function current() {
     var line = barH() + (innerHeight - barH()) * 0.35;
-    var all = PARTS.concat(['book']);
+    var all = ['book'].concat(PARTS); // page order: the booking comes first (Roei, 28.12)
     for (var i = all.length - 1; i >= 0; i--) {
       var el = all[i] === 'book' ? book : parts[all[i]];
       if (el.getBoundingClientRect().top <= line) return all[i];
@@ -185,8 +185,8 @@
       links[i].classList.toggle('is-current', s === now);
       if (s === now) links[i].setAttribute('aria-current', 'step'); else links[i].removeAttribute('aria-current');
     }
-    var idx = PARTS.concat(['book']).indexOf(now);
-    track.setAttribute('data-now', idx < 0 ? 'שתי דקות קריאה' : 'שלב ' + (idx + 1) + ' מתוך 5: ' + NAMES[now]);
+    var idx = ['book'].concat(PARTS).indexOf(now);
+    track.setAttribute('data-now', idx < 0 ? 'ארבע שאלות קצרות' : 'שלב ' + (idx + 1) + ' מתוך 5: ' + NAMES[now]);
     bar.style.width = progress() + '%';
   }
   addEventListener('scroll', paintTrack, { passive: true });
