@@ -19,7 +19,7 @@
   var TZ = 'Asia/Jerusalem';
   var PHONE = '052-8089808';
   var PARTS = ['plan', 'why', 'what', 'need'];
-  var NAMES = { plan: 'תכנון פיננסי', why: 'עליי', what: 'השיחה', need: 'בשבילך?', book: 'קובעים שעה' };
+  var NAMES = { plan: 'תכנון פיננסי', why: 'עלינו', what: 'השיחה', need: 'בשבילך?', book: 'קובעים שעה' };
   // seconds a part must be on screen (and its end reached) to count as read
   var MIN_SECONDS = { plan: 7, why: 7, what: 5, need: 5 };
   var QUESTIONS = [
@@ -30,7 +30,7 @@
     { key: 'free', title: 'כמה כסף פנוי יש לך היום להשקעה?', hint: 'עו"ש, פיקדונות וחסכונות נזילים. בלי פנסיה ובלי קרן השתלמות, גם אם היא נזילה.', opts: [['u100', 'פחות מ-100 אלף'], ['s2', 'בין 100 ל-300 אלף'], ['s3', '300 אלף – מיליון'], ['s4', 'מעל מיליון']] },
   ];
 
-  var SMALL_DONE = 'אעבור על מה שכתבת ואחזור אלייך אם אוכל לעזור.';
+  var SMALL_DONE = 'נעבור על מה שכתבת ונחזור אלייך אם נוכל לעזור.';
 
   // ---------- helpers ----------
   function h(tag, attrs) {
@@ -363,7 +363,7 @@
       h('span', { text: '+' }), h('b', { text: 'עוד ' + (order.length - DAYS_FIRST) + ' ימים' })) : null);
     paintTimes();
     flow.append(
-      h('div', { class: 'mt-step-top' }, h('span', null, h('b', { text: 'השעות הפנויות ביומן שלי' })), h('button', { type: 'button', class: 'mt-back', onclick: back, text: 'חזרה' })),
+      h('div', { class: 'mt-step-top' }, h('span', null, h('b', { text: 'השעות הפנויות ביומן שלנו' })), h('button', { type: 'button', class: 'mt-back', onclick: back, text: 'חזרה' })),
       h('div', { class: 'mt-q' }, h('h3', { text: 'בחרי מועד לשיחת התאמה' }), dayRow, times,
         h('p', { class: 'mt-tz', text: 'שיחת טלפון של חצי שעה, במועד שבחרת. השעות לפי שעון ישראל.' }),
         h('button', { type: 'button', class: 'mt-other', onclick: function () { state.request = true; save(); step('request-open'); renderFlow(); focusTitle('h3'); } },
@@ -414,7 +414,7 @@
       voice: 'f', real: REAL, title: 'h3', button: 'mt-btn mt-submit', askWhen: false,
       text: {
         top: 'השארת פרטים', back: 'חזרה', title: 'תודה ששיתפת.',
-        intro: 'כדי שאוכל לבדוק איך נכון לעזור לך, השאירי פרטים וכתבי לי בקצרה מה הכי חשוב לך. אעבור על זה ואחזור אלייך אם אוכל לעזור.',
+        intro: 'כדי שנוכל לבדוק איך נכון לעזור לך, השאירי פרטים וכתבי לנו בקצרה מה הכי חשוב לך. נעבור על זה ונחזור אלייך אם נוכל לעזור.',
         note: 'מה הכי חשוב לך? (לא חובה)',
         consent: 'אני מאשרת שרועי רומנו יחזור אליי בעקבות הפנייה, גם בהודעות WhatsApp לתיאום השיחה ולהכנה אליה, ושהתשובות שמילאתי יישלחו אליו. קראתי את ',
         done: 'הפרטים אצלי.',
@@ -434,7 +434,7 @@
     where = 'requested';
     flow.append(h('div', { class: 'mt-done' },
       h('h3', { text: state.requested.small ? 'הפרטים אצלי.' : 'הבקשה אצלי.' }),
-      h('p', { text: state.requested.small ? SMALL_DONE : 'אחזור אלייך כדי לקבוע שעה לשיחה. התשובות שלך כבר אצלי.' })));
+      h('p', { text: state.requested.small ? SMALL_DONE : 'נחזור אלייך כדי לקבוע שעה לשיחה. התשובות שלך כבר אצלנו.' })));
   }
 
   function renderForm() {
@@ -456,7 +456,7 @@
         field('name', 'שם מלא', 'text', 'name'),
         field('phone', 'טלפון לשיחה', 'tel', 'tel'),
         field('email', 'אימייל לאישור השיחה', 'email', 'email', true),
-        field('note', 'משהו שכדאי שאדע לפני השיחה? (לא חובה)', 'textarea', null, true)),
+        field('note', 'משהו שכדאי שנדע לפני השיחה? (לא חובה)', 'textarea', null, true)),
       // the quiet half hour and the consent in one box (Roei, 14.12)
       h('label', { class: 'mt-check is-quiet' }, h('input', { type: 'checkbox', name: 'consent' }),
         h('span', null, h('b', { text: 'אני משריינת חצי שעה שקטה לשיחה 🙂' }), ' ומאשרת שרועי יתקשר אליי בשעה שבחרתי, ושאקבל תזכורת לשיחה, לפי ', h('a', { class: 'link', href: '/privacy', target: '_blank', rel: 'noopener', text: 'מדיניות הפרטיות' }), '.')),
@@ -466,7 +466,7 @@
       h('label', { class: 'mt-hp', 'aria-hidden': 'true' }, 'אתר', h('input', { name: 'website', tabindex: '-1', autocomplete: 'off' })),
       err,
       h('button', { type: 'submit', class: 'mt-btn mt-submit', text: cta }));
-    flow.append(h('div', { class: 'mt-step-top' }, h('span', null, h('b', { text: 'פרטים לשיחה' })), h('span', { text: 'נשלחים רק אליי' })), form);
+    flow.append(h('div', { class: 'mt-step-top' }, h('span', null, h('b', { text: 'פרטים לשיחה' })), h('span', { text: 'נשלחים רק אלינו' })), form);
     if (window.rememberContact) window.rememberContact(form);
     if (REAL && window.humanCheck) window.humanCheck(form);
     // how far into the form she got: the first field touched, the send pressed, and what stopped it (Roei, 28.12).
@@ -479,7 +479,7 @@
       var f = form.elements;
       var bad = {};
       var name = f.name.value.trim(), phone = f.phone.value.trim(), email = f.email.value.trim();
-      if ((name.match(/\p{L}/gu) || []).length < 2) bad.name = 'כתבי שם, כדי שאדע עם מי אני מדבר.';
+      if ((name.match(/\p{L}/gu) || []).length < 2) bad.name = 'כתבי שם, כדי שנדע עם מי מדברים.';
       var digits = phone.replace(/\D/g, '');
       if (!/^\+?[0-9\s\-()]{9,20}$/.test(phone) || digits.length < 9 || digits.length > 15) bad.phone = 'מספר טלפון לא תקין.';
       if (!/^[^\s@<>"']+@[^\s@<>"']+\.[a-z]{2,}$/i.test(email)) bad.email = 'לכתובת הזו יישלח אישור השיחה. בדקי שהיא נכונה.';
@@ -562,7 +562,7 @@
     flow.append(h('div', { class: 'mt-done' },
       h('h3', { text: 'השיחה נקבעה.' }),
       h('p', { class: 'mt-done-when', text: whenText(b.start) }),
-      h('p', { text: 'השיחה תגיע מהמספר ' + PHONE + ' למספר ' + b.phone + '. אישור יגיע אלייך עוד רגע, ואדאג לתזכר אותך לפני השיחה.' }),
+      h('p', { text: 'השיחה תגיע מהמספר ' + PHONE + ' למספר ' + b.phone + '. אישור יגיע אלייך עוד רגע, ונדאג לתזכר אותך לפני השיחה.' }),
       h('ol', null,
         h('li', null, h('div', null,
           h('p', { text: 'שרייני את השיחה שלנו ביומן שלך בעזרת כפתור הוספה ליומן.' }),

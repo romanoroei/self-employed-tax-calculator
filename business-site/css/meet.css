@@ -340,3 +340,28 @@ html { scroll-padding-top: calc(var(--m-top) + 20px); }
 }
 .mt-collab-hi { margin-bottom: 10px; font-size: 17px; font-weight: 500; color: var(--m-white); }
 .mt-collab-hi[hidden] { display: none; }
+
+/* ----- version 3 (Roei, 28.12): Adi Avidan and Roei, two portraits on the first screen ----- */
+.mt-duo { display: grid; grid-template-columns: 1fr 1fr; }
+.mt-duo figure { position: relative; margin: 0; min-width: 0; overflow: hidden; }
+.mt-duo img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: center 14%; }
+.mt-duo figure:first-child img { filter: brightness(.86) saturate(.92); object-position: 40% 8%; }
+.mt-duo figcaption { position: absolute; z-index: 1; inset-inline: 0; bottom: 32px; padding-inline: 22px; font-size: 15px; color: var(--m-slate); }
+.mt-duo figcaption b { display: block; font-size: 19px; font-weight: 700; color: var(--m-white); }
+.mt-duo::after { z-index: 0; pointer-events: none; }
+@media (min-width: 760px) {
+  .mt-duo { width: 47%; gap: 6px; }
+  .mt-duo::after { background: linear-gradient(to top, var(--m-bg) 0%, rgba(8, 24, 38, .55) 18%, rgba(8, 24, 38, 0) 40%), linear-gradient(to left, var(--m-bg) 0%, rgba(8, 24, 38, 0) 14%); }
+  .mt-duo figcaption { bottom: 130px; }
+}
+@media (max-width: 759px) {
+  .mt-duo { height: 34vh; min-height: 220px; margin-bottom: -40px; }
+  .mt-duo figcaption { bottom: 46px; padding-inline: 14px; font-size: 13px; }
+  .mt-duo figcaption b { font-size: 16px; }
+}
+.mt-team { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin-top: 26px; }
+.mt-person { display: grid; grid-template-columns: 96px 1fr; gap: 16px; align-items: start; }
+.mt-person img { width: 96px; height: 120px; object-fit: cover; object-position: center 12%; }
+.mt-person h3 { font-size: 20px; font-weight: 700; color: var(--m-white); }
+.mt-person p { margin-top: 4px; font-size: 16px; line-height: 1.55; color: var(--m-slate); }
+@media (max-width: 759px) { .mt-team { grid-template-columns: 1fr; } .mt-person { grid-template-columns: 80px 1fr; } .mt-person img { width: 80px; height: 100px; } }
