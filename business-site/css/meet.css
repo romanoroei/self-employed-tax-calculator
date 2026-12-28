@@ -300,3 +300,30 @@ html { scroll-padding-top: calc(var(--m-top) + 20px); }
   body.mt-form-on > .to-top { visibility: hidden; opacity: 0; }
   .mt-form-on.has-cookie-notice > .a11y { bottom: 12px; }
 }
+
+/* ----- version 2 (Roei, 28.12): the booking questions on the first screen, under the headline ----- */
+.mt-hero-in { padding-top: clamp(40px, 6vh, 72px); }
+.mt-hero-copy { max-width: 600px; display: flex; flex-direction: column; align-items: flex-start; }
+.mt-hero-copy > * { max-width: 100%; }
+.mt-hero-book { align-self: stretch; }
+/* the sponsored-collaboration note follows the questions, so they stay on the first screen */
+.mt-hero .mt-collab { order: 2; margin-top: 18px; }
+.mt-hero h1 { font-size: clamp(40px, 4.4vw, 62px); }
+.mt-sub { margin-top: 14px; max-width: 44ch; }
+.mt-hero-book { margin-top: 26px; scroll-margin-top: calc(var(--m-top) + 12px); }
+.mt-hero-book-top { font-size: 16px; color: var(--m-slate); }
+.mt-hero-book-top b { color: var(--m-white); font-weight: 700; }
+.mt-hero-book .mt-card { margin-top: 10px; background: rgba(16, 41, 63, .94); }
+.mt-hero-book .mt-hero-learn { display: inline-block; margin-top: 16px; font-size: 16px; }
+.mt-hero .mt-trust { margin-top: 40px; }
+@media (max-width: 759px) {
+  .mt-hero-photo { height: 30vh; min-height: 200px; margin-bottom: -72px; }
+  .mt-hero-photo img { object-position: center 10%; }
+  .mt-hero-photo::after { background: linear-gradient(to top, var(--m-bg) 0%, rgba(8, 24, 38, .7) 30%, rgba(8, 24, 38, 0) 60%); }
+  .mt-hero h1 { font-size: 34px; }
+  .mt-sub { font-size: 16px; line-height: 1.5; margin-top: 6px; }
+  .mt-hero-book { margin-top: 12px; }
+  .mt-hero-book-top { display: none; }
+  .mt-hero-book-top { font-size: 15px; }
+  .mt-hero-book .mt-hero-learn { align-self: auto; }
+}

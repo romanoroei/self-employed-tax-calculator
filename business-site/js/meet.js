@@ -215,7 +215,8 @@
     formOnScreen = list[list.length - 1].isIntersecting;
     paintFormOn();
   }).observe(flow);
-  function paintFormOn() { document.body.classList.toggle('mt-form-on', formOnScreen && !!flow.querySelector('.mt-form')); }
+  // version 2: the questions are on the first screen, so the notice waits while any step of the booking is on screen
+  function paintFormOn() { document.body.classList.toggle('mt-form-on', formOnScreen && !state.booked); }
 
   function renderFlow() {
     flow.textContent = '';
