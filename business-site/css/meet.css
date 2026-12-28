@@ -61,7 +61,9 @@ html { scroll-padding-top: calc(var(--m-top) + 20px); }
 .mt-hero h1 { font-size: clamp(44px, 5.4vw, 76px); font-weight: 300; line-height: 1.06; letter-spacing: -.01em; color: var(--m-white); }
 .mt-hero h1 strong { display: block; font-weight: 800; }
 .mt-sub { margin-top: 24px; font-size: clamp(19px, 1.5vw, 21px); line-height: 1.6; color: var(--m-slate); max-width: 34ch; }
-.mt-hero .mt-btn { margin-top: 36px; }
+.mt-hero-ctas { margin-top: 36px; display: flex; flex-wrap: wrap; align-items: center; gap: 14px 28px; }
+.mt-hero-learn { color: var(--m-white); font-size: 17px; font-weight: 500; text-decoration: underline; text-decoration-color: var(--m-gold); text-decoration-thickness: 2px; text-underline-offset: .3em; }
+@media (hover: hover) and (pointer: fine) { .mt-hero-learn:hover { color: var(--m-gold-hi); } }
 .mt-collab { margin-top: 16px; max-width: 46ch; font-size: 15px; line-height: 1.6; color: var(--m-slate); }
 .mt-collab[hidden] { display: none; }
 .mt-collab strong { display: block; margin-bottom: 2px; font-size: 17px; font-weight: 500; color: var(--m-white); }
@@ -75,7 +77,9 @@ html { scroll-padding-top: calc(var(--m-top) + 20px); }
   .mt-hero-photo img { object-position: center 12%; }
   .mt-hero-photo::after { background: linear-gradient(to top, var(--m-bg) 0%, rgba(8, 24, 38, .82) 30%, rgba(8, 24, 38, .45) 48%, rgba(8, 24, 38, 0) 66%); }
   .mt-hero-in { padding-top: 0; }
+  .mt-hero-ctas { flex-direction: column; align-items: stretch; gap: 12px; }
   .mt-hero .mt-btn { width: 100%; }
+  .mt-hero-learn { align-self: center; padding: 6px 0; }
   .mt-trust { margin-top: 40px; gap: 8px 22px; }
   /* on phones the number comes after the words: "בשוק ההון מאז 2009" (Roei, 5.12) */
   .mt-trust p { display: flex; flex-direction: row-reverse; justify-content: flex-end; align-items: baseline; gap: 6px; }
@@ -291,4 +295,64 @@ html { scroll-padding-top: calc(var(--m-top) + 20px); }
   .mt ~ .cookie .cookie-actions button { min-height: 44px; padding-block: 6px; font-size: 15px; }
   .has-cookie-notice > .a11y { bottom: calc(var(--cookie-notice-height, 120px) + 12px); }
   .has-cookie-notice > .to-top { bottom: calc(var(--cookie-notice-height, 120px) + 72px); }
+  /* the details form on screen: the notice and the up arrow step aside so the booking button is never covered (Roei, 28.12, js/meet.js) */
+  body.mt-form-on > .cookie.is-in { transform: translateY(calc(100% + 24px)); opacity: 0; visibility: hidden; transition: opacity 200ms ease, transform 300ms ease, visibility 0s 300ms; }
+  body.mt-form-on > .to-top { visibility: hidden; opacity: 0; }
+  .mt-form-on.has-cookie-notice > .a11y { bottom: 12px; }
+}
+
+/* ----- version 2 (Roei, 28.12): the booking questions on the first screen, under the headline ----- */
+.mt-hero-in { padding-top: clamp(40px, 6vh, 72px); }
+.mt-hero-copy { max-width: 600px; display: flex; flex-direction: column; align-items: flex-start; }
+.mt-hero-copy > * { max-width: 100%; }
+.mt-hero-book { align-self: stretch; }
+/* the sponsored-collaboration note follows the questions, so they stay on the first screen */
+.mt-hero .mt-collab { margin: -2px 0 14px; font-size: 15px; line-height: 1.5; }
+@media (max-width: 759px) { .mt-hero .mt-collab { font-size: 14px; } }
+.mt-hero h1 { font-size: clamp(40px, 4.4vw, 62px); }
+.mt-sub { margin-top: 14px; max-width: 44ch; }
+.mt-hero-book { margin-top: 26px; scroll-margin-top: calc(var(--m-top) + 12px); }
+.mt-hero-book-top { font-size: 16px; color: var(--m-slate); }
+.mt-hero-book-top b { color: var(--m-white); font-weight: 700; }
+.mt-hero-book .mt-card { margin-top: 10px; background: rgba(16, 41, 63, .94); }
+.mt-hero-book .mt-hero-learn { display: inline-block; margin-top: 16px; font-size: 16px; }
+.mt-hero .mt-trust { margin-top: 40px; }
+@media (max-width: 759px) {
+  .mt-hero-photo { height: 30vh; min-height: 200px; margin-bottom: -72px; }
+  .mt-hero-photo img { object-position: center 10%; }
+  .mt-hero-photo::after { background: linear-gradient(to top, var(--m-bg) 0%, rgba(8, 24, 38, .7) 30%, rgba(8, 24, 38, 0) 60%); }
+  .mt-hero h1 { font-size: 34px; }
+  .mt-sub { font-size: 16px; line-height: 1.5; margin-top: 6px; }
+  .mt-hero-book { margin-top: 12px; }
+  .mt-hero-book-top { display: none; }
+  .mt-hero-book-top { font-size: 15px; }
+  .mt-hero-book .mt-hero-learn { align-self: auto; }
+}
+/* smaller question type in the first screen (Roei, 28.12) */
+.mt-hero-book .mt-step-top { font-size: 14px; }
+.mt-hero-book .mt-q h3 { font-size: clamp(20px, 1.8vw, 24px); }
+.mt-hero-book .mt-q-hint { font-size: 14px; }
+.mt-hero-book .mt-opt { min-height: 44px; padding: 7px 14px; font-size: 16px; }
+.mt-hero-book .mt-time-btn { font-size: 16px; }
+@media (max-width: 759px) {
+  .mt-hero-book .mt-card { padding: 16px; }
+  .mt-hero-book .mt-q h3 { font-size: 20px; }
+  .mt-hero-book .mt-opt { min-height: 42px; font-size: 15px; }
+}
+.mt-collab-hi { margin-bottom: 8px; font-size: 21px; font-weight: 700; color: var(--m-gold); }
+@media (max-width: 759px) { .mt-collab-hi { font-size: 19px; } }
+.mt-collab-hi[hidden] { display: none; }
+/* the page is never wider than the screen on phones: nothing (the reviews strip included) can push it sideways (Roei, 28.12) */
+html:has(#meet), html:has(#meet) body { overflow-x: clip; max-width: 100%; }
+/* phones: smaller day and time tiles in the calendar (Roei, 28.12) */
+@media (max-width: 759px) {
+  .mt-days { gap: 6px; margin-top: 8px; }
+  .mt-day { min-width: 58px; padding: 5px 6px; }
+  .mt-day b { font-size: 12px; }
+  .mt-day span { font-size: 17px; }
+  .mt-day small { font-size: 11px; }
+  .mt-day-more span { font-size: 17px; }
+  .mt-day.mt-day-more b { font-size: 11px; }
+  .mt-times { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin-top: 8px; }
+  .mt-time-btn { min-height: 38px; font-size: 15px; }
 }

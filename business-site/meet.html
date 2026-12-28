@@ -29,11 +29,11 @@
   <div class="mt-top-in">
     <a class="mt-brand" href="/" target="_blank" rel="noopener" data-mt-site="top"><strong>רועי רומנו</strong> <span>מתכנן פיננסי</span></a>
     <nav class="mt-track" aria-label="ההתקדמות בדף" data-track>
-      <a href="#plan" data-step="plan"><i aria-hidden="true">1</i><span>תכנון פיננסי</span></a>
-      <a href="#why" data-step="why"><i aria-hidden="true">2</i><span>עליי</span></a>
-      <a href="#what" data-step="what"><i aria-hidden="true">3</i><span>השיחה</span></a>
-      <a href="#need" data-step="need"><i aria-hidden="true">4</i><span>בשבילך?</span></a>
-      <a href="#book" data-step="book"><i aria-hidden="true">5</i><span>קובעים שעה</span></a>
+      <a href="#book" data-step="book"><i aria-hidden="true">1</i><span>קובעים שעה</span></a>
+      <a href="#plan" data-step="plan"><i aria-hidden="true">2</i><span>תכנון פיננסי</span></a>
+      <a href="#why" data-step="why"><i aria-hidden="true">3</i><span>עליי</span></a>
+      <a href="#what" data-step="what"><i aria-hidden="true">4</i><span>השיחה</span></a>
+      <a href="#need" data-step="need"><i aria-hidden="true">5</i><span>בשבילך?</span></a>
     </nav>
   </div>
   <b class="mt-bar" aria-hidden="true"><s data-bar></s></b>
@@ -46,11 +46,19 @@
     </div>
     <div class="mt-wrap mt-hero-in">
       <div class="mt-hero-copy">
-        <h1 id="mt-title">בואי נדבר <strong>על הכסף שלך.</strong></h1>
-        <p class="mt-sub">שיחת היכרות קצרה: איפה את עומדת היום, מה המטרות שלך ומה חשוב לך. משם מתחילים לעבוד.</p>
-        <a class="mt-btn" href="#plan" data-learn data-notice-clear>מה זה תכנון פיננסי?</a>
+        <!-- the greeting above the headline, for a visitor from the partner's link (Roei, 28.12) -->
+        <p class="mt-collab-hi" data-collab hidden>כיף שהגעת מקהילת המשקיעות של אוראל!</p>
         <!-- the paid collaboration, shown by js/meet.js only to a visitor from a partner's link (Roei, 21.12) -->
-        <p class="mt-collab" data-collab hidden><strong>כיף שהגעת מקהילת המשקיעות של אוראל!</strong> הדף הזה הוא חלק משיתוף פעולה ממומן. שיחת ההתאמה איתי ללא עלות ובלי התחייבות. <a href="/disclosure" aria-label="פרטים על שיתוף הפעולה בגילוי הנאות">פרטים</a></p>
+        <p class="mt-collab" data-collab hidden>הדף הזה הוא חלק משיתוף פעולה ממומן. שיחת ההתאמה איתי ללא עלות ובלי התחייבות. <a href="/disclosure" aria-label="פרטים על שיתוף הפעולה בגילוי הנאות">פרטים</a></p>
+        <h1 id="mt-title">בואי נדבר <strong>על הכסף שלך.</strong></h1>
+        <!-- version 2 (Roei, 28.12): the questions sit on the first screen, right under the headline -->
+        <div class="mt-hero-book" id="book" aria-label="קובעים שעה">
+          <!-- js/meet.js fills this: the questions, the calendar, the form, the confirmation -->
+          <div class="mt-card mt-flow" data-flow aria-live="polite">
+            <noscript><p>קביעת השיחה פועלת עם JavaScript. אפשר להתקשר ישירות: <a href="tel:0528089808">052-8089808</a>.</p></noscript>
+          </div>
+          <a class="mt-hero-learn" href="#plan" data-learn>לקרוא על תכנון פיננסי</a>
+        </div>
       </div>
     </div>
     <div class="mt-wrap mt-trust">
@@ -94,10 +102,6 @@
           <div class="mt-faq-a">
             <p>שיחת ההתאמה הראשונה ללא עלות, והיא לא מחייבת אותך להמשיך. בהמשך, לפי הצורך, חלק משירותי הבדיקה והתכנון ניתנים בתשלום, ועל כך מסכמים מראש.</p>
           </div></details>
-          <details class="fold"><summary><h3>איך אתה מרוויח אם אני לא משלמת לך ישירות?</h3><span class="fold-icon" aria-hidden="true"></span></summary>
-          <div class="mt-faq-a">
-            <p>כסוכן פנסיוני אני מקבל תגמול מהגופים המוסדיים שאני עובד איתם. בחלק מהשירותים, לפי סוג העבודה והמורכבות שלה, יש גם שכר טרחה ישיר שמוסכם מראש. מודל התגמול והעלויות מוצגים לך לפני שמתחילים, והפירוט המלא נמצא ב<a href="/disclosure" target="_blank" rel="noopener">גילוי הנאות</a>.</p>
-          </div></details>
           <details class="fold"><summary><h3>האם הכסף שלי עובר אליך?</h3><span class="fold-icon" aria-hidden="true"></span></summary>
           <div class="mt-faq-a">
             <p>לא. הכסף נשאר על שמך אצל הגוף המנהל, למשל בית השקעות או חברת ביטוח. התפקיד שלי הוא לבחון מה מתאים לך, לעזור לך להחליט, לטפל ביישום וללוות אותך בהתאם לשירות שסוכם.</p>
@@ -105,11 +109,6 @@
           <details class="fold"><summary><h3>האם אצטרך להחליף את כל מה שיש לי?</h3><span class="fold-icon" aria-hidden="true"></span></summary>
           <div class="mt-faq-a">
             <p>ממש לא. לפעמים המסקנה הנכונה היא להשאיר את התוכניות הקיימות כפי שהן, ולפעמים אפשר לשפר את המסלולים, העלויות או הכיסויים. גם החלטה לא לשנות דבר יכולה להיות תוצאה טובה של בדיקה מקצועית.</p>
-          </div></details>
-          <details class="fold"><summary><h3>למה לבחור דווקא בך?</h3><span class="fold-icon" aria-hidden="true"></span></summary>
-          <div class="mt-faq-a">
-            <p>כי אני לא מסתכל רק על הכסף שלך, אלא על התמונה הפיננסית הכוללת שלך. הגישה שלי מבוססת על שלושה עקרונות: מקצועיות, שקיפות וליווי אישי. חשוב לי שתביני לא רק מה אני ממליץ לעשות, אלא גם למה.</p>
-            <p>המטרה שלי היא שתהיה לך כתובת מקצועית אחת שמכירה אותך, מסייעת לך לקבל החלטות פיננסיות ועוזרת לך להפיק יותר מהכסף שלך.</p>
           </div></details>
         </div>
       </div>
@@ -202,16 +201,6 @@
     </section>
   </div>
 
-  <section class="mt-book" id="book" aria-labelledby="mt-book">
-    <div class="mt-wrap">
-      <h2 id="mt-book" tabindex="-1">קובעים שעה</h2>
-      <p class="mt-big">ארבע שאלות קצרות, ואז בוחרים יום ושעה.</p>
-      <!-- js/meet.js fills this: the lock until the three parts are read, the questions, the calendar, the form, the confirmation -->
-      <div class="mt-card mt-flow" data-flow aria-live="polite">
-        <noscript><p>קביעת השיחה פועלת עם JavaScript. אפשר להתקשר ישירות: <a href="tel:0528089808">052-8089808</a>.</p></noscript>
-      </div>
-    </div>
-  </section>
 </main>
 
 <footer class="mt-foot">
