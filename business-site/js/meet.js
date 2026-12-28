@@ -19,18 +19,18 @@
   var TZ = 'Asia/Jerusalem';
   var PHONE = '052-8089808';
   var PARTS = ['plan', 'why', 'what', 'need'];
-  var NAMES = { plan: 'תכנון פיננסי', why: 'עליי', what: 'השיחה', need: 'בשבילך?', book: 'קובעים שעה' };
+  var NAMES = { plan: 'תכנון פיננסי', why: 'עלינו', what: 'השיחה', need: 'בשבילך?', book: 'קובעים שעה' };
   // seconds a part must be on screen (and its end reached) to count as read
   var MIN_SECONDS = { plan: 7, why: 7, what: 5, need: 5 };
   var QUESTIONS = [
-    { key: 'need', title: 'מה הכי חשוב לך לבדוק בשיחה?', opts: [['cash', 'כסף שיושב בעו"ש ובפיקדונות'], ['pension', 'פנסיה, קרן השתלמות, מסלולים ודמי ניהול'], ['insure', 'ביטוחים: כפל, כיסוי ועלויות'], ['change', 'לפני שינוי: עבודה, עצמאות, חופשת לידה'], ['all', 'תמונה מלאה של הכול']] },
+    { key: 'need', title: 'מה הכי חשוב לך לבדוק בשיחה?', opts: [['cash', 'כסף שיושב בעו"ש ובפיקדונות'], ['pension', 'פנסיה, קרן השתלמות, מסלולים ודמי ניהול'], ['insure', 'ביטוחים: כפל, כיסוי ועלויות'], ['all', 'תמונה מלאה של הכול']] },
     { key: 'work', title: 'מה המצב התעסוקתי שלך היום?', opts: [['employee', 'שכירה'], ['self', 'עצמאית'], ['both', 'שכירה וגם עצמאית'], ['break', 'לא עובדת כרגע']], two: true },
     { key: 'when', title: 'מתי את רוצה לטפל בזה?', opts: [['now', 'כמה שיותר מוקדם'], ['soon', 'בשלושת החודשים הקרובים'], ['look', 'בודקת כיוון']] },
     // free money only (Roei, 21.12): under 100,000 gets the short form instead of the calendar (isSmall)
     { key: 'free', title: 'כמה כסף פנוי יש לך היום להשקעה?', hint: 'עו"ש, פיקדונות וחסכונות נזילים. בלי פנסיה ובלי קרן השתלמות, גם אם היא נזילה.', opts: [['u100', 'פחות מ-100 אלף'], ['s2', 'בין 100 ל-300 אלף'], ['s3', '300 אלף – מיליון'], ['s4', 'מעל מיליון']] },
   ];
 
-  var SMALL_DONE = 'אעבור על מה שכתבת ואחזור אלייך אם אוכל לעזור.';
+  var SMALL_DONE = 'נעבור על מה שכתבת ונחזור אלייך אם נוכל לעזור.';
 
   // ---------- helpers ----------
   function h(tag, attrs) {
@@ -74,8 +74,7 @@
   var save = function () { session.set(state); };
   save();
   var ref = !state.source.ref ? 'direct' : PARTNERS.indexOf(state.source.ref.toLowerCase()) !== -1 ? state.source.ref.toLowerCase() : 'other';
-  var collab = document.querySelector('[data-collab]');
-  if (collab) collab.hidden = PARTNERS.indexOf(ref) === -1;
+  [].forEach.call(document.querySelectorAll('[data-collab]'), function (el) { el.hidden = PARTNERS.indexOf(ref) === -1; });
   var allRead = function () { return PARTS.every(function (p) { return state.read[p]; }); };
 
   // the legal pages lead back here and keep the source of the visit (js/legal-back.js). Set when a link is used, since
@@ -160,7 +159,7 @@
   // ---------- the track in the top bar ----------
   function current() {
     var line = barH() + (innerHeight - barH()) * 0.35;
-    var all = PARTS.concat(['book']);
+    var all = ['book'].concat(PARTS); // page order: the booking comes first (Roei, 28.12)
     for (var i = all.length - 1; i >= 0; i--) {
       var el = all[i] === 'book' ? book : parts[all[i]];
       if (el.getBoundingClientRect().top <= line) return all[i];
@@ -185,8 +184,8 @@
       links[i].classList.toggle('is-current', s === now);
       if (s === now) links[i].setAttribute('aria-current', 'step'); else links[i].removeAttribute('aria-current');
     }
-    var idx = PARTS.concat(['book']).indexOf(now);
-    track.setAttribute('data-now', idx < 0 ? 'שתי דקות קריאה' : 'שלב ' + (idx + 1) + ' מתוך 5: ' + NAMES[now]);
+    var idx = ['book'].concat(PARTS).indexOf(now);
+    track.setAttribute('data-now', idx < 0 ? 'ארבע שאלות קצרות' : 'שלב ' + (idx + 1) + ' מתוך 5: ' + NAMES[now]);
     bar.style.width = progress() + '%';
   }
   addEventListener('scroll', paintTrack, { passive: true });
@@ -207,8 +206,20 @@
     if (t) { t.setAttribute('tabindex', '-1'); t.focus({ preventScroll: true }); }
   }
 
+  // phones: while the details form is on screen, the unanswered cookie notice and the up arrow step aside, so they
+  // don't cover the booking button; the notice comes back when the form leaves the screen (Roei, 28.12).
+  // Analytics stay off until a choice, as before.
+  var formOnScreen = false;
+  new IntersectionObserver(function (list) {
+    formOnScreen = list[list.length - 1].isIntersecting;
+    paintFormOn();
+  }).observe(flow);
+  // version 2: the questions are on the first screen, so the notice waits while any step of the booking is on screen
+  function paintFormOn() { document.body.classList.toggle('mt-form-on', formOnScreen && !state.booked); }
+
   function renderFlow() {
     flow.textContent = '';
+    setTimeout(paintFormOn, 0);
     flow.style.minHeight = '';
     if (state.booked) return renderDone();
     if (state.step < QUESTIONS.length) return renderQuestion(state.step);
@@ -277,7 +288,8 @@
                 for (var k = 0; k < btns.length; k++) btns[k].setAttribute('aria-pressed', btns[k] === e.currentTarget ? 'true' : 'false');
                 step('q-' + q.key);
                 paintTrack();
-                setTimeout(function () { renderFlow(); focusTitle('h3'); go(book.querySelector('.mt-flow')); }, still() ? 0 : 180);
+                // the card sits under our photos: scroll only when its top went out of view, so the faces stay (Roei, 28.12)
+                setTimeout(function () { renderFlow(); focusTitle('h3'); if (flow.getBoundingClientRect().top < barH()) go(flow); }, still() ? 0 : 180);
               },
             });
           })))];
@@ -352,7 +364,7 @@
       h('span', { text: '+' }), h('b', { text: 'עוד ' + (order.length - DAYS_FIRST) + ' ימים' })) : null);
     paintTimes();
     flow.append(
-      h('div', { class: 'mt-step-top' }, h('span', null, h('b', { text: 'השעות הפנויות ביומן שלי' })), h('button', { type: 'button', class: 'mt-back', onclick: back, text: 'חזרה' })),
+      h('div', { class: 'mt-step-top' }, h('span', null, h('b', { text: 'השעות הפנויות ביומן שלנו' })), h('button', { type: 'button', class: 'mt-back', onclick: back, text: 'חזרה' })),
       h('div', { class: 'mt-q' }, h('h3', { text: 'בחרי מועד לשיחת התאמה' }), dayRow, times,
         h('p', { class: 'mt-tz', text: 'שיחת טלפון של חצי שעה, במועד שבחרת. השעות לפי שעון ישראל.' }),
         h('button', { type: 'button', class: 'mt-other', onclick: function () { state.request = true; save(); step('request-open'); renderFlow(); focusTitle('h3'); } },
@@ -403,7 +415,7 @@
       voice: 'f', real: REAL, title: 'h3', button: 'mt-btn mt-submit', askWhen: false,
       text: {
         top: 'השארת פרטים', back: 'חזרה', title: 'תודה ששיתפת.',
-        intro: 'כדי שאוכל לבדוק איך נכון לעזור לך, השאירי פרטים וכתבי לי בקצרה מה הכי חשוב לך. אעבור על זה ואחזור אלייך אם אוכל לעזור.',
+        intro: 'כדי שנוכל לבדוק איך נכון לעזור לך, השאירי פרטים וכתבי לנו בקצרה מה הכי חשוב לך. נעבור על זה ונחזור אלייך אם נוכל לעזור.',
         note: 'מה הכי חשוב לך? (לא חובה)',
         consent: 'אני מאשרת שרועי רומנו יחזור אליי בעקבות הפנייה, גם בהודעות WhatsApp לתיאום השיחה ולהכנה אליה, ושהתשובות שמילאתי יישלחו אליו. קראתי את ',
         done: 'הפרטים אצלי.',
@@ -423,12 +435,14 @@
     where = 'requested';
     flow.append(h('div', { class: 'mt-done' },
       h('h3', { text: state.requested.small ? 'הפרטים אצלי.' : 'הבקשה אצלי.' }),
-      h('p', { text: state.requested.small ? SMALL_DONE : 'אחזור אלייך כדי לקבוע שעה לשיחה. התשובות שלך כבר אצלי.' })));
+      h('p', { text: state.requested.small ? SMALL_DONE : 'נחזור אלייך כדי לקבוע שעה לשיחה. התשובות שלך כבר אצלנו.' })));
   }
 
   function renderForm() {
     where = 'form';
     step('form');
+    // was the cookie notice still waiting for an answer when the form opened? (counted once per page load)
+    if (document.body.classList.contains('has-cookie-notice')) step('form-cookie');
     var err = h('p', { class: 'mt-err', role: 'alert', hidden: true });
     function field(name, label, type, auto, wide, ph) {
       var input = type === 'textarea' ? h('textarea', { name: name, maxlength: '400', placeholder: ph || null }) : h('input', { name: name, type: type, autocomplete: auto, required: true, dir: type === 'text' ? null : 'ltr', maxlength: '100', inputmode: type === 'tel' ? 'tel' : type === 'email' ? 'email' : null });
@@ -443,7 +457,7 @@
         field('name', 'שם מלא', 'text', 'name'),
         field('phone', 'טלפון לשיחה', 'tel', 'tel'),
         field('email', 'אימייל לאישור השיחה', 'email', 'email', true),
-        field('note', 'משהו שכדאי שאדע לפני השיחה? (לא חובה)', 'textarea', null, true)),
+        field('note', 'משהו שכדאי שנדע לפני השיחה? (לא חובה)', 'textarea', null, true)),
       // the quiet half hour and the consent in one box (Roei, 14.12)
       h('label', { class: 'mt-check is-quiet' }, h('input', { type: 'checkbox', name: 'consent' }),
         h('span', null, h('b', { text: 'אני משריינת חצי שעה שקטה לשיחה 🙂' }), ' ומאשרת שרועי יתקשר אליי בשעה שבחרתי, ושאקבל תזכורת לשיחה, לפי ', h('a', { class: 'link', href: '/privacy', target: '_blank', rel: 'noopener', text: 'מדיניות הפרטיות' }), '.')),
@@ -453,16 +467,20 @@
       h('label', { class: 'mt-hp', 'aria-hidden': 'true' }, 'אתר', h('input', { name: 'website', tabindex: '-1', autocomplete: 'off' })),
       err,
       h('button', { type: 'submit', class: 'mt-btn mt-submit', text: cta }));
-    flow.append(h('div', { class: 'mt-step-top' }, h('span', null, h('b', { text: 'פרטים לשיחה' })), h('span', { text: 'נשלחים רק אליי' })), form);
+    flow.append(h('div', { class: 'mt-step-top' }, h('span', null, h('b', { text: 'פרטים לשיחה' })), h('span', { text: 'נשלחים רק אלינו' })), form);
     if (window.rememberContact) window.rememberContact(form);
     if (REAL && window.humanCheck) window.humanCheck(form);
+    // how far into the form she got: the first field touched, the send pressed, and what stopped it (Roei, 28.12).
+    // Each once per page load, like every other meet:* step.
+    form.addEventListener('input', function () { step('form-start'); });
 
     form.addEventListener('submit', function (e) {
       e.preventDefault();
+      step('form-submit');
       var f = form.elements;
       var bad = {};
       var name = f.name.value.trim(), phone = f.phone.value.trim(), email = f.email.value.trim();
-      if ((name.match(/\p{L}/gu) || []).length < 2) bad.name = 'כתבי שם, כדי שאדע עם מי אני מדבר.';
+      if ((name.match(/\p{L}/gu) || []).length < 2) bad.name = 'כתבי שם, כדי שנדע עם מי מדברים.';
       var digits = phone.replace(/\D/g, '');
       if (!/^\+?[0-9\s\-()]{9,20}$/.test(phone) || digits.length < 9 || digits.length > 15) bad.phone = 'מספר טלפון לא תקין.';
       if (!/^[^\s@<>"']+@[^\s@<>"']+\.[a-z]{2,}$/i.test(email)) bad.email = 'לכתובת הזו יישלח אישור השיחה. בדקי שהיא נכונה.';
@@ -475,8 +493,13 @@
         if (bad[k]) f[k].setAttribute('aria-invalid', 'true'); else f[k].removeAttribute('aria-invalid');
       });
       err.hidden = true;
-      if (Object.keys(bad).length) { f[Object.keys(bad)[0]].focus(); return; }
+      if (Object.keys(bad).length) {
+        Object.keys(bad).forEach(function (k) { step('form-bad-' + k); });
+        f[Object.keys(bad)[0]].focus();
+        return;
+      }
       if (!f.consent.checked) {
+        step('form-no-consent');
         err.textContent = 'כדי לשריין את השיחה, סמני את התיבה.';
         err.hidden = false;
         return;
@@ -540,7 +563,7 @@
     flow.append(h('div', { class: 'mt-done' },
       h('h3', { text: 'השיחה נקבעה.' }),
       h('p', { class: 'mt-done-when', text: whenText(b.start) }),
-      h('p', { text: 'השיחה תגיע מהמספר ' + PHONE + ' למספר ' + b.phone + '. אישור יגיע אלייך עוד רגע, ואדאג לתזכר אותך לפני השיחה.' }),
+      h('p', { text: 'השיחה תגיע מהמספר ' + PHONE + ' למספר ' + b.phone + '. אישור יגיע אלייך עוד רגע, ונדאג לתזכר אותך לפני השיחה.' }),
       h('ol', null,
         h('li', null, h('div', null,
           h('p', { text: 'שרייני את השיחה שלנו ביומן שלך בעזרת כפתור הוספה ליומן.' }),
@@ -562,7 +585,7 @@
     // Measured from the section, since its title is sticky on wide screens.
     if (t === book) go(flow);
     else go(t, 40 - parseFloat(getComputedStyle(t).paddingTop || 0));
-    if (a.hasAttribute('data-go')) step('go');
+    if (a.hasAttribute('data-go')) step(a.getAttribute('data-go') === 'hero' ? 'go-hero' : 'go'); // go-hero: the opening button (Roei, 28.12)
     if (a.hasAttribute('data-learn')) step('learn'); // the opening button, to the questions about financial planning (Roei, 13.12)
   });
 

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>קובעים שיחה עם רועי רומנו | מתכנן פיננסי</title>
+<title>קובעים שיחה עם רועי רומנו ועדי אבידן | תכנון פיננסי</title>
 <!-- A community page reached by its own link (?ref=…): kept out of search results, the sitemap and the site's menus. -->
 <meta name="robots" content="noindex, nofollow">
 <meta name="description" content="שיחת היכרות קצרה עם רועי רומנו, מתכנן פיננסי: איפה את עומדת היום, מה המטרות שלך ומה חשוב לך.">
@@ -27,13 +27,13 @@
 
 <header class="mt-top" id="top">
   <div class="mt-top-in">
-    <a class="mt-brand" href="/" target="_blank" rel="noopener" data-mt-site="top"><strong>רועי רומנו</strong> <span>מתכנן פיננסי</span></a>
+    <a class="mt-brand" href="/" target="_blank" rel="noopener" data-mt-site="top"><strong>רועי רומנו | עדי אבידן</strong> <span>תכנון פיננסי</span></a>
     <nav class="mt-track" aria-label="ההתקדמות בדף" data-track>
-      <a href="#plan" data-step="plan"><i aria-hidden="true">1</i><span>תכנון פיננסי</span></a>
-      <a href="#why" data-step="why"><i aria-hidden="true">2</i><span>עליי</span></a>
-      <a href="#what" data-step="what"><i aria-hidden="true">3</i><span>השיחה</span></a>
-      <a href="#need" data-step="need"><i aria-hidden="true">4</i><span>בשבילך?</span></a>
-      <a href="#book" data-step="book"><i aria-hidden="true">5</i><span>קובעים שעה</span></a>
+      <a href="#book" data-step="book"><i aria-hidden="true">1</i><span>קובעים שעה</span></a>
+      <a href="#plan" data-step="plan"><i aria-hidden="true">2</i><span>תכנון פיננסי</span></a>
+      <a href="#why" data-step="why"><i aria-hidden="true">3</i><span>עלינו</span></a>
+      <a href="#what" data-step="what"><i aria-hidden="true">4</i><span>השיחה</span></a>
+      <a href="#need" data-step="need"><i aria-hidden="true">5</i><span>בשבילך?</span></a>
     </nav>
   </div>
   <b class="mt-bar" aria-hidden="true"><s data-bar></s></b>
@@ -41,22 +41,27 @@
 
 <main class="mt" id="meet">
   <section class="mt-hero" aria-labelledby="mt-title">
-    <div class="mt-hero-photo">
-      <img src="assets/img/roei-3.jpg" width="1400" height="2100" alt="רועי רומנו, מתכנן פיננסי" fetchpriority="high">
+    <!-- version 3 (Roei, 28.12): the two of us, a man and a woman, so women feel at ease to reach out -->
+    <div class="mt-hero-photo mt-duo">
+      <figure><img src="assets/img/duo-roei.jpg" width="800" height="1000" alt="רועי רומנו, מתכנן פיננסי" fetchpriority="high"><figcaption><b>רועי רומנו</b> מתכנן פיננסי</figcaption></figure>
+      <figure><img src="assets/img/duo-adi.jpg" width="800" height="1000" alt="עדי אבידן, מתכננת פיננסית" fetchpriority="high"><figcaption><b>עדי אבידן</b> מתכננת פיננסית</figcaption></figure>
     </div>
     <div class="mt-wrap mt-hero-in">
       <div class="mt-hero-copy">
+        <!-- the greeting above the headline, for a visitor from the partner's link (Roei, 28.12) -->
+        <p class="mt-collab-hi" data-collab hidden>כיף שהגעת מקהילת המשקיעות של אוראל!</p>
         <h1 id="mt-title">בואי נדבר <strong>על הכסף שלך.</strong></h1>
-        <p class="mt-sub">שיחת היכרות קצרה: איפה את עומדת היום, מה המטרות שלך ומה חשוב לך. משם מתחילים לעבוד.</p>
-        <a class="mt-btn" href="#plan" data-learn data-notice-clear>מה זה תכנון פיננסי?</a>
         <!-- the paid collaboration, shown by js/meet.js only to a visitor from a partner's link (Roei, 21.12) -->
-        <p class="mt-collab" data-collab hidden><strong>כיף שהגעת מקהילת המשקיעות של אוראל!</strong> הדף הזה הוא חלק משיתוף פעולה ממומן. שיחת ההתאמה איתי ללא עלות ובלי התחייבות. <a href="/disclosure" aria-label="פרטים על שיתוף הפעולה בגילוי הנאות">פרטים</a></p>
+        <p class="mt-collab" data-collab hidden>הדף הזה הוא חלק משיתוף פעולה ממומן. שיחת ההתאמה איתנו ללא עלות ובלי התחייבות. <a href="/disclosure" aria-label="פרטים על שיתוף הפעולה בגילוי הנאות">פרטים</a></p>
+        <!-- version 2 (Roei, 28.12): the questions sit on the first screen, right under the headline -->
+        <div class="mt-hero-book" id="book" aria-label="קובעים שעה">
+          <!-- js/meet.js fills this: the questions, the calendar, the form, the confirmation -->
+          <div class="mt-card mt-flow" data-flow aria-live="polite">
+            <noscript><p>קביעת השיחה פועלת עם JavaScript. אפשר להתקשר ישירות: <a href="tel:0528089808">052-8089808</a>.</p></noscript>
+          </div>
+          <a class="mt-hero-learn" href="#plan" data-learn>לקרוא על תכנון פיננסי</a>
+        </div>
       </div>
-    </div>
-    <div class="mt-wrap mt-trust">
-      <p><strong>2009</strong> בשוק ההון מאז</p>
-      <p><strong>ארביטראז'</strong> שותף בפירמה לניהול פיננסי</p>
-      <p><strong>5.0</strong> דירוג בגוגל</p>
     </div>
   </section>
 
@@ -86,7 +91,7 @@
             <ol>
               <li><b>היכרות ומיפוי:</b> מבינים מה חשוב לך ומרכזים את כל המידע</li>
               <li><b>ניתוח ובחינת חלופות:</b> בודקים את התוכניות, המסלולים, העלויות והסיכונים</li>
-              <li><b>קבלת החלטות ויישום:</b> אני מסביר מה אני ממליץ ולמה, ומטפל ביישום רק אחרי האישור שלך</li>
+              <li><b>קבלת החלטות ויישום:</b> אנחנו מסבירים מה אנחנו ממליצים ולמה, ומטפלים ביישום רק אחרי האישור שלך</li>
               <li><b>ליווי לאורך זמן:</b> במסגרת ליווי מתמשך, בוחנים מחדש כשמשהו בחיים משתנה</li>
             </ol>
           </div></details>
@@ -94,22 +99,13 @@
           <div class="mt-faq-a">
             <p>שיחת ההתאמה הראשונה ללא עלות, והיא לא מחייבת אותך להמשיך. בהמשך, לפי הצורך, חלק משירותי הבדיקה והתכנון ניתנים בתשלום, ועל כך מסכמים מראש.</p>
           </div></details>
-          <details class="fold"><summary><h3>איך אתה מרוויח אם אני לא משלמת לך ישירות?</h3><span class="fold-icon" aria-hidden="true"></span></summary>
+          <details class="fold"><summary><h3>האם הכסף שלי עובר אליכם?</h3><span class="fold-icon" aria-hidden="true"></span></summary>
           <div class="mt-faq-a">
-            <p>כסוכן פנסיוני אני מקבל תגמול מהגופים המוסדיים שאני עובד איתם. בחלק מהשירותים, לפי סוג העבודה והמורכבות שלה, יש גם שכר טרחה ישיר שמוסכם מראש. מודל התגמול והעלויות מוצגים לך לפני שמתחילים, והפירוט המלא נמצא ב<a href="/disclosure" target="_blank" rel="noopener">גילוי הנאות</a>.</p>
-          </div></details>
-          <details class="fold"><summary><h3>האם הכסף שלי עובר אליך?</h3><span class="fold-icon" aria-hidden="true"></span></summary>
-          <div class="mt-faq-a">
-            <p>לא. הכסף נשאר על שמך אצל הגוף המנהל, למשל בית השקעות או חברת ביטוח. התפקיד שלי הוא לבחון מה מתאים לך, לעזור לך להחליט, לטפל ביישום וללוות אותך בהתאם לשירות שסוכם.</p>
+            <p>לא. הכסף נשאר על שמך אצל הגוף המנהל, למשל בית השקעות או חברת ביטוח. התפקיד שלנו הוא לבחון מה מתאים לך, לעזור לך להחליט, לטפל ביישום וללוות אותך בהתאם לשירות שסוכם.</p>
           </div></details>
           <details class="fold"><summary><h3>האם אצטרך להחליף את כל מה שיש לי?</h3><span class="fold-icon" aria-hidden="true"></span></summary>
           <div class="mt-faq-a">
             <p>ממש לא. לפעמים המסקנה הנכונה היא להשאיר את התוכניות הקיימות כפי שהן, ולפעמים אפשר לשפר את המסלולים, העלויות או הכיסויים. גם החלטה לא לשנות דבר יכולה להיות תוצאה טובה של בדיקה מקצועית.</p>
-          </div></details>
-          <details class="fold"><summary><h3>למה לבחור דווקא בך?</h3><span class="fold-icon" aria-hidden="true"></span></summary>
-          <div class="mt-faq-a">
-            <p>כי אני לא מסתכל רק על הכסף שלך, אלא על התמונה הפיננסית הכוללת שלך. הגישה שלי מבוססת על שלושה עקרונות: מקצועיות, שקיפות וליווי אישי. חשוב לי שתביני לא רק מה אני ממליץ לעשות, אלא גם למה.</p>
-            <p>המטרה שלי היא שתהיה לך כתובת מקצועית אחת שמכירה אותך, מסייעת לך לקבל החלטות פיננסיות ועוזרת לך להפיק יותר מהכסף שלך.</p>
           </div></details>
         </div>
       </div>
@@ -118,41 +114,33 @@
 
     <section class="mt-part" id="why" data-part="why" aria-labelledby="mt-why">
       <div class="mt-wrap">
-        <h2 id="mt-why">עליי</h2>
-        <p class="mt-big">שמי רועי, נשוי ואבא לשני בנים. מעל 15 שנה בשוק ההון, בעל רישיון סוכן פנסיוני ורישיון לניהול תיקי השקעות (מותלה מרצון).</p>
-        <p class="mt-text">אני מלווה שכירות ועצמאיות בהשקעות, בפנסיה, בקרנות השתלמות ובביטוח, ובונה תמונה מלאה של הכסף שלך.</p>
-      </div>
-      <div class="mt-wrap mt-reviews-wrap">
-        <div class="mt-reviews-head">
-          <p class="mt-reviews-title"><b>5.0</b> <span class="mt-stars" aria-hidden="true">★★★★★</span> מה כותבים לקוחות בגוגל</p>
-          <a href="https://www.google.com/search?q=%D7%A8%D7%95%D7%A2%D7%99+%D7%A8%D7%95%D7%9E%D7%A0%D7%95+-+%D7%9E%D7%AA%D7%9B%D7%A0%D7%9F+%D7%A4%D7%99%D7%A0%D7%A0%D7%A1%D7%99+%D7%95%D7%A4%D7%A0%D7%A1%D7%99%D7%95%D7%A0%D7%99+%D7%91%D7%99%D7%A7%D7%95%D7%A8%D7%95%D7%AA" target="_blank" rel="noopener">לכל הביקורות</a>
+        <h2 id="mt-why">עלינו</h2>
+        <p class="mt-big">אנחנו עובדים יחד כצוות ומלווים שכירים ועצמאים בהשקעות, בפנסיה, בקרנות השתלמות ובביטוח.</p>
+        <div class="mt-team">
+          <div class="mt-person">
+            <img src="assets/img/duo-roei.jpg" width="800" height="1000" alt="" loading="lazy">
+            <div>
+              <h3>רועי רומנו</h3>
+              <p>מתכנן פיננסי. מעל 15 שנה בשוק ההון, בעל רישיון סוכן פנסיוני ורישיון לניהול תיקי השקעות (מותלה מרצון).</p>
+            </div>
+          </div>
+          <div class="mt-person">
+            <img src="assets/img/duo-adi.jpg" width="800" height="1000" alt="" loading="lazy">
+            <div>
+              <h3>עדי אבידן</h3>
+              <p>מתכננת פיננסית. בתחום הביטוח ושוק ההון מאז 2020, בעלת תואר ראשון בניהול ורישיון סוכן ביטוח פנסיוני.</p>
+            </div>
+          </div>
         </div>
-        <div class="mt-reviews" tabindex="0" aria-label="ביקורות לקוחות מגוגל">
-        <figure class="mt-review">
-          <span class="mt-stars" aria-label="5 כוכבים">★★★★★</span>
-          <blockquote>”רועי יסודי, שקוף, מסביר כל פרט ופרט בסבלנות ובגובה העיניים, ודואג להתאים את התכנון בדיוק לצרכים האישיים.“</blockquote>
-          <figcaption>ליטל ג.</figcaption>
-        </figure>
-        <figure class="mt-review">
-          <span class="mt-stars" aria-label="5 כוכבים">★★★★★</span>
-          <blockquote>”עזר לי לפתוח קופת גמל וליווה אותי בכל התהליך. הוא תמיד זמין בשבילי, מסביר הכל בסבלנות ובגובה העיניים.“</blockquote>
-          <figcaption>ליאן צ.</figcaption>
-        </figure>
-        <figure class="mt-review">
-          <span class="mt-stars" aria-label="5 כוכבים">★★★★★</span>
-          <blockquote>”מלווה אותי כבר כמה שנים בנעימות ואדיבות. הוא צבר הרבה הבנה וידע בדרך וזה ניכר בשירות שלו.“</blockquote>
-          <figcaption>קרן ר.</figcaption>
-        </figure>
-        </div>
-        <a class="mt-btn mt-need-cta" href="#book" data-go>קובעים שיחה</a>
+        <p class="mt-text">ביחד אנחנו בונים תמונה מלאה של הכסף שלך.</p>
       </div>
       <span class="mt-end" data-end aria-hidden="true"></span>
     </section>
 
     <section class="mt-part" id="partners" aria-labelledby="mt-partners">
       <div class="mt-wrap">
-        <h2 id="mt-partners">עם מי אני עובד</h2>
-        <p class="mt-big">כעצמאי, אני עובד מול מגוון רחב של בתי השקעות וחברות ביטוח. כך אפשר להשוות ולהתאים לך גם את ניהול הכסף וההשקעות, וגם את ההגנות הביטוחיות שלך.</p>
+        <h2 id="mt-partners">עם מי אנחנו עובדים</h2>
+        <p class="mt-big">אנחנו עובדים מול מגוון רחב של בתי השקעות וחברות ביטוח. כך אפשר להשוות ולהתאים לך גם את ניהול הכסף וההשקעות, וגם את ההגנות הביטוחיות שלך.</p>
         <ul class="mt-logos">
           <li><img src="assets/logos/harel.svg" alt="הראל" loading="lazy"></li>
           <li><img src="assets/logos/migdal.svg" alt="מגדל" loading="lazy"></li>
@@ -175,7 +163,7 @@
         <h2 id="mt-what">השיחה</h2>
         <p class="mt-big">שיחת התאמה, כדי להבין את התמונה המלאה.</p>
         <p class="mt-text">תכנון פיננסי טוב לא מתחיל במוצר. הוא מתחיל בהבנה של מי את, מה חשוב לך ולאן את רוצה להגיע.</p>
-        <p class="mt-text">את מספרת מה מעסיק אותך, ואני שואל על הפנסיה, החסכונות והביטוחים. נבין יחד את המצב הקיים, את המטרות ואת מה שאת רוצה, ומשם נתחיל בטיפול ובליווי.</p>
+        <p class="mt-text">את מספרת מה מעסיק אותך, ואנחנו שואלים על הפנסיה, החסכונות והביטוחים. נבין יחד את המצב הקיים, את המטרות ואת מה שאת רוצה, ומשם נתחיל בטיפול ובליווי.</p>
         <ul class="mt-tiles">
           <li><b>30 דקות</b><span>שיחת טלפון</span></li>
           <li><b>בזמן שלך</b><span>במועד שבחרת</span></li>
@@ -202,28 +190,20 @@
     </section>
   </div>
 
-  <section class="mt-book" id="book" aria-labelledby="mt-book">
-    <div class="mt-wrap">
-      <h2 id="mt-book" tabindex="-1">קובעים שעה</h2>
-      <p class="mt-big">ארבע שאלות קצרות, ואז בוחרים יום ושעה.</p>
-      <!-- js/meet.js fills this: the lock until the three parts are read, the questions, the calendar, the form, the confirmation -->
-      <div class="mt-card mt-flow" data-flow aria-live="polite">
-        <noscript><p>קביעת השיחה פועלת עם JavaScript. אפשר להתקשר ישירות: <a href="tel:0528089808">052-8089808</a>.</p></noscript>
-      </div>
-    </div>
-  </section>
 </main>
 
 <footer class="mt-foot">
   <div class="mt-wrap">
     <p class="mt-foot-name"><strong>רועי רומנו</strong>, מתכנן פיננסי, שותף ב<a href="https://www.ar-fo.co.il" target="_blank" rel="noopener">ארביטראז'</a>. רישיון סוכן פנסיוני 00117164.</p>
+    <p class="mt-foot-name"><strong>עדי אבידן</strong>, מתכננת פיננסית. רישיון סוכן ביטוח פנסיוני.</p>
     <p class="mt-foot-contact"><a href="tel:0528089808" data-mt-contact="phone" dir="ltr">052-8089808</a> <a href="https://wa.me/972552316188" target="_blank" rel="noopener" data-mt-contact="whatsapp">וואטסאפ</a> <a href="mailto:roeir@ar-fo.co.il">roeir@ar-fo.co.il</a> <a href="/" target="_blank" rel="noopener" data-mt-site="bottom">לאתר העסקי</a></p>
-    <p class="mt-foot-legal">כסוכן פנסיוני אני עשוי לקבל עמלות מחברות ביטוח ומגופים מוסדיים, הפרטים ב<a href="/disclosure" target="_blank" rel="noopener">גילוי הנאות</a>. המידע בדף אינו ייעוץ השקעות או ייעוץ פנסיוני אישי.</p>
+    <p class="mt-foot-legal">כסוכנים פנסיוניים אנחנו עשויים לקבל עמלות מחברות ביטוח ומגופים מוסדיים, הפרטים ב<a href="/disclosure" target="_blank" rel="noopener">גילוי הנאות</a>. המידע בדף אינו ייעוץ השקעות או ייעוץ פנסיוני אישי.</p>
     <p class="mt-foot-legal mt-foot-links"><a href="/privacy" target="_blank" rel="noopener">מדיניות פרטיות</a> <a href="/accessibility" target="_blank" rel="noopener">הצהרת נגישות</a> <a href="/terms" target="_blank" rel="noopener">תנאי שימוש</a> <a href="#" data-cookie-settings>הגדרות עוגיות</a></p>
   </div>
 </footer>
 
-<script src="js/consent.js" data-root="" defer></script>
+<!-- the cookie notice in the team voice (Roei, 28.12) -->
+<script src="js/consent.js" data-root="" data-cookie-text="זה עוזר לנו לשפר את האתר בשבילכם." defer></script>
 <script src="js/booking-request.js" defer></script>
 <script src="js/meet.js" defer></script>
 </body>
