@@ -338,3 +338,5 @@ html { scroll-padding-top: calc(var(--m-top) + 20px); }
   .mt-hero-book .mt-q h3 { font-size: 20px; }
   .mt-hero-book .mt-opt { min-height: 42px; font-size: 15px; }
 }
+.mt-collab-hi { margin-bottom: 10px; font-size: 17px; font-weight: 500; color: var(--m-white); }
+.mt-collab-hi[hidden] { display: none; }

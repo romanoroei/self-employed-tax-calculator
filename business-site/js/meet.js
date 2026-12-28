@@ -74,8 +74,7 @@
   var save = function () { session.set(state); };
   save();
   var ref = !state.source.ref ? 'direct' : PARTNERS.indexOf(state.source.ref.toLowerCase()) !== -1 ? state.source.ref.toLowerCase() : 'other';
-  var collab = document.querySelector('[data-collab]');
-  if (collab) collab.hidden = PARTNERS.indexOf(ref) === -1;
+  [].forEach.call(document.querySelectorAll('[data-collab]'), function (el) { el.hidden = PARTNERS.indexOf(ref) === -1; });
   var allRead = function () { return PARTS.every(function (p) { return state.read[p]; }); };
 
   // the legal pages lead back here and keep the source of the visit (js/legal-back.js). Set when a link is used, since
