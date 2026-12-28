@@ -307,7 +307,8 @@ html { scroll-padding-top: calc(var(--m-top) + 20px); }
 .mt-hero-copy > * { max-width: 100%; }
 .mt-hero-book { align-self: stretch; }
 /* the sponsored-collaboration note follows the questions, so they stay on the first screen */
-.mt-hero .mt-collab { margin: -4px 0 14px; font-size: 13px; line-height: 1.5; }
+.mt-hero .mt-collab { margin: -2px 0 14px; font-size: 15px; line-height: 1.5; }
+@media (max-width: 759px) { .mt-hero .mt-collab { font-size: 14px; } }
 .mt-hero h1 { font-size: clamp(40px, 4.4vw, 62px); }
 .mt-sub { margin-top: 14px; max-width: 44ch; }
 .mt-hero-book { margin-top: 26px; scroll-margin-top: calc(var(--m-top) + 12px); }
