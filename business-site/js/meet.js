@@ -288,7 +288,8 @@
                 for (var k = 0; k < btns.length; k++) btns[k].setAttribute('aria-pressed', btns[k] === e.currentTarget ? 'true' : 'false');
                 step('q-' + q.key);
                 paintTrack();
-                setTimeout(function () { renderFlow(); focusTitle('h3'); go(book.querySelector('.mt-flow')); }, still() ? 0 : 180);
+                // the card sits under our photos: scroll only when its top went out of view, so the faces stay (Roei, 28.12)
+                setTimeout(function () { renderFlow(); focusTitle('h3'); if (flow.getBoundingClientRect().top < barH()) go(flow); }, still() ? 0 : 180);
               },
             });
           })))];
