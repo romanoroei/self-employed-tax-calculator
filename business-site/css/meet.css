@@ -307,7 +307,7 @@ html { scroll-padding-top: calc(var(--m-top) + 20px); }
 .mt-hero-copy > * { max-width: 100%; }
 .mt-hero-book { align-self: stretch; }
 /* the sponsored-collaboration note follows the questions, so they stay on the first screen */
-.mt-hero .mt-collab { order: 2; margin-top: 18px; }
+.mt-hero .mt-collab { margin: -4px 0 14px; font-size: 13px; line-height: 1.5; }
 .mt-hero h1 { font-size: clamp(40px, 4.4vw, 62px); }
 .mt-sub { margin-top: 14px; max-width: 44ch; }
 .mt-hero-book { margin-top: 26px; scroll-margin-top: calc(var(--m-top) + 12px); }
@@ -338,7 +338,8 @@ html { scroll-padding-top: calc(var(--m-top) + 20px); }
   .mt-hero-book .mt-q h3 { font-size: 20px; }
   .mt-hero-book .mt-opt { min-height: 42px; font-size: 15px; }
 }
-.mt-collab-hi { margin-bottom: 10px; font-size: 17px; font-weight: 500; color: var(--m-white); }
+.mt-collab-hi { margin-bottom: 8px; font-size: 21px; font-weight: 700; color: var(--m-white); }
+@media (max-width: 759px) { .mt-collab-hi { font-size: 19px; } }
 .mt-collab-hi[hidden] { display: none; }
 /* the page is never wider than the screen on phones: nothing (the reviews strip included) can push it sideways (Roei, 28.12) */
 html:has(#meet), html:has(#meet) body { overflow-x: clip; max-width: 100%; }

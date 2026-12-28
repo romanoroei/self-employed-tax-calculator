@@ -460,10 +460,10 @@
         field('email', 'אימייל לאישור השיחה', 'email', 'email', true)),
       // the quiet half hour and the consent in one box (Roei, 14.12)
       h('label', { class: 'mt-check is-quiet' }, h('input', { type: 'checkbox', name: 'consent' }),
-        h('span', null, h('b', { text: 'אני משריינת חצי שעה שקטה לשיחה 🙂' }), ' ומאשרת שרועי יתקשר אליי בשעה שבחרתי, ושאקבל תזכורת לשיחה, לפי ', h('a', { class: 'link', href: '/privacy', target: '_blank', rel: 'noopener', text: 'מדיניות הפרטיות' }), '.')),
+        h('span', null, h('b', { text: 'אני משריינת חצי שעה שקטה לשיחה' }), ' ומאשרת שרועי יתקשר אליי בשעה שבחרתי, ושאקבל תזכורת לשיחה, לפי ', h('a', { class: 'link', href: '/privacy', target: '_blank', rel: 'noopener', text: 'מדיניות הפרטיות' }), '.')),
       // the updates box speaks up for itself, as Roei asked (26.12); still never ticked in advance
       h('label', { class: 'mt-check' }, h('input', { type: 'checkbox', name: 'marketing' }),
-        h('span', null, h('b', { text: 'אשמח לקבל מרועי עדכונים חשובים וטיפים פיננסיים 💡' }), ' אפשר להסיר בכל עת.')),
+        h('span', null, h('b', { text: 'אשמח לקבל מרועי עדכונים פיננסיים,' }), ' אפשר להסיר בכל עת.')),
       h('label', { class: 'mt-hp', 'aria-hidden': 'true' }, 'אתר', h('input', { name: 'website', tabindex: '-1', autocomplete: 'off' })),
       err,
       h('button', { type: 'submit', class: 'mt-btn mt-submit', text: cta }));
