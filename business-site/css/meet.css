@@ -61,7 +61,9 @@ html { scroll-padding-top: calc(var(--m-top) + 20px); }
 .mt-hero h1 { font-size: clamp(44px, 5.4vw, 76px); font-weight: 300; line-height: 1.06; letter-spacing: -.01em; color: var(--m-white); }
 .mt-hero h1 strong { display: block; font-weight: 800; }
 .mt-sub { margin-top: 24px; font-size: clamp(19px, 1.5vw, 21px); line-height: 1.6; color: var(--m-slate); max-width: 34ch; }
-.mt-hero .mt-btn { margin-top: 36px; }
+.mt-hero-ctas { margin-top: 36px; display: flex; flex-wrap: wrap; align-items: center; gap: 14px 28px; }
+.mt-hero-learn { color: var(--m-white); font-size: 17px; font-weight: 500; text-decoration: underline; text-decoration-color: var(--m-gold); text-decoration-thickness: 2px; text-underline-offset: .3em; }
+@media (hover: hover) and (pointer: fine) { .mt-hero-learn:hover { color: var(--m-gold-hi); } }
 .mt-collab { margin-top: 16px; max-width: 46ch; font-size: 15px; line-height: 1.6; color: var(--m-slate); }
 .mt-collab[hidden] { display: none; }
 .mt-collab strong { display: block; margin-bottom: 2px; font-size: 17px; font-weight: 500; color: var(--m-white); }
@@ -75,7 +77,9 @@ html { scroll-padding-top: calc(var(--m-top) + 20px); }
   .mt-hero-photo img { object-position: center 12%; }
   .mt-hero-photo::after { background: linear-gradient(to top, var(--m-bg) 0%, rgba(8, 24, 38, .82) 30%, rgba(8, 24, 38, .45) 48%, rgba(8, 24, 38, 0) 66%); }
   .mt-hero-in { padding-top: 0; }
+  .mt-hero-ctas { flex-direction: column; align-items: stretch; gap: 12px; }
   .mt-hero .mt-btn { width: 100%; }
+  .mt-hero-learn { align-self: center; padding: 6px 0; }
   .mt-trust { margin-top: 40px; gap: 8px 22px; }
   /* on phones the number comes after the words: "בשוק ההון מאז 2009" (Roei, 5.12) */
   .mt-trust p { display: flex; flex-direction: row-reverse; justify-content: flex-end; align-items: baseline; gap: 6px; }
@@ -291,4 +295,8 @@ html { scroll-padding-top: calc(var(--m-top) + 20px); }
   .mt ~ .cookie .cookie-actions button { min-height: 44px; padding-block: 6px; font-size: 15px; }
   .has-cookie-notice > .a11y { bottom: calc(var(--cookie-notice-height, 120px) + 12px); }
   .has-cookie-notice > .to-top { bottom: calc(var(--cookie-notice-height, 120px) + 72px); }
+  /* the details form on screen: the notice and the up arrow step aside so the booking button is never covered (Roei, 28.12, js/meet.js) */
+  body.mt-form-on > .cookie.is-in { transform: translateY(calc(100% + 24px)); opacity: 0; visibility: hidden; transition: opacity 200ms ease, transform 300ms ease, visibility 0s 300ms; }
+  body.mt-form-on > .to-top { visibility: hidden; opacity: 0; }
+  .mt-form-on.has-cookie-notice > .a11y { bottom: 12px; }
 }

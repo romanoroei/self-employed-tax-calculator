@@ -207,8 +207,19 @@
     if (t) { t.setAttribute('tabindex', '-1'); t.focus({ preventScroll: true }); }
   }
 
+  // phones: while the details form is on screen, the unanswered cookie notice and the up arrow step aside, so they
+  // don't cover the booking button; the notice comes back when the form leaves the screen (Roei, 28.12).
+  // Analytics stay off until a choice, as before.
+  var formOnScreen = false;
+  new IntersectionObserver(function (list) {
+    formOnScreen = list[list.length - 1].isIntersecting;
+    paintFormOn();
+  }).observe(flow);
+  function paintFormOn() { document.body.classList.toggle('mt-form-on', formOnScreen && !!flow.querySelector('.mt-form')); }
+
   function renderFlow() {
     flow.textContent = '';
+    setTimeout(paintFormOn, 0);
     flow.style.minHeight = '';
     if (state.booked) return renderDone();
     if (state.step < QUESTIONS.length) return renderQuestion(state.step);
@@ -429,6 +440,8 @@
   function renderForm() {
     where = 'form';
     step('form');
+    // was the cookie notice still waiting for an answer when the form opened? (counted once per page load)
+    if (document.body.classList.contains('has-cookie-notice')) step('form-cookie');
     var err = h('p', { class: 'mt-err', role: 'alert', hidden: true });
     function field(name, label, type, auto, wide, ph) {
       var input = type === 'textarea' ? h('textarea', { name: name, maxlength: '400', placeholder: ph || null }) : h('input', { name: name, type: type, autocomplete: auto, required: true, dir: type === 'text' ? null : 'ltr', maxlength: '100', inputmode: type === 'tel' ? 'tel' : type === 'email' ? 'email' : null });
@@ -456,9 +469,13 @@
     flow.append(h('div', { class: 'mt-step-top' }, h('span', null, h('b', { text: 'פרטים לשיחה' })), h('span', { text: 'נשלחים רק אליי' })), form);
     if (window.rememberContact) window.rememberContact(form);
     if (REAL && window.humanCheck) window.humanCheck(form);
+    // how far into the form she got: the first field touched, the send pressed, and what stopped it (Roei, 28.12).
+    // Each once per page load, like every other meet:* step.
+    form.addEventListener('input', function () { step('form-start'); });
 
     form.addEventListener('submit', function (e) {
       e.preventDefault();
+      step('form-submit');
       var f = form.elements;
       var bad = {};
       var name = f.name.value.trim(), phone = f.phone.value.trim(), email = f.email.value.trim();
@@ -475,8 +492,13 @@
         if (bad[k]) f[k].setAttribute('aria-invalid', 'true'); else f[k].removeAttribute('aria-invalid');
       });
       err.hidden = true;
-      if (Object.keys(bad).length) { f[Object.keys(bad)[0]].focus(); return; }
+      if (Object.keys(bad).length) {
+        Object.keys(bad).forEach(function (k) { step('form-bad-' + k); });
+        f[Object.keys(bad)[0]].focus();
+        return;
+      }
       if (!f.consent.checked) {
+        step('form-no-consent');
         err.textContent = 'כדי לשריין את השיחה, סמני את התיבה.';
         err.hidden = false;
         return;
@@ -562,7 +584,7 @@
     // Measured from the section, since its title is sticky on wide screens.
     if (t === book) go(flow);
     else go(t, 40 - parseFloat(getComputedStyle(t).paddingTop || 0));
-    if (a.hasAttribute('data-go')) step('go');
+    if (a.hasAttribute('data-go')) step(a.getAttribute('data-go') === 'hero' ? 'go-hero' : 'go'); // go-hero: the opening button (Roei, 28.12)
     if (a.hasAttribute('data-learn')) step('learn'); // the opening button, to the questions about financial planning (Roei, 13.12)
   });
 
