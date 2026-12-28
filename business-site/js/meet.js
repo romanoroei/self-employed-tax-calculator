@@ -265,7 +265,7 @@
     return max;
   }
   function holdHeight() {
-    flow.style.minHeight = state.step < QUESTIONS.length && !state.booked ? tallestQuestion() + 'px' : '';
+    flow.style.minHeight = matchMedia('(max-width: 759px)').matches && state.step < QUESTIONS.length && !state.booked ? tallestQuestion() + 'px' : '';
   }
   addEventListener('resize', function () { if (state.step < QUESTIONS.length) holdHeight(); });
 

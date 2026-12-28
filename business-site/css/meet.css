@@ -339,7 +339,7 @@ html { scroll-padding-top: calc(var(--m-top) + 20px); }
   .mt-hero-book .mt-q h3 { font-size: 20px; }
   .mt-hero-book .mt-opt { min-height: 42px; font-size: 15px; }
 }
-.mt-collab-hi { margin-bottom: 8px; font-size: 21px; font-weight: 700; color: var(--m-white); }
+.mt-collab-hi { margin-bottom: 8px; font-size: 21px; font-weight: 700; color: var(--m-gold); }
 @media (max-width: 759px) { .mt-collab-hi { font-size: 19px; } }
 .mt-collab-hi[hidden] { display: none; }
 /* the page is never wider than the screen on phones: nothing (the reviews strip included) can push it sideways (Roei, 28.12) */
