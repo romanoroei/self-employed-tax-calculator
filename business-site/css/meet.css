@@ -342,3 +342,15 @@ html { scroll-padding-top: calc(var(--m-top) + 20px); }
 .mt-collab-hi[hidden] { display: none; }
 /* the page is never wider than the screen on phones: nothing (the reviews strip included) can push it sideways (Roei, 28.12) */
 html:has(#meet), html:has(#meet) body { overflow-x: clip; max-width: 100%; }
+/* phones: smaller day and time tiles in the calendar (Roei, 28.12) */
+@media (max-width: 759px) {
+  .mt-days { gap: 6px; margin-top: 8px; }
+  .mt-day { min-width: 58px; padding: 5px 6px; }
+  .mt-day b { font-size: 12px; }
+  .mt-day span { font-size: 17px; }
+  .mt-day small { font-size: 11px; }
+  .mt-day-more span { font-size: 17px; }
+  .mt-day.mt-day-more b { font-size: 11px; }
+  .mt-times { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin-top: 8px; }
+  .mt-time-btn { min-height: 38px; font-size: 15px; }
+}

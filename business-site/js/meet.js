@@ -456,8 +456,8 @@
       h('div', { class: 'mt-fields' },
         field('name', 'שם מלא', 'text', 'name'),
         field('phone', 'טלפון לשיחה', 'tel', 'tel'),
-        field('email', 'אימייל לאישור השיחה', 'email', 'email', true),
-        field('note', 'משהו שכדאי שאדע לפני השיחה? (לא חובה)', 'textarea', null, true)),
+        // no free-text note on this page (Roei, 28.12): a shorter form
+        field('email', 'אימייל לאישור השיחה', 'email', 'email', true)),
       // the quiet half hour and the consent in one box (Roei, 14.12)
       h('label', { class: 'mt-check is-quiet' }, h('input', { type: 'checkbox', name: 'consent' }),
         h('span', null, h('b', { text: 'אני משריינת חצי שעה שקטה לשיחה 🙂' }), ' ומאשרת שרועי יתקשר אליי בשעה שבחרתי, ושאקבל תזכורת לשיחה, לפי ', h('a', { class: 'link', href: '/privacy', target: '_blank', rel: 'noopener', text: 'מדיניות הפרטיות' }), '.')),
@@ -509,7 +509,7 @@
       btn.textContent = 'קובע ביומן…';
       var payload = Object.assign({
         slot: state.slot, contact: { name: name, phone: phone, email: email }, answers: state.answers,
-        note: f.note.value.trim(), quiet: true, consent: true, wa: 'wa-2026-12-e', marketing: f.marketing.checked, website: f.website.value,
+        note: '', quiet: true, consent: true, wa: 'wa-2026-12-e', marketing: f.marketing.checked, website: f.website.value,
       }, state.source);
       var send = REAL
         ? (window.humanToken ? window.humanToken(form) : Promise.resolve('')).then(function (t) {
