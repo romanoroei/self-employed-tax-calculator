@@ -340,3 +340,5 @@ html { scroll-padding-top: calc(var(--m-top) + 20px); }
 }
 .mt-collab-hi { margin-bottom: 10px; font-size: 17px; font-weight: 500; color: var(--m-white); }
 .mt-collab-hi[hidden] { display: none; }
+/* the page is never wider than the screen on phones: nothing (the reviews strip included) can push it sideways (Roei, 28.12) */
+html:has(#meet), html:has(#meet) body { overflow-x: clip; max-width: 100%; }
