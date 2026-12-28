@@ -327,3 +327,14 @@ html { scroll-padding-top: calc(var(--m-top) + 20px); }
   .mt-hero-book-top { font-size: 15px; }
   .mt-hero-book .mt-hero-learn { align-self: auto; }
 }
+/* smaller question type in the first screen (Roei, 28.12) */
+.mt-hero-book .mt-step-top { font-size: 14px; }
+.mt-hero-book .mt-q h3 { font-size: clamp(20px, 1.8vw, 24px); }
+.mt-hero-book .mt-q-hint { font-size: 14px; }
+.mt-hero-book .mt-opt { min-height: 44px; padding: 7px 14px; font-size: 16px; }
+.mt-hero-book .mt-time-btn { font-size: 16px; }
+@media (max-width: 759px) {
+  .mt-hero-book .mt-card { padding: 16px; }
+  .mt-hero-book .mt-q h3 { font-size: 20px; }
+  .mt-hero-book .mt-opt { min-height: 42px; font-size: 15px; }
+}
