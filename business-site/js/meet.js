@@ -266,7 +266,8 @@
     return max;
   }
   function holdHeight() {
-    flow.style.minHeight = onPhone() && state.step < QUESTIONS.length && !state.booked ? tallestQuestion() + 'px' : '';
+    // the card fits each question; it no longer keeps the tallest one's height (Roei, 29.12)
+    flow.style.minHeight = '';
   }
   addEventListener('resize', function () { if (state.step < QUESTIONS.length) holdHeight(); });
 
