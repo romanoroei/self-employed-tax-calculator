@@ -152,7 +152,7 @@
       var f = h('form', { class: 'br-form', novalidate: true },
         askWhen ? [h('p', { class: 'br-label', 'aria-hidden': 'true', text: v.when }), chips] : null,
         h('div', { class: 'br-pair' }, field('name', 'שם מלא', 'text', 'name'), field('phone', 'טלפון', 'tel', 'tel')),
-        field('note', v.note, 'text', 'off', true),
+        o.noNote ? null : field('note', v.note, 'text', 'off', true),
         h('label', { class: 'br-consent' }, h('input', { type: 'checkbox', name: 'consent' }),
           h('span', null, v.consent, h('a', { class: 'link', href: '/privacy', target: '_blank', rel: 'noopener', text: 'מדיניות הפרטיות' }), '.')),
         h('label', { class: 'br-hp', 'aria-hidden': 'true' }, 'אתר', h('input', { name: 'website', tabindex: '-1', autocomplete: 'off' })),
@@ -179,7 +179,7 @@
         }
         submit.disabled = true;
         submit.textContent = v.sending;
-        var payload = Object.assign({}, o.payload(), { request: true, callback: picked, contact: { name: name, phone: phone, email: '' }, note: el.note.value.trim(), consent: true, wa: 'wa-2026-12-b', website: el.website.value });
+        var payload = Object.assign({}, o.payload(), { request: true, callback: picked, contact: { name: name, phone: phone, email: '' }, note: el.note ? el.note.value.trim() : '', consent: true, wa: 'wa-2026-12-b', website: el.website.value });
         var send = o.real
           ? fetch('/api/booking', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) }).then(function (r) { return r.json().catch(function () { return { ok: false }; }); })
           : new Promise(function (ok) { setTimeout(function () { ok({ ok: true, preview: true }); }, 600); });

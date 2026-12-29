@@ -30,7 +30,7 @@
     { key: 'free', title: 'כמה כסף פנוי יש לך היום להשקעה?', hint: 'עו"ש, פיקדונות וחסכונות נזילים. בלי פנסיה ובלי קרן השתלמות, גם אם היא נזילה.', opts: [['u100', 'פחות מ-100 אלף'], ['s2', 'בין 100 ל-300 אלף'], ['s3', '300 אלף – מיליון'], ['s4', 'מעל מיליון']] },
   ];
 
-  var SMALL_DONE = 'אעבור על מה שכתבת ואחזור אלייך אם אוכל לעזור.';
+  var SMALL_DONE = 'אעבור על התשובות שלך ואחזור אלייך אם אוכל לעזור.';
 
   // ---------- helpers ----------
   function h(tag, attrs) {
@@ -70,6 +70,7 @@
   });
   // a tab left open since before the free-money question: ask it before the calendar
   if (!state.booked && !state.requested && state.step >= QUESTIONS.length && !state.answers.free) { state.step = QUESTIONS.length - 1; state.slot = null; }
+  var onPhone = function () { return matchMedia('(max-width: 759px)').matches; };
   var isSmall = function () { return state.answers.free === 'u100'; };
   var save = function () { session.set(state); };
   save();
@@ -265,7 +266,7 @@
     return max;
   }
   function holdHeight() {
-    flow.style.minHeight = matchMedia('(max-width: 759px)').matches && state.step < QUESTIONS.length && !state.booked ? tallestQuestion() + 'px' : '';
+    flow.style.minHeight = onPhone() && state.step < QUESTIONS.length && !state.booked ? tallestQuestion() + 'px' : '';
   }
   addEventListener('resize', function () { if (state.step < QUESTIONS.length) holdHeight(); });
 
@@ -289,7 +290,12 @@
                 step('q-' + q.key);
                 paintTrack();
                 // the card sits on the first screen: scroll only when its top went out of view, so the page doesn't jump (Roei, 28.12)
-                setTimeout(function () { renderFlow(); focusTitle('h3'); if (flow.getBoundingClientRect().top < barH()) go(flow); }, still() ? 0 : 180);
+                setTimeout(function () {
+                  renderFlow(); focusTitle('h3');
+                  // phones: once she starts, the card rises to the top of the screen and stays there for every question (Roei, 29.12)
+                  if (onPhone()) go(flow, 8);
+                  else if (flow.getBoundingClientRect().top < barH()) go(flow);
+                }, still() ? 0 : 180);
               },
             });
           })))];
@@ -413,10 +419,11 @@
     if (!window.bookingRequest) return renderAlt('error');
     flow.append(window.bookingRequest({
       voice: 'f', real: REAL, title: 'h3', button: 'mt-btn mt-submit', askWhen: false,
+      // she already said what matters most in question 1, so no note field here (Roei, 29.12)
+      noNote: true,
       text: {
         top: 'השארת פרטים', back: 'חזרה', title: 'תודה ששיתפת.',
-        intro: 'כדי שאוכל לבדוק איך נכון לעזור לך, השאירי פרטים וכתבי לי בקצרה מה הכי חשוב לך. אעבור על זה ואחזור אלייך אם אוכל לעזור.',
-        note: 'מה הכי חשוב לך? (לא חובה)',
+        intro: 'כדי שאוכל לבדוק איך נכון לעזור לך, השאירי פרטים. אעבור על התשובות שלך ואחזור אלייך אם אוכל לעזור.',
         consent: 'אני מאשרת שרועי רומנו יחזור אליי בעקבות הפנייה, גם בהודעות WhatsApp לתיאום השיחה ולהכנה אליה, ושהתשובות שמילאתי יישלחו אליו. קראתי את ',
         done: 'הפרטים אצלי.',
         doneText: function () { return SMALL_DONE; },

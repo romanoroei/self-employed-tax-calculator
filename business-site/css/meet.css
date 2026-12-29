@@ -356,3 +356,34 @@ html:has(#meet), html:has(#meet) body { overflow-x: clip; max-width: 100%; }
   .mt-times { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin-top: 8px; }
   .mt-time-btn { min-height: 38px; font-size: 15px; }
 }
+
+/* ----- phones, first screen (Roei, 29.12): "מתכנן פיננסי" in gold instead of the steps; from the greeting to the end of
+   the questions fits one screen, centered; the photo leans to the left behind a see-through question card ----- */
+.mt-flow .br-intro { font-size: 15px; }
+@media (max-width: 900px) {
+  .mt-track { display: none; }
+  .mt-brand span { display: inline; }
+}
+@media (max-width: 759px) {
+  .mt-flow .br-intro { font-size: 14px; }
+  .mt-hero { min-height: calc(100svh - var(--m-top)); justify-content: flex-start; }
+  .mt-hero-photo { position: absolute; top: 0; left: -52%; right: auto; width: 152%; height: calc(100svh - var(--m-top)); min-height: 0; margin: 0; }
+  .mt-hero-photo img { object-position: 50% 24%; }
+  .mt-hero-photo::after { background: linear-gradient(to left, rgba(8, 24, 38, .55) 0%, rgba(8, 24, 38, .15) 60%, rgba(8, 24, 38, 0) 100%), linear-gradient(to top, var(--m-bg) 0%, rgba(8, 24, 38, .35) 40%, rgba(8, 24, 38, .1) 100%); }
+  .mt-hero-in { flex: none; min-height: calc(100svh - var(--m-top)); display: flex; flex-direction: column; justify-content: center; padding-block: 14px; }
+  .mt-hero-book { margin-top: 10px; }
+  .mt-hero-book .mt-card { background: rgba(16, 41, 63, .62); -webkit-backdrop-filter: blur(2px); backdrop-filter: blur(2px); }
+  .mt-hero-book .mt-opt:not([aria-pressed="true"]) { background: rgba(24, 54, 82, .72); }
+  .mt-hero h1 { font-size: 32px; text-shadow: 0 1px 12px rgba(8, 24, 38, .6); }
+  .mt-hero .mt-collab, .mt-collab-hi { text-shadow: 0 1px 8px rgba(8, 24, 38, .7); }
+  .mt-hero .mt-trust { margin-top: 0; }
+}
+@media (max-width: 759px) and (max-height: 700px) {
+  .mt-hero-in { padding-block: 10px; }
+  .mt-collab-hi { font-size: 18px; margin-bottom: 4px; }
+  .mt-hero .mt-collab { font-size: 13px; margin-bottom: 8px; }
+  .mt-hero h1 { font-size: 28px; }
+  .mt-hero-book .mt-card { padding: 12px 14px; }
+  .mt-hero-book .mt-q h3 { font-size: 18px; }
+  .mt-hero-book .mt-opt { min-height: 38px; padding-block: 5px; font-size: 14.5px; }
+}
