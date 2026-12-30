@@ -9,6 +9,17 @@
   const k = card.querySelector('.kn-k');
   if (k) k.insertAdjacentHTML('beforeend', ' <span class="ye-tag">סוף שנה</span>');
 })();
+// The new tax year on the guides: a figure that changes carries data-2027 with its new text, and a note for the new year
+// carries data-from (hidden until then). Both switch on their own; the next yearly edit writes the figures into the pages.
+(() => {
+  const now = new Date();
+  if (now >= new Date('2027-01-01T00:00:00+02:00')) {
+    document.querySelectorAll('[data-2027]').forEach(el => { el.textContent = el.getAttribute('data-2027'); });
+  }
+  document.querySelectorAll('[data-from]').forEach(el => {
+    if (now >= new Date(el.getAttribute('data-from'))) el.hidden = false;
+  });
+})();
 // Year-end offers (e.g. the Hachshara fee offer) carry data-until and disappear on their own once that moment passes.
 (() => {
   const now = new Date();
