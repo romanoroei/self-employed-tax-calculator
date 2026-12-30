@@ -427,3 +427,13 @@ test('the site questionnaire: every path asks five or six questions after the ne
   const m = E.leadMessage(retired, { name: 'דנה כהן', phone: '0521234567' }, {}, { contact: true }, { now: NOW });
   assert(m.text.includes('שאלון האתר'));
 });
+
+test('the tax year switches by itself on 1 January, Israel time', async () => {
+  const E = await engine();
+  const picks = ['invest', 'over300', 'general', 'y5plus', 'grow', 'checking', 'asap'];
+  const at = (iso) => { const now = new Date(iso); return E.result(run(E, picks, now), { now }).insights[0]; };
+  const last = at('2026-12-31T23:59:00+02:00'), first = at('2027-01-01T00:01:00+02:00');
+  assert.match(last.text, /83,641 ₪/); assert.match(last.title, /תקרת 2026/);
+  assert.equal(first.figure.value, '84,771 ₪'); assert.match(first.figure.caption, /2027/);
+  assert.doesNotMatch(JSON.stringify([last, first]), /\{\w+\}/);
+});

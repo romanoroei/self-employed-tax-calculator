@@ -8,7 +8,7 @@
 import { ENTRY, SITE_ENTRY, QUESTIONS, ROUTES, SITE_ROUTES, TEXTS, SITE_TEXTS, CONSENT } from './questions.mjs';
 import { TRACKS, TRACK_RULES, GRADE, GRADE_LABELS, GRADE_RULES, URGENCY, TALKING_POINTS } from './rules.mjs';
 import { CONFIG } from './config.mjs';
-import { INSIGHTS, STEPS, MAX_INSIGHTS, MAX_STEPS, CALL_TAIL, TRACK_YIELDS } from './insights.mjs';
+import { INSIGHTS, STEPS, MAX_INSIGHTS, MAX_STEPS, CALL_TAIL, TRACK_YIELDS, taxYear } from './insights.mjs';
 
 export const STATE_VERSION = 1;
 export const MAX_QUESTIONS = 10;
@@ -204,12 +204,13 @@ function outcome(ctx, now) {
   const grow = growthExample(ctx.facts);
   const total = (id) => fmt(grow.rows.find((r) => r.id === id).total);
   const days = daysToYearEnd(now);
-  const tokens = { days: days === 0 ? 'היום' : String(days), daysText: days === 0 ? 'היום' : days === 1 ? 'מחר' : `בעוד ${days} ימים`, monthlyEx: fmt(grow.monthly), deposited: fmt(grow.deposited), bonds: total('bonds'), general: total('general'), stocks: total('stocks'), period: TRACK_YIELDS.period };
+  const T = taxYear(Number(israelParts(now).year));
+  const tokens = { ty: String(T.ty), nextTy: String(T.ty + 1), ifCap: fmt(T.ifCap), days: days === 0 ? 'היום' : String(days), daysText: days === 0 ? 'היום' : days === 1 ? 'מחר' : `בעוד ${days} ימים`, monthlyEx: fmt(grow.monthly), deposited: fmt(grow.deposited), bonds: total('bonds'), general: total('general'), stocks: total('stocks'), period: TRACK_YIELDS.period };
   const shown = INSIGHTS.filter((x) => ev(x.when, ctx)).slice(0, MAX_INSIGHTS).map((x) => {
     const variant = (x.variants || []).find((v) => ev(v.when, ctx));
     const v = variant || {};
     const f = v.figure || x.figure;
-    const figure = f ? { value: f.kind === 'days' ? tokens.days : f.kind === 'growth' ? `${total('stocks')} ₪` : f.value, caption: fill(f.caption, tokens), rows: f.kind === 'growth' ? grow.rows.map((r) => ({ label: r.label, value: `${fmt(r.total)} ₪`, share: r.total / grow.rows[grow.rows.length - 1].total })) : null } : null;
+    const figure = f ? { value: f.kind === 'days' ? tokens.days : f.kind === 'growth' ? `${total('stocks')} ₪` : fill(f.value, tokens), caption: fill(f.caption, tokens), rows: f.kind === 'growth' ? grow.rows.map((r) => ({ label: r.label, value: `${fmt(r.total)} ₪`, share: r.total / grow.rows[grow.rows.length - 1].total })) : null } : null;
     return { id: x.id, tag: v.tag || x.tag, title: fill(v.title || x.title, tokens), text: fill(v.text || x.text, tokens), figure, call: fill(x.call, tokens) };
   });
   // the finding with a figure leads, so the number sits in the gold tile; a warning about money needed soon stays first

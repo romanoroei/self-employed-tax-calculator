@@ -418,3 +418,25 @@ test('findings: every random path gets two or three, with real 2026 figures and 
   assert.deepEqual(C.trackYields.rows.map((x) => x.cum), TRACK_YIELDS.rows.map((x) => x.cum));
   assert.equal(C.trackYields.period, TRACK_YIELDS.period);
 });
+
+test('2027: only published figures show: the new investment fund ceiling, and nothing for the self-employed', () => {
+  const o = { now: new Date('2027-01-04T10:00:00+02:00') };
+  assert.equal(R.figure(2027, 'investmentFundCap'), 84771);
+  for (const p of ['averageWageMonthly', 'studyFundThresholds.exemptDepositCap', 'studyFundThresholds.deductionIncomeCap', 'pensionContributionThresholds.taxBenefitIncomeCap']) assert.equal(R.figure(2027, p), null, p);
+  let rnd = 7; const next = () => (rnd = (rnd * 16807) % 2147483647) / 2147483647;
+  const seen = new Set();
+  for (let i = 0; i < 300; i++) {
+    let s = E.newState(o.now);
+    for (let v = E.view(s, o); v.question; v = E.view(s, o)) {
+      const q = v.question, pick = q.options[Math.floor(next() * q.options.length)].value;
+      s = E.answer(s, q.id, q.type === 'single' ? pick : [pick], o);
+    }
+    const res = E.result(s, o), text = JSON.stringify(res.findings);
+    res.findings.forEach((f) => seen.add(f.id));
+    assert.doesNotMatch(text, /\{\w+\}|83,641/);
+    assert.doesNotMatch(text, /165,228|14,044|13,203|20,566|232,800/);
+    assert.ok(res.findings.length >= 1, 'a result is never empty');
+  }
+  assert.ok(seen.has('investment-fund'));
+  for (const id of ['obligation-full', 'obligation-partial', 'study-fund', 'above-average']) assert.ok(!seen.has(id), id);
+});

@@ -9,6 +9,7 @@
   const SOURCES = {
     mofMandatory: { name: 'משרד האוצר, פנסיה חובה לעצמאים', url: 'https://www.gov.il/he/pages/independent-must-pension' },
     investmentFundGuide: { name: 'כל זכות, קופת גמל להשקעה (עודכן 15.1.2026)', url: 'https://www.kolzchut.org.il/he/קופת_גמל_להשקעה' },
+    investmentFund2027: { name: 'גלובס, עדכון התקרה בגמל להשקעה ל־2027', url: 'https://www.globes.co.il/news/article.aspx?did=1001567830' },
     kolZchut: { name: 'כל זכות, הפקדות עצמאיות לביטוח פנסיוני', url: 'https://www.kolzchut.org.il/he/הפקדות_עצמאיות_לביטוח_פנסיוני' },
     taxBooklet2026: { name: 'רשות המסים, חוברת הניכויים 2026', url: 'https://www.gov.il/BlobFolder/generalpage/income-tax-monthly-deductions-booklet/he/generalInformation_income-tax-monthly-deductions-booklet_monthly-deductions-booklet-2026.pdf' },
     btlAverageWage: { name: 'ביטוח לאומי, שכר ממוצע לפי סעיפים 1 ו־2', url: 'https://www.btl.gov.il/Mediniyut/GeneralData/Pages/%d7%a9%d7%9b%d7%a8%20%d7%9e%d7%9e%d7%95%d7%a6%d7%a2.aspx' },
@@ -20,6 +21,10 @@
   // Checked again against the source page itself on 2026-11-08.
   const RECHECKED = '2026-11-08';
   const fig = (value, unit, source, note, opts) => Object.assign({ value, unit, source: SOURCES[source], lastVerifiedAt: VERIFIED_2026, status: 'verified', note: note || '' }, opts || {});
+
+  // 2027: only figures that were published. The self-employed ceilings and the average wage were not out on 2026-12-30, so they
+  // are left out and the findings that need them do not show. Add each one here once it is published.
+  const VERIFIED_2027 = '2026-12-30';
 
   const YEARS = {
     2026: {
@@ -44,6 +49,20 @@
           deductionRate: fig(0.045, 'שיעור', 'taxBooklet2026', 'ניכוי של עד 4.5% מההכנסה'),
           exemptDepositCap: fig(20566, '₪ לשנה', 'taxBooklet2026', 'הפקדה מרבית שרווחיה פטורים ממס'),
         },
+        eligibilityRules: {
+          obligationMinAge: fig(21, 'גיל', 'mofMandatory', 'החובה חלה מגיל 21'),
+          obligationMaxAge: fig(60, 'גיל', 'mofMandatory', 'ועד גיל פרישה מוקדמת'),
+          obligationWaitingMonths: fig(6, 'חודשים', 'mofMandatory', 'מהרישום הראשון כעוסק'),
+        },
+      },
+    },
+    2027: {
+      taxYear: 2027,
+      effectiveDate: '2027-01-01',
+      status: 'verified',
+      verificationDate: VERIFIED_2027,
+      parameters: {
+        investmentFundCap: fig(84771, '₪ לשנה', 'investmentFund2027', 'תקרת ההפקדה השנתית לקופת גמל להשקעה מ־1.1.2027, בכל הקופות יחד', { lastVerifiedAt: VERIFIED_2027 }),
         eligibilityRules: {
           obligationMinAge: fig(21, 'גיל', 'mofMandatory', 'החובה חלה מגיל 21'),
           obligationMaxAge: fig(60, 'גיל', 'mofMandatory', 'ועד גיל פרישה מוקדמת'),

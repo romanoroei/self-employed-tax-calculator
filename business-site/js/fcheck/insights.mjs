@@ -10,6 +10,18 @@
 // `figure` puts a number in the gold tile: { kind: 'days' } · { kind: 'growth' } (a row per track) · { value: '...' }.
 // `call` is what the conversation with Roei would cover; the form lists the `call` of each insight shown.
 
+// Figures that change by tax year. The year switches by itself on 1 January (Israel time); a year that is missing here
+// uses the latest one. The self-employed figures (14,044, 13,203, 20,566, 293,397) stay 2026 until the new ones are published.
+export const TAX_YEARS = {
+  2026: { ifCap: 83641 },
+  2027: { ifCap: 84771 },
+};
+export function taxYear(year) {
+  const known = Object.keys(TAX_YEARS).map(Number);
+  const ty = known.includes(year) ? year : Math.max(...known);
+  return { ty, ...TAX_YEARS[ty] };
+}
+
 export const MAX_INSIGHTS = 3;
 export const MAX_STEPS = 3;
 
@@ -77,14 +89,14 @@ export const INSIGHTS = [
   {
     id: 'ceiling', tag: 'תקרה שנתית',
     when: { any: [{ fact: 'amount', in: AMOUNT_ANY }, { fact: 'lump', in: LUMP_ANY }] },
-    title: 'קופת גמל להשקעה: עד 83,641 ₪ בשנה',
-    text: 'אפשר להפקיד לקופת גמל להשקעה עד 83,641 ₪ בשנה, בכל הקופות יחד. מה שלא נוצל בשנה מסוימת לא עובר לשנה הבאה, ובכל 1 בינואר נפתחת תקרה חדשה.',
-    figure: { value: '83,641 ₪', caption: 'התקרה השנתית להפקדה לקופת גמל להשקעה, 2026' },
+    title: 'קופת גמל להשקעה: עד {ifCap} ₪ בשנה',
+    text: 'אפשר להפקיד לקופת גמל להשקעה עד {ifCap} ₪ בשנה, בכל הקופות יחד. מה שלא נוצל בשנה מסוימת לא עובר לשנה הבאה, ובכל 1 בינואר נפתחת תקרה חדשה.',
+    figure: { value: '{ifCap} ₪', caption: 'התקרה השנתית להפקדה לקופת גמל להשקעה, {ty}' },
     variants: [
-      { when: { all: [{ season: true }, BIG] }, tag: 'עד 31.12', title: 'תקרת 2026 בקופת גמל להשקעה נסגרת {daysText}', text: 'אפשר להפקיד לקופת גמל להשקעה עד 83,641 ₪ בשנה, בכל הקופות יחד, ומה שלא נוצל עד 31.12 לא עובר לשנה הבאה. בסכום כמו שציינת אפשר לחלק: חלק עד סוף השנה על חשבון תקרת 2026, והשאר מינואר על חשבון תקרת 2027.', figure: { kind: 'days', caption: 'ימים שנשארו לניצול תקרת 2026 בקופת גמל להשקעה (83,641 ₪)' } },
-      { when: { season: true }, tag: 'עד 31.12', title: 'תקרת 2026 בקופת גמל להשקעה נסגרת {daysText}', text: 'אפשר להפקיד לקופת גמל להשקעה עד 83,641 ₪ בשנה, בכל הקופות יחד. מה שלא נוצל עד 31.12 לא עובר לשנה הבאה, וב־1 בינואר נפתחת תקרה חדשה לשנת 2027.', figure: { kind: 'days', caption: 'ימים שנשארו לניצול תקרת 2026 בקופת גמל להשקעה (83,641 ₪)' } },
+      { when: { all: [{ season: true }, BIG] }, tag: 'עד 31.12', title: 'תקרת {ty} בקופת גמל להשקעה נסגרת {daysText}', text: 'אפשר להפקיד לקופת גמל להשקעה עד {ifCap} ₪ בשנה, בכל הקופות יחד, ומה שלא נוצל עד 31.12 לא עובר לשנה הבאה. בסכום כמו שציינת אפשר לחלק: חלק עד סוף השנה על חשבון תקרת {ty}, והשאר מינואר על חשבון תקרת {nextTy}.', figure: { kind: 'days', caption: 'ימים שנשארו לניצול תקרת {ty} בקופת גמל להשקעה ({ifCap} ₪)' } },
+      { when: { season: true }, tag: 'עד 31.12', title: 'תקרת {ty} בקופת גמל להשקעה נסגרת {daysText}', text: 'אפשר להפקיד לקופת גמל להשקעה עד {ifCap} ₪ בשנה, בכל הקופות יחד. מה שלא נוצל עד 31.12 לא עובר לשנה הבאה, וב־1 בינואר נפתחת תקרה חדשה לשנת {nextTy}.', figure: { kind: 'days', caption: 'ימים שנשארו לניצול תקרת {ty} בקופת גמל להשקעה ({ifCap} ₪)' } },
     ],
-    call: 'אם ואיך לנצל את תקרת 2026 לפני 31.12',
+    call: 'אם ואיך לנצל את תקרת {ty} לפני 31.12',
   },
 
   // ---------- the self-employed ----------
