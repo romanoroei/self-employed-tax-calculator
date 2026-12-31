@@ -819,6 +819,21 @@ document.addEventListener('click', (e) => {
     if (title) title.textContent = 'קובעים שיחה';
     document.title = 'קובעים שיחה עם רועי רומנו';
   }
+  // the three answers at the top of the home page open this card with the topic already chosen, instead of the
+  // questionnaire /check (Roei, 31.12): the page then scrolls here (the #contact link) and the next question waits
+  if (VIA === 'home') {
+    document.querySelectorAll('a[data-need]').forEach((a) => a.addEventListener('click', () => {
+      const v = a.dataset.need;
+      if (!NEED.opts.some(([key]) => key === v) || st.booked) return;
+      if (!st.started) { st.started = true; count('start'); }
+      if (st.answers.need !== v) st.answers = { need: v };
+      count('q-need');
+      st.q = 1;
+      st.slot = null;
+      st.request = false;
+      paint();
+    }));
+  }
   if (VIA !== 'home') count('view');
   show(true);
   paint();
@@ -868,7 +883,8 @@ document.addEventListener('click', (e) => {
   const still = matchMedia('(prefers-reduced-motion: reduce)');
   let current = 0;
   let timer = 0;
-  let paused = still.matches;
+  // on a phone the first screen stays put (Roei, 31.12): the slides move only by swipe, arrows, dots or the play button
+  let paused = still.matches || matchMedia('(max-width: 700px)').matches;
   let held = false;
   let finishMove = null;
 

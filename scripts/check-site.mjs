@@ -81,13 +81,15 @@ assert(sitemap.includes('<loc>https://romanoinvest.co.il/whatsapp-privacy</loc>'
 for(const p of reviewPages)assert(sitemap.includes('<loc>https://romanoinvest.co.il/market-reviews/'+p.replace(/\.html$/,'')+'</loc>'),'Review missing from the sitemap: '+p);
 assert(!sitemap.includes('<loc>https://romanoinvest.co.il/market-reviews</loc>'),'The reviews hub stays out of the sitemap');
 // /financial-check (the campaign page): not in the sitemap, linked from no page; Google Analytics only through the shared cookie notice.
-// /check (the site questionnaire, same engine): linked from the home page, and from the end button of the long-question guides (Roei, 22.11.2026), one route per link
+// /check (the site questionnaire, same engine): linked from the home page path cards, and from the end button of the long-question guides (Roei, 22.11.2026), one route per link
 assert(!sitemap.includes('/meet<')&&!sitemap.includes('financial-check')&&!sitemap.includes('/check<')&&!sitemap.includes('/questionnaire'),'The questionnaires stay out of the sitemap');
 for(const file of published.filter(p=>p.endsWith('.html'))){const text=await readFile(file,'utf8');const rel=path.relative(root,file);
   assert(!/href="[^"]*financial-check/.test(text)||rel==='financial-check.html','No page links to the campaign page: '+rel);
   assert(!/href="\/meet["?#]/.test(text)||rel==='meet.html','No page links to the community page: '+rel);
   const links=[...text.matchAll(/href="(\/check[?"][^"]*)"/g)].map(m=>m[1]);
-  if(rel==='index.html')assert(links.length===7&&links.every(l=>/^\/check\?need=(?:invest|pension|retire|selfemp|unsure)&amp;utm_source=home_(?:hero|paths)$/.test(l)),'The home page links to the routes of the site questionnaire (the hero question and the path cards)');
+  if(rel==='index.html'){assert(links.length===4&&links.every(l=>/^\/check\?need=(?:invest|pension|retire|selfemp|unsure)&amp;utm_source=home_paths$/.test(l)),'The home page links to the routes of the site questionnaire (the path cards)');
+    // the hero question opens the home calendar with the topic chosen (Roei, 31.12)
+    assert((text.match(/href="#contact" data-need="(?:cash|pension|retire)"/g)||[]).length===3,'The three hero answers open the home calendar');}
   else if(/^(?:cash-in-bank-account|study-fund-withdraw|pension-monthly-amount)\.html$/.test(rel))assert(links.length===1&&/^\/check\?need=(?:invest|pension|retire)&amp;utm_source=guide_[a-z_]+$/.test(links[0]),'A long-question guide ends with one link to its questionnaire route: '+rel);
   else assert(!links.length,'Only the home page and the long-question guides link to the site questionnaire: '+rel);}
 {const fc=await readFile(path.join(root,'financial-check.html'),'utf8');const fdir=path.join(root,'js','fcheck');const fjs=await Promise.all((await readdir(fdir)).map(n=>readFile(path.join(fdir,n),'utf8')));
