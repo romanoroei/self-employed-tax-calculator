@@ -415,10 +415,11 @@
   }
   // under 100,000 free: no calendar. A WhatsApp message to Roei, already written with her answers, instead of the short
   // form (Roei, 1.1.2027: of 13 who saw the form in December, one sent it). The form stays one tap away for whoever
-  // prefers to be called back, and the guide "איך מגיעים ל-100 אלף הראשונים" is for whoever isn't ready to talk yet.
+  // prefers to be called back. The guide "איך מגיעים ל-100 אלף הראשונים" is the reason to write: she asks for it in the
+  // message and Roei sends the link himself (Roei, 1.1.2027: a direct link to the guide would lose the WhatsApp message).
   var SMALL_SAY = { need: 'מה חשוב לי לבדוק', work: 'המצב התעסוקתי שלי', when: 'מתי לטפל בזה', free: 'כסף פנוי להשקעה' };
   function waSmall() {
-    var lines = [PARTNERS.indexOf(ref) !== -1 ? 'היי רועי, הגעתי מהקהילה של אוראל ואשמח להתייעץ.' : 'היי רועי, הגעתי מהדף שלך ואשמח להתייעץ.'];
+    var lines = [PARTNERS.indexOf(ref) !== -1 ? 'היי רועי, הגעתי מהקהילה של אוראל ואשמח לקבל את המדריך "איך מגיעים ל-100 אלף הראשונים".' : 'היי רועי, הגעתי מהדף שלך ואשמח לקבל את המדריך "איך מגיעים ל-100 אלף הראשונים".'];
     QUESTIONS.forEach(function (q) {
       var o = q.opts.filter(function (x) { return x[0] === state.answers[q.key]; })[0];
       if (o) lines.push(SMALL_SAY[q.key] + ': ' + o[1]);
@@ -437,15 +438,16 @@
     var path = document.createElementNS(NS, 'path');
     path.setAttribute('d', WA_PATH);
     icon.append(path);
-    btn.append(icon, document.createTextNode('שליחת הודעה בוואטסאפ'));
+    btn.append(icon, document.createTextNode('לקבלת המדריך בוואטסאפ'));
     flow.append(h('div', { class: 'mt-small' },
       h('div', { class: 'br-top' }, h('span', { text: 'הצעד הבא' }),
         h('button', { type: 'button', class: 'br-back', text: 'חזרה', onclick: function () { state.step = QUESTIONS.length - 1; save(); renderFlow(); focusTitle('h3'); } })),
       h('h3', { text: 'תודה ששיתפת.' }),
-      h('p', { class: 'mt-small-intro', text: 'שלחי לי הודעה בוואטסאפ ונבדוק יחד איך נכון להתקדם. ההודעה כבר כתובה עם התשובות שלך, נשאר רק לשלוח.' }),
+      h('p', { class: 'mt-small-intro', text: 'שלחי לי הודעה בוואטסאפ ואשלח לך את המדריך שכתבתי. ההודעה כבר כתובה עם התשובות שלך, נשאר רק לשלוח.' }),
+      h('div', { class: 'mt-small-gift' },
+        h('b', { text: 'איך מגיעים ל-100 אלף הראשונים' }),
+        h('span', { text: 'כרית ביטחון, חיסכון חודשי קבוע, איפה להחזיק את הכסף ומה לבדוק בפנסיה.' })),
       btn,
-      h('a', { class: 'mt-small-guide', href: '/first-100k?utm_source=meet', onclick: function () { step('small-guide'); } },
-        h('span', { text: 'עוד לא מוכנה לדבר?' }), h('b', { text: 'המדריך: איך מגיעים ל-100 אלף הראשונים' })),
       h('button', { type: 'button', class: 'mt-small-form', text: 'מעדיפה שאחזור אלייך בטלפון? להשארת פרטים', onclick: function () { state.smallForm = true; save(); step('small-form'); renderFlow(); focusTitle('h3'); } })));
   }
   // the short form, for whoever prefers to be called back (Roei, 21.12 and 29.12)

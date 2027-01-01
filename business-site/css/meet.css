@@ -418,12 +418,14 @@ html:has(#meet), html:has(#meet) body { overflow-x: clip; max-width: 100%; }
 .mt-small-intro { color: var(--m-slate); font-size: 16px; line-height: 1.55; }
 .mt-small .mt-small-wa { width: 100%; gap: 10px; }
 .mt-small-wa svg { width: 22px; height: 22px; fill: currentColor; flex: none; }
-.mt-small-guide { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; padding: 14px 16px; box-shadow: inset 0 0 0 1px var(--m-line); color: var(--m-slate); font-size: 15px; text-decoration: none; }
-.mt .mt-small-guide b { color: var(--m-gold); font-weight: 700; text-decoration: underline; text-underline-offset: .25em; }
-@media (hover: hover) and (pointer: fine) { .mt-small-guide:hover { box-shadow: inset 0 0 0 1px var(--m-gold); } }
+.mt-small-gift { display: grid; gap: 4px; padding: 14px 16px; border-inline-start: 3px solid var(--m-gold); background: rgba(201, 183, 114, .08); }
+.mt-small-gift b { color: var(--m-gold); font-size: 18px; font-weight: 800; line-height: 1.3; }
+.mt-small-gift span { color: var(--m-slate); font-size: 15px; line-height: 1.5; }
 .mt-small-form { appearance: none; border: 0; background: none; padding: 2px 0; justify-self: start; color: var(--m-slate); font: 400 14px var(--m-text); text-decoration: underline; text-underline-offset: .25em; cursor: pointer; }
 @media (max-width: 759px) {
   .mt-small { gap: 12px; }
   .mt-small-intro { font-size: 15px; }
-  .mt-small-guide { padding: 12px 14px; font-size: 14px; }
+  .mt-small-gift { padding: 12px 14px; }
+  .mt-small-gift b { font-size: 17px; }
+  .mt-small-gift span { font-size: 14px; }
 }
