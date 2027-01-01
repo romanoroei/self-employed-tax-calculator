@@ -592,6 +592,7 @@ document.addEventListener('click', (e) => {
     topicText.textContent = opt ? opt[1] : '';
     topic.classList.toggle('is-empty', !opt || (st.q === 0 && !st.booked));
     topic.hidden = CLIENT;
+    box.classList.toggle('is-direct', st.direct); // straight to the calendar: phones drop the empty topic line
   }
   // the chosen topic rises from its button into the line on top (Roei, 11.12)
   function riseTopic(from) {
