@@ -1976,3 +1976,16 @@ main:has(> .hero) { --section: clamp(52px, 5.5vw, 84px); }
   .hb-form-home .coupon-consent input { width: 18px; height: 18px; }
   .hb-form-home .button { min-height: 48px; font-size: 17px; }
 }
+
+/* Roei, 1.1.2027 (2): phones — "open now / closed" moves to the bottom of the card, and the calendar
+   and details titles sit close under the dotted line */
+.hours-card-foot { display: none; }
+@media (max-width: 700px) {
+  .contact .coupon-say { padding-bottom: 18px; }
+  .contact .coupon-say .hours { display: none; }
+  .contact .hours-card-foot { display: flex; justify-content: center; margin: 0; padding: 0 16px 16px; }
+  .contact .hb { padding-top: 14px; padding-bottom: 14px; }
+  .contact .hb.is-direct .hb-topic.is-empty { display: none; }
+  /* not on the details form or after booking (Roei) */
+  .contact .coupon:has(.hb-form, .hb-done) .hours-card-foot { display: none; }
+}
