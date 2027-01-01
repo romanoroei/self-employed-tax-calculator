@@ -827,7 +827,7 @@ document.addEventListener('click', (e) => {
     st.direct = true;
     st.started = true;
     if (v !== 'open' || !st.answers.need) st.answers = { need: v };
-    st.q = 0;
+    st.q = 1; // past the topic, so its line on top shows the topic chosen
     st.slot = null;
     st.request = false;
     count('direct-' + v);
