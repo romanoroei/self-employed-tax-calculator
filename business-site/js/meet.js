@@ -443,7 +443,6 @@
       h('div', { class: 'br-top' }, h('span', { text: 'הצעד הבא' }),
         h('button', { type: 'button', class: 'br-back', text: 'חזרה', onclick: function () { state.step = QUESTIONS.length - 1; save(); renderFlow(); focusTitle('h3'); } })),
       h('h3', { text: 'תודה ששיתפת.' }),
-      h('p', { class: 'mt-small-intro', text: 'שלחי לי הודעה בוואטסאפ ואשלח לך את המדריך שכתבתי.' }),
       h('div', { class: 'mt-small-gift' },
         h('b', { text: 'מדריך: איך מגיעים ל-100 אלף ש״ח הראשונים' })),
       btn,
