@@ -656,6 +656,8 @@ document.addEventListener('click', (e) => {
     const b = measure([details]);
     Object.assign(st, keep);
     calHeight = Math.max(a, b); // "no time fits" grows the card when opened, so it does not reserve empty space (Roei, 9.12)
+    // on a phone the calendar keeps its own height, with no empty space under it; the details grow the card (Roei, 1.1.2027)
+    if (matchMedia('(max-width: 640px)').matches) calHeight = a;
   }
   function fixHeight() {
     if (st.booked || st.sent) return; // after sending, the card keeps the height of its content
