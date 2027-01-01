@@ -1986,4 +1986,6 @@ main:has(> .hero) { --section: clamp(52px, 5.5vw, 84px); }
   .contact .hours-card-foot { display: flex; justify-content: center; margin: 0; padding: 0 16px 16px; }
   .contact .hb { padding-top: 14px; padding-bottom: 14px; }
   .contact .hb.is-direct .hb-topic.is-empty { display: none; }
+  /* not on the details form or after booking (Roei) */
+  .contact .coupon:has(.hb-form, .hb-done) .hours-card-foot { display: none; }
 }
