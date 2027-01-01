@@ -443,10 +443,9 @@
       h('div', { class: 'br-top' }, h('span', { text: 'הצעד הבא' }),
         h('button', { type: 'button', class: 'br-back', text: 'חזרה', onclick: function () { state.step = QUESTIONS.length - 1; save(); renderFlow(); focusTitle('h3'); } })),
       h('h3', { text: 'תודה ששיתפת.' }),
-      h('p', { class: 'mt-small-intro', text: 'שלחי לי הודעה בוואטסאפ ואשלח לך את המדריך שכתבתי. ההודעה כבר כתובה עם התשובות שלך, נשאר רק לשלוח.' }),
+      h('p', { class: 'mt-small-intro', text: 'שלחי לי הודעה בוואטסאפ ואשלח לך את המדריך שכתבתי.' }),
       h('div', { class: 'mt-small-gift' },
-        h('b', { text: 'איך מגיעים ל-100 אלף ש״ח הראשונים' }),
-        h('span', { text: 'כרית ביטחון, חיסכון חודשי קבוע, איפה להחזיק את הכסף ומה לבדוק בפנסיה.' })),
+        h('b', { text: 'מדריך: איך מגיעים ל-100 אלף ש״ח הראשונים' })),
       btn,
       h('button', { type: 'button', class: 'mt-small-form', text: 'מעדיפה שאחזור אלייך בטלפון? להשארת פרטים', onclick: function () { state.smallForm = true; save(); step('small-form'); renderFlow(); focusTitle('h3'); } })));
   }
