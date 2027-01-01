@@ -57,6 +57,8 @@ export const QUESTIONS = {
       study: 'קרן השתלמות והטבות מס', // no longer offered (25.12), kept for tabs opened before
       change: 'לפני שינוי: עבודה, עצמאות, חופשת לידה',
       all: 'תמונה מלאה של הכול',
+      // the top bar button opens the calendar with no questions (Roei, 1.1.2027)
+      open: 'לא נבחר נושא (קבע ישר ביומן מהכפתור העליון)',
     },
   },
   work: {
