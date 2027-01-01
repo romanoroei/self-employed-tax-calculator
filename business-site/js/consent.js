@@ -157,7 +157,7 @@
   banner.setAttribute('role', 'region');
   banner.setAttribute('aria-label', 'הודעה על עוגיות');
   banner.innerHTML = `
-    <p><strong class="cookie-title">מאשרים עוגיות?</strong> <span class="cookie-text">זה עוזר לי לשפר את האתר בשבילכם.</span> <a href="/privacy#cookies">מדיניות הפרטיות</a></p>
+    <p><strong class="cookie-title">אוהבים עוגיות?</strong> <span class="cookie-text">זה עוזר לי לשפר את האתר בשבילכם.</span> <a href="/privacy#cookies">מדיניות הפרטיות</a></p>
     <div class="cookie-actions">
       <button type="button" data-consent="all">אישור</button>
       <button type="button" data-consent="essential">הכרחיות בלבד</button>

@@ -1941,3 +1941,11 @@ main:has(> .hero) { --section: clamp(52px, 5.5vw, 84px); }
 /* header call to action: the full wording on desktop, the short one where the bar is tight */
 .bar-cta-short { display: none; }
 @media (max-width: 700px) { .bar-cta-full { display: none; } .bar-cta-short { display: inline; } }
+
+/* home hero: a short trust line under the three answers (Roei, 1.1.2027: the first screen on a phone had too much text,
+   so the name line went; the top bar already says who I am) */
+.hero-trust { list-style: none; margin: 18px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 14px; font-weight: 500; color: var(--on-dark); opacity: .85; }
+.hero-trust li { position: relative; }
+.hero-trust li + li::before { content: ''; position: absolute; inset-inline-start: -10px; top: 50%; width: 3px; height: 3px; margin-top: -1.5px; background: var(--gold); }
+.hero-star { color: var(--gold); }
+@media (max-width: 700px) { .hero-trust { font-size: 13px; gap: 4px 16px; margin-top: 14px; } }
