@@ -500,7 +500,7 @@ document.addEventListener('click', (e) => {
   const WHEN = { key: 'when', title: 'מתי רוצים לטפל בזה?', opts: [['now', 'כמה שיותר מוקדם'], ['soon', 'בחודשים הקרובים'], ['look', 'בודקים כיוון']] };
   const ALL_QS = [NEED, ...Object.values(DETAIL), STATUS, WHEN];
   const flow = () => {
-    if (CLIENT) return [];
+    if (CLIENT || st.direct) return []; // an existing client, or straight to the calendar from the top of the page
     const n = st.answers.need;
     if (!n) return [NEED, DETAIL.cash, STATUS, WHEN]; // four steps until the topic is known
     return [NEED, DETAIL[n], ...(n === 'employer' || n === 'retire' ? [] : [STATUS]), WHEN];
@@ -536,7 +536,7 @@ document.addEventListener('click', (e) => {
   const countFrom = () => { if (FROM) countClick(`from:${FROM}`); };
   const count = (label) => countClick(VIA + ':' + label);
 
-  const st = { q: 0, answers: {}, slots: null, day: null, more: false, slot: null, booked: null, started: false, request: false };
+  const st = { q: 0, answers: {}, slots: null, day: null, more: false, slot: null, booked: null, started: false, request: false, direct: false };
 
   function loadSlots() {
     if (!REAL) {
@@ -684,7 +684,7 @@ document.addEventListener('click', (e) => {
     paintTimes();
     return h('div', { class: 'hb-cal' },
       // no "בוחרים יום ושעה" over the title: the title says it (Roei, 11.12); the row keeps "חזרה" in its place
-      CLIENT ? null : h('p', { class: 'hb-step' }, h('span'),
+      CLIENT || st.direct ? null : h('p', { class: 'hb-step' }, h('span'),
         h('button', { type: 'button', class: 'hb-link', onclick: () => { st.q = flow().length - 1; paint(); focusIn('.hb-title'); } }, 'חזרה')),
       h('h3', { class: 'hb-title', text: CLIENT ? 'בחרו מועד לשיחה' : 'בחרו מועד לשיחת התאמה' }),
       row, times,
@@ -819,20 +819,26 @@ document.addEventListener('click', (e) => {
     if (title) title.textContent = 'קובעים שיחה';
     document.title = 'קובעים שיחה עם רועי רומנו';
   }
-  // the three answers at the top of the home page open this card with the topic already chosen, instead of the
-  // questionnaire /check (Roei, 31.12): the page then scrolls here (the #contact link) and the next question waits
+  // straight to the calendar (Roei, 1.1.2027): an answer at the top of the home page opens the free times with that topic,
+  // and the top bar button ("לתיאום שיחת התאמה", here or from another page) opens them with no topic. No questions on the
+  // way; who scrolls down and starts the card on their own still answers the short questions first.
+  function direct(v, atLoad) {
+    if (st.booked || (st.started && !st.direct && v === 'open')) return; // a card already under way keeps its answers
+    st.direct = true;
+    st.started = true;
+    if (v !== 'open' || !st.answers.need) st.answers = { need: v };
+    st.q = 0;
+    st.slot = null;
+    st.request = false;
+    count('direct-' + v);
+    if (!atLoad) paint();
+  }
   if (VIA === 'home') {
     document.querySelectorAll('a[data-need]').forEach((a) => a.addEventListener('click', () => {
-      const v = a.dataset.need;
-      if (!NEED.opts.some(([key]) => key === v) || st.booked) return;
-      if (!st.started) { st.started = true; count('start'); }
-      if (st.answers.need !== v) st.answers = { need: v };
-      count('q-need');
-      st.q = 1;
-      st.slot = null;
-      st.request = false;
-      paint();
+      if (NEED.opts.some(([key]) => key === a.dataset.need)) direct(a.dataset.need);
     }));
+    document.querySelectorAll('a.bar-cta[href="#contact"]').forEach((a) => a.addEventListener('click', () => direct('open')));
+    if (location.hash === '#contact' && /-bar$/.test(FROM) && FROM !== 'home-bar') direct('open', true); // the first paint below opens the calendar
   }
   if (VIA !== 'home') count('view');
   show(true);

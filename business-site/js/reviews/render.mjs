@@ -61,6 +61,7 @@ ${preview ? `<base href="${esc(preview)}">\n<meta name="robots" content="noindex
     <a href="/#services">תחומים</a>
     <a href="/#partners">חברות</a>
     <a href="/#approach">הגישה שלי</a>
+    <a href="/#value">מה מקבלים</a>
     <a href="/#faq">שאלות נפוצות</a>
   </nav>
   <a class="tile tile-gold bar-cta" href="/#contact">לשיחת התאמה</a>
