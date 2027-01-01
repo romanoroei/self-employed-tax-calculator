@@ -415,11 +415,11 @@
   }
   // under 100,000 free: no calendar. A WhatsApp message to Roei, already written with her answers, instead of the short
   // form (Roei, 1.1.2027: of 13 who saw the form in December, one sent it). The form stays one tap away for whoever
-  // prefers to be called back. The guide "איך מגיעים ל-100 אלף הראשונים" is the reason to write: she asks for it in the
+  // prefers to be called back. The guide "איך מגיעים ל-100 אלף ש״ח הראשונים" is the reason to write: she asks for it in the
   // message and Roei sends the link himself (Roei, 1.1.2027: a direct link to the guide would lose the WhatsApp message).
   var SMALL_SAY = { need: 'מה חשוב לי לבדוק', work: 'המצב התעסוקתי שלי', when: 'מתי לטפל בזה', free: 'כסף פנוי להשקעה' };
   function waSmall() {
-    var lines = [PARTNERS.indexOf(ref) !== -1 ? 'היי רועי, הגעתי מהקהילה של אוראל ואשמח לקבל את המדריך "איך מגיעים ל-100 אלף הראשונים".' : 'היי רועי, הגעתי מהדף שלך ואשמח לקבל את המדריך "איך מגיעים ל-100 אלף הראשונים".'];
+    var lines = [PARTNERS.indexOf(ref) !== -1 ? 'היי רועי, הגעתי מהקהילה של אוראל ואשמח לקבל את המדריך "איך מגיעים ל-100 אלף ש״ח הראשונים".' : 'היי רועי, הגעתי מהדף שלך ואשמח לקבל את המדריך "איך מגיעים ל-100 אלף ש״ח הראשונים".'];
     QUESTIONS.forEach(function (q) {
       var o = q.opts.filter(function (x) { return x[0] === state.answers[q.key]; })[0];
       if (o) lines.push(SMALL_SAY[q.key] + ': ' + o[1]);
@@ -445,7 +445,7 @@
       h('h3', { text: 'תודה ששיתפת.' }),
       h('p', { class: 'mt-small-intro', text: 'שלחי לי הודעה בוואטסאפ ואשלח לך את המדריך שכתבתי. ההודעה כבר כתובה עם התשובות שלך, נשאר רק לשלוח.' }),
       h('div', { class: 'mt-small-gift' },
-        h('b', { text: 'איך מגיעים ל-100 אלף הראשונים' }),
+        h('b', { text: 'איך מגיעים ל-100 אלף ש״ח הראשונים' }),
         h('span', { text: 'כרית ביטחון, חיסכון חודשי קבוע, איפה להחזיק את הכסף ומה לבדוק בפנסיה.' })),
       btn,
       h('button', { type: 'button', class: 'mt-small-form', text: 'מעדיפה שאחזור אלייך בטלפון? להשארת פרטים', onclick: function () { state.smallForm = true; save(); step('small-form'); renderFlow(); focusTitle('h3'); } })));
