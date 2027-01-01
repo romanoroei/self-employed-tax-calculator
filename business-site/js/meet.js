@@ -413,18 +413,52 @@
       onBack: function () { state.request = false; save(); renderFlow(); focusTitle('h3'); },
     }));
   }
-  // under 100,000 free: no calendar, a short form, and Roei decides whether to call (Roei, 21.12)
+  // under 100,000 free: no calendar. A WhatsApp message to Roei, already written with her answers, instead of the short
+  // form (Roei, 1.1.2027: of 13 who saw the form in December, one sent it). The form stays one tap away for whoever
+  // prefers to be called back. The guide "איך מגיעים ל-100 אלף ש״ח הראשונים" is the reason to write: she asks for it in the
+  // message and Roei sends the link himself (Roei, 1.1.2027: a direct link to the guide would lose the WhatsApp message).
+  var SMALL_SAY = { need: 'מה חשוב לי לבדוק', work: 'המצב התעסוקתי שלי', when: 'מתי לטפל בזה', free: 'כסף פנוי להשקעה' };
+  function waSmall() {
+    var lines = [PARTNERS.indexOf(ref) !== -1 ? 'היי רועי, הגעתי מהקהילה של אוראל ואשמח לקבל את המדריך "איך מגיעים ל-100 אלף ש״ח הראשונים".' : 'היי רועי, הגעתי מהדף שלך ואשמח לקבל את המדריך "איך מגיעים ל-100 אלף ש״ח הראשונים".'];
+    QUESTIONS.forEach(function (q) {
+      var o = q.opts.filter(function (x) { return x[0] === state.answers[q.key]; })[0];
+      if (o) lines.push(SMALL_SAY[q.key] + ': ' + o[1]);
+    });
+    return 'https://wa.me/972552316188?text=' + encodeURIComponent(lines.join('\n'));
+  }
   function renderSmall() {
     where = 'small';
+    if (state.smallForm) return renderSmallForm();
     step('small');
+    var WA_PATH = 'M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z';
+    var btn = h('a', { class: 'mt-btn mt-btn-wa mt-small-wa', href: waSmall(), target: '_blank', rel: 'noopener', onclick: function () { step('small-wa'); ga('generate_lead', { lead_source: 'meet_small_wa' }); } });
+    var NS = 'http://www.w3.org/2000/svg';
+    var icon = document.createElementNS(NS, 'svg');
+    icon.setAttribute('viewBox', '0 0 24 24'); icon.setAttribute('aria-hidden', 'true'); icon.setAttribute('focusable', 'false');
+    var path = document.createElementNS(NS, 'path');
+    path.setAttribute('d', WA_PATH);
+    icon.append(path);
+    btn.append(icon, document.createTextNode('לקבלת המדריך בוואטסאפ'));
+    flow.append(h('div', { class: 'mt-small' },
+      h('div', { class: 'br-top' }, h('span', { text: 'הצעד הבא' }),
+        h('button', { type: 'button', class: 'br-back', text: 'חזרה', onclick: function () { state.step = QUESTIONS.length - 1; save(); renderFlow(); focusTitle('h3'); } })),
+      h('h3', { text: 'תודה ששיתפת.' }),
+      h('p', { class: 'mt-small-intro', text: 'שלחי לי הודעה בוואטסאפ ואשלח לך את המדריך שכתבתי.' }),
+      h('div', { class: 'mt-small-gift' },
+        h('b', { text: 'מדריך: איך מגיעים ל-100 אלף ש״ח הראשונים' })),
+      btn,
+      h('button', { type: 'button', class: 'mt-small-form', text: 'מעדיפה שאחזור אלייך בטלפון? להשארת פרטים', onclick: function () { state.smallForm = true; save(); step('small-form'); renderFlow(); focusTitle('h3'); } })));
+  }
+  // the short form, for whoever prefers to be called back (Roei, 21.12 and 29.12)
+  function renderSmallForm() {
     if (!window.bookingRequest) return renderAlt('error');
     flow.append(window.bookingRequest({
       voice: 'f', real: REAL, title: 'h3', button: 'mt-btn mt-submit', askWhen: false,
       // she already said what matters most in question 1, so no note field here (Roei, 29.12)
       noNote: true,
       text: {
-        top: 'השארת פרטים', back: 'חזרה', title: 'תודה ששיתפת.',
-        intro: 'כדי שאוכל לבדוק איך נכון לעזור לך, השאירי פרטים. אעבור על התשובות שלך ואחזור אלייך אם אוכל לעזור.',
+        top: 'השארת פרטים', back: 'חזרה', title: 'אחזור אלייך.',
+        intro: 'השאירי שם וטלפון. אעבור על התשובות שלך ואחזור אלייך אם אוכל לעזור.',
         consent: 'אני מאשרת שרועי רומנו יחזור אליי בעקבות הפנייה, גם בהודעות WhatsApp לתיאום השיחה ולהכנה אליה, ושהתשובות שמילאתי יישלחו אליו. קראתי את ',
         done: 'הפרטים אצלי.',
         doneText: function () { return SMALL_DONE; },
@@ -436,7 +470,7 @@
         ga('generate_lead', { lead_source: 'meet_small' });
       },
       onSent: function () { where = 'requested'; state.requested = { phone: '', small: true }; save(); },
-      onBack: function () { state.step = QUESTIONS.length - 1; save(); renderFlow(); focusTitle('h3'); },
+      onBack: function () { state.smallForm = false; save(); renderFlow(); focusTitle('h3'); },
     }));
   }
   function renderRequested() {
