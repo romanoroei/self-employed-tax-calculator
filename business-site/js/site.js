@@ -830,6 +830,7 @@ document.addEventListener('click', (e) => {
     st.q = 1; // past the topic, so its line on top shows the topic chosen
     st.slot = null;
     st.request = false;
+    if (sayBooking) sayBooking.textContent = 'בוחרים שעה פנויה ביומן שלי. אני מתקשר אליכם בשעה שבחרתם.'; // no questions on this way
     count('direct-' + v);
     if (!atLoad) paint();
   }
