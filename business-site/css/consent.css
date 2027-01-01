@@ -93,6 +93,15 @@ html.a11y-still [data-reveal] { opacity: 1 !important; transform: none !importan
   .cookie-actions { width: 100%; }
   .cookie-actions button { min-width: 0; padding-inline: 12px; }
   .cookie { bottom: 140px; }
+  /* small and quiet on phones (Roei, 1.1.2027): one row, the title, the policy link and two equal small buttons,
+     just above the corner buttons. Refusing stays as easy as agreeing */
+  .cookie { bottom: 80px; inset-inline: 10px; padding: 8px 10px 8px 12px; gap: 10px; flex-wrap: nowrap; border-width: 1px; border-inline-start-width: 4px; border-radius: 10px; font-size: 13px; line-height: 1.35; box-shadow: 0 8px 22px rgba(8, 24, 38, .3); }
+  .cookie p { flex: 1 1 auto; }
+  .cookie-title { font-size: 15px; margin: 0; }
+  .cookie-text { display: none; }
+  .cookie a { font-size: 12px; }
+  .cookie-actions { width: auto; gap: 6px; grid-template-columns: auto auto; }
+  .cookie-actions button { min-height: 36px; padding: 4px 10px; font-size: 13px; border-width: 1px; border-radius: 6px; }
 }
 
 /* ----- back to top ----- */

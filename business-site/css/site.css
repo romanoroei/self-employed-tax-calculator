@@ -1942,18 +1942,10 @@ main:has(> .hero) { --section: clamp(52px, 5.5vw, 84px); }
 .bar-cta-short { display: none; }
 @media (max-width: 700px) { .bar-cta-full { display: none; } .bar-cta-short { display: inline; } }
 
-/* home hero: who I am and why trust me, above the question (Roei, 31.12). On a phone the big tagline is hidden, so this
-   short line says it; on a wider screen the tagline says it and only the trust line shows */
-.hero-who { display: none; }
-.hero-trust { list-style: none; margin: 0 0 22px; padding: 0; display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 14px; font-weight: 500; color: var(--on-dark); opacity: .92; }
+/* home hero: a short trust line under the three answers (Roei, 1.1.2027: the first screen on a phone had too much text,
+   so the name line went; the top bar already says who I am) */
+.hero-trust { list-style: none; margin: 18px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 14px; font-weight: 500; color: var(--on-dark); opacity: .85; }
 .hero-trust li { position: relative; }
 .hero-trust li + li::before { content: ''; position: absolute; inset-inline-start: -10px; top: 50%; width: 3px; height: 3px; margin-top: -1.5px; background: var(--gold); }
 .hero-star { color: var(--gold); }
-@media (max-width: 700px) {
-  .hero-who { display: block; margin: 0 0 10px; font-size: 17px; line-height: 1.45; color: var(--on-dark); text-wrap: pretty; }
-  .hero-who b { display: block; font-size: 22px; font-weight: 800; color: var(--gold); margin-bottom: 2px; }
-  .hero-trust { font-size: 13px; gap: 4px 16px; margin-bottom: 16px; }
-  .hero-slide:first-child:has(.hero-copy-ask) { padding-top: 80px; }
-  .hero-copy-ask .hero-ask-text { font-size: 26px; }
-  .hero-copy-ask .hero-needs { margin-top: 12px; }
-}
+@media (max-width: 700px) { .hero-trust { font-size: 13px; gap: 4px 16px; margin-top: 14px; } }
