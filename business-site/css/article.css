@@ -63,6 +63,7 @@
 
 /* savings policy: three products side by side, wider than the reading column */
 .sp-compare-wrap { max-width: 1000px; margin-block: 8px 36px; }
+.sp-compare-wrap.is-narrow { max-width: 820px; } .is-narrow .sp-compare thead th { font-size: var(--t-5); } /* /first-100k: four short columns (Roei, 1.1.2027) */
 .sp-compare { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: var(--t-5); line-height: 1.5; }
 .sp-compare thead th { background: var(--navy); color: var(--on-dark); font-size: var(--t-4); font-weight: 800; padding: 14px 16px; text-align: start; }
 .sp-compare thead td { background: transparent; }
